@@ -36,7 +36,9 @@ class TopDown:
         p = atlas_to_habitat([atlas_xy[0], atlas_xy[1], 0.0])
         return (int((p[0] - self.origin[0]) / self.mpp * self.scale), int((p[2] - self.origin[2]) / self.mpp * self.scale))
 
-    def render(self, gauss_xy=None, gauss_rel=None, trail=(), goal=None, goal_kind="", regions=(), pose=None):
+    GOAL_COLORS = {"semantic": (80, 255, 120), "explore": (255, 200, 60), "verify": (255, 90, 255)}
+
+    def render(self, gauss_xy=None, gauss_rel=None, trail=(), goal=None, goal_kind="", regions=(), pose=None, rejected=()):
         img = cv2.resize(self.base, self.size, interpolation=cv2.INTER_NEAREST)
         if gauss_xy is not None and len(gauss_xy):
             colors = cv2.applyColorMap((np.clip(gauss_rel, 0, 1) * 255).astype(np.uint8)[:, None], cv2.COLORMAP_JET)[:, 0, ::-1]
@@ -47,9 +49,11 @@ class TopDown:
         if len(trail) > 1:
             pts = np.array([self.px(p) for p in trail], np.int32)
             cv2.polylines(img, [pts], False, ACCENT, 2, cv2.LINE_AA)
+        for r in rejected:   # spots the VLM said "no" to
+            cv2.drawMarker(img, self.px(r), (255, 70, 70), cv2.MARKER_TILTED_CROSS, 14, 2, cv2.LINE_AA)
         if goal is not None:
             u, v = self.px(goal)
-            color = (80, 255, 120) if goal_kind == "semantic" else (255, 200, 60)
+            color = self.GOAL_COLORS.get(goal_kind, (255, 200, 60))
             cv2.drawMarker(img, (u, v), color, cv2.MARKER_STAR, 18, 2, cv2.LINE_AA)
         if pose is not None:
             (x, y), heading = pose
@@ -68,7 +72,7 @@ def compose(rgb, relevancy, topdown_img, task, step, status, info=""):
     rel = cv2.resize(relevancy_overlay(rgb, relevancy), (PANEL_W, PANEL_H))
     _label(cam, "Agent camera (RGB)", (10, 24))
     _label(rel, f"Relevancy to '{task}'", (10, 24))
-    _label(topdown_img, "Top-down: Gaussian map colored by relevancy, path, goal", (10, 24))
+    _label(topdown_img, "Top-down map  |  star: yellow explore, green semantic, magenta checking  |  x: rejected", (10, 24), 0.5)
     header = np.full((HEADER_H, MAP_W, 3), DARK, np.uint8)
     _label(header, f"ATLAS in Habitat  |  task: find {task}  |  step {step}  |  {status}", (12, 28), 0.65, ACCENT, 2)
     frame = np.vstack([header, np.hstack([cam, rel]), topdown_img])

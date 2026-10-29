@@ -28,8 +28,19 @@ reference test (apartment_1, task "tv", seed 0) so results are comparable, plus 
   - CLIP flags dark rectangles (lampshade, painting) as "tv"; LLaVA rejects them (A35).
   - "Through walls" = camera clipping on overhangs/corners, not navmesh violations (A36, A37).
 
-## Round 3: approach-and-verify (planned)
+## Round 3: approach-and-verify (29 Oct 2026)
 
-- When pixels look task-relevant, walk to that spot (3D position from depth), face it, then ask the VLM from close up
-  (2 consecutive yes). A "no" marks that spot as rejected and search continues.
-- When no goals are left, verify the most relevant remaining spot; if none, end as "not found" instead of spinning.
+- **Code:** git tag `round3`. Relevant pixels (full 512-d features, > 0.6, ≥ 0.3% of the frame) → their 3D spot from
+  depth → walk to within 1.5 m → turn to face it (±15°) → ask the VLM, 2 consecutive "yes" from two viewpoints.
+  "No" → spot rejected (red ×). No goals left → re-check the most relevant remaining spot, else end "not found".
+  Top-down map: magenta star = spot being checked.
+- **Reference test:** same as Rounds 1–2 → `outputs/round3/`.
+- **Result: "confirmed" after 39 steps, 0.25 m**, 16.5 s, 4.58 GB. Candidate = the sofa; VLM "yes" at 1.5 m and 1.2 m.
+- **What we learned:** the verification mechanics work, but the question is about the whole image, so the run ends on an
+  ambiguous far-away dark rectangle (maybe the TV, half hidden behind the clipped lampshade) while the agent stands at
+  the sofa (A38). We can't score this without ground truth (A39).
+
+## Round 4: object-level verification + ground truth (planned)
+
+- Ask the VLM about a crop around the candidate ("Is this a tv?"), not the whole image.
+- Hand-label the TV position in apartment_1; score success = ended within 1.5 m of it.

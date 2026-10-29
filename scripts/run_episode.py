@@ -30,6 +30,7 @@ p.add_argument("--pca-dim", type=int, default=24)
 p.add_argument("--map-every", type=int, default=4)
 p.add_argument("--no-vlm", action="store_true")
 p.add_argument("--confirm", type=int, default=2, help="consecutive VLM 'yes' answers needed to stop (round 1: 1)")
+p.add_argument("--approach-dist", type=float, default=1.5, help="how close to walk to a candidate before asking")
 p.add_argument("--stuck-steps", type=int, default=20, help="steps without progress before dropping a goal (0 = off)")
 p.add_argument("--fps", type=int, default=12)
 p.add_argument("--out", default=None)
@@ -51,7 +52,7 @@ if not args.no_vlm:
     from atlas_sim.vlm import TaskVerifier
     verifier = TaskVerifier()
 agent = AtlasAgent(env, mapper, verifier, map_every=args.map_every, max_steps=args.steps, confirm=args.confirm,
-                   stuck_steps=args.stuck_steps or 10**9, log_dir=out[:-4] + "_log")
+                   stuck_steps=args.stuck_steps or 10**9, approach_dist=args.approach_dist, log_dir=out[:-4] + "_log")
 schedule = {int(s.split(":")[0]): s.split(":", 1)[1] for s in args.switch}
 
 start = env.position.round(3).tolist()
