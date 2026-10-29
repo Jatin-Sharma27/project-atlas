@@ -1,0 +1,5 @@
+# Scripts run on Linux (HPC): always keep LF line endings, even when edited on Windows.
+* text=auto eol=lf
+*.pt binary
+*.pdf binary
+*.png binary

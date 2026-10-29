@@ -1,0 +1,11 @@
+# Upstream code downloaded only for reading
+reference/
+# Cloned on the HPC by hpc/setup_env.sh
+third_party/diff-gaussian-rasterization-w-depth/
+third_party/diff-gaussian-rasterization-multi/
+third_party/atlas/clip_dinoiser/
+# Run outputs
+logs/
+outputs/
+__pycache__/
+*.pyc

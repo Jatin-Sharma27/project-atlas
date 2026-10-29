@@ -1,0 +1,28 @@
+# Installed by hpc/setup_env.sh AFTER torch==2.7.1 (cu128) and habitat-sim (conda).
+# Do not add torch/torchvision here.
+numpy>=1.24,<2
+opencv-python-headless>=4.8,<4.12
+matplotlib
+kornia
+pyyaml
+tqdm
+scipy
+scikit-learn
+networkx
+pytorch-msssim
+imageio
+imageio-ffmpeg
+
+# CLIP-DINOiser (pins follow atlasnav/requirements-language.txt)
+mmcv==1.6.0
+mmengine==0.10.7
+mmsegmentation==0.27.0
+open_clip_torch==2.24.0
+hydra-core==1.3.2
+omegaconf==2.3.0
+ftfy==6.2.3
+
+# VLM task termination (LLaVA-OneVision 0.5B, 4-bit). bitsandbytes>=0.45.5 is needed for CUDA 12.8 / Blackwell.
+transformers==4.46.3
+accelerate==0.34.2
+bitsandbytes>=0.45.5

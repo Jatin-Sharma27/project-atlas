@@ -1,0 +1,43 @@
+# Apptainer image for Project Atlas: the whole software stack in one read-only file (atlas.sif).
+# Same contents as hpc/setup_env.sh + hpc/build_ext.sbatch, but sealed, so nothing leaks into the
+# shared system and the exact environment can be rebuilt by anyone (teammates, graders).
+# NOTE: Plaksha HPC has no apptainer (checked 2026-10-29), so we use the conda path there.
+# Kept as an exact, rebuildable recipe of the stack for any machine that has apptainer:
+#   apptainer build --fakeroot atlas.sif hpc/atlas.def
+Bootstrap: docker
+From: condaforge/miniforge3:24.11.3-0
+
+%files
+    requirements-hpc.txt /opt/requirements-hpc.txt
+
+%post
+    set -e
+    conda create -y -p /opt/env -c conda-forge -c aihabitat \
+        python=3.9 cmake git "habitat-sim=0.3.3" headless
+    conda install -y -p /opt/env -c "nvidia/label/cuda-12.8.1" cuda-nvcc cuda-cudart-dev cuda-cccl
+    export PATH=/opt/env/bin:$PATH CUDA_HOME=/opt/env
+    pip install --no-cache-dir torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
+    pip install --no-cache-dir -r /opt/requirements-hpc.txt
+
+    # Gaussian rasterizers (no GPU at build time, so list target archs: Ada, Hopper, Blackwell)
+    export TORCH_CUDA_ARCH_LIST="8.9;9.0;12.0" MAX_JOBS=8
+    mkdir -p /opt/src && cd /opt/src
+    git clone --recursive https://github.com/JonathonLuiten/diff-gaussian-rasterization-w-depth.git
+    git clone --recursive https://github.com/ongdexter/diff-gaussian-rasterization-multi.git
+    for d in diff-gaussian-rasterization-w-depth diff-gaussian-rasterization-multi; do
+        h="$d/cuda_rasterizer/rasterizer_impl.h"
+        grep -q "<cstdint>" "$h" || sed -i '0,/#include/s//#include <cstdint>\n#include/' "$h"
+        pip install --no-build-isolation --no-cache-dir "./$d"
+    done
+    rm -rf /opt/src
+    conda clean -afy
+
+%environment
+    export PATH=/opt/env/bin:$PATH
+    export CUDA_HOME=/opt/env
+
+%runscript
+    exec python "$@"
+
+%labels
+    Project "Project Atlas - ATLAS Navigator in Habitat (course project)"
