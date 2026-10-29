@@ -35,6 +35,7 @@ class HabitatEnv:
         self.sim.pathfinder.seed(seed)
         self.agent = self.sim.get_agent(0)
         self.follower = self.sim.make_greedy_follower(0, goal_radius=goal_radius)
+        self.last_collided, self.last_crossing = False, False
 
         f = width / (2 * math.tan(math.radians(hfov) / 2))
         self.intrinsics = (f, f, width / 2, height / 2)   # fx, fy, cx, cy (square pixels)
@@ -71,8 +72,20 @@ class HabitatEnv:
         return obs["rgb"][..., :3].copy(), obs["depth"].astype(np.float32), cam2world
 
     def step(self, action):
-        self.sim.step(action)
+        before = self.position
+        obs = self.sim.step(action)
+        self.last_collided = bool(obs.get("collided", False))        # Habitat's own collision flag
+        self.last_crossing = self._crosses_non_navigable(before, self.position)
         return self.observe()
+
+    def is_navigable(self, p):
+        return bool(self.sim.pathfinder.is_navigable(np.asarray(p, dtype=np.float32), 0.5))
+
+    def _crosses_non_navigable(self, a, b, samples=6):
+        """Did the straight move a -> b pass over floor that isn't walkable (i.e. through a wall)?"""
+        if np.linalg.norm(b - a) < 1e-3:
+            return False
+        return any(not self.is_navigable(a + (b - a) * t) for t in np.linspace(0, 1, samples))
 
     @property
     def position(self):

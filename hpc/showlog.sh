@@ -10,4 +10,4 @@ if [ "$1" = wait ]; then
 fi
 f=$(ls logs/*-"$1".out 2>/dev/null | head -1)
 [ -z "$f" ] && { echo "no log for job $1"; exit 1; }
-grep -vE 'libEGL|^torch\.Size|^\(|SemanticScene|pci id|kmsro|dri2|^ *$|Habitat-Sim|Renderer:|OpenGL|GL_|^Using' "$f" | tail -n "${2:-40}"
+grep -vE 'libEGL|^torch\.Size|^\(|SemanticScene|pci id|kmsro|dri2|^ *$|Habitat-Sim|Renderer:|OpenGL|GL_|^Using|mesa-|no-layout|pad_token|FutureWarning|warnings\.warn|Lighting Layout' "$f" | tail -n "${2:-40}"

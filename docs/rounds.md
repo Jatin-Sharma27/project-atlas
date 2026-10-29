@@ -13,8 +13,23 @@ reference test (apartment_1, task "tv", seed 0) so results are comparable, plus 
   stopped 4–5 m from the TV wall; heatmap peaks on sofa/coffee table (A30); navmesh = privileged floor plan (A31);
   "through walls" unconfirmed.
 
-## Round 2: robustness fixes (in progress)
+## Round 2: robustness fixes (29 Oct 2026)
 
-- **Changes:** stuck detection (no progress for 20 steps → drop goal); stop needs 2 consecutive VLM "yes";
-  every VLM query logged with the image it saw; per-step collision flag + wall-crossing check logged.
-- **Reference test:** apartment_1, "tv", seed 0 → `outputs/round2/`.
+- **Code:** git tag `round2`. Stuck detection (no progress for 20 steps → drop goal); stop needs 2 consecutive
+  VLM "yes"; every VLM query logged with the image it saw + triggering pixels; per-step Habitat collision flag and
+  wall-crossing check logged; start position recorded.
+- **Reference test:** apartment_1, "tv", seed 0, same start as Round 1 ([0.94, −1.52, −2.02]) → `outputs/round2/`.
+- **Result: not found** (450 steps, max). Path 14.0 m, 113 map updates, 5 submaps, 262 s, 6.51 GB.
+  VLM asked 3 times, all "No": steps 36 (sofa area), 68 (lampshade, relevancy 0.998), 420 (painting).
+  Stuck detector fired 16× from step 202. Collisions 0; 5 corner-cutting flags at doorways.
+- **What we learned:**
+  - Round 1's success hinged on a single, unreliable "yes".
+  - The Round 1 "stuck at a scan hole" explanation was wrong: the agent runs out of goals and spins (A34).
+  - CLIP flags dark rectangles (lampshade, painting) as "tv"; LLaVA rejects them (A35).
+  - "Through walls" = camera clipping on overhangs/corners, not navmesh violations (A36, A37).
+
+## Round 3: approach-and-verify (planned)
+
+- When pixels look task-relevant, walk to that spot (3D position from depth), face it, then ask the VLM from close up
+  (2 consecutive yes). A "no" marks that spot as rejected and search continues.
+- When no goals are left, verify the most relevant remaining spot; if none, end as "not found" instead of spinning.

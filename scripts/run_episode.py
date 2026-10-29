@@ -29,6 +29,8 @@ p.add_argument("--pca", default="models/pca_habitat_24.pt")
 p.add_argument("--pca-dim", type=int, default=24)
 p.add_argument("--map-every", type=int, default=4)
 p.add_argument("--no-vlm", action="store_true")
+p.add_argument("--confirm", type=int, default=2, help="consecutive VLM 'yes' answers needed to stop (round 1: 1)")
+p.add_argument("--stuck-steps", type=int, default=20, help="steps without progress before dropping a goal (0 = off)")
 p.add_argument("--fps", type=int, default=12)
 p.add_argument("--out", default=None)
 args = p.parse_args()
@@ -48,10 +50,12 @@ verifier = None
 if not args.no_vlm:
     from atlas_sim.vlm import TaskVerifier
     verifier = TaskVerifier()
-agent = AtlasAgent(env, mapper, verifier, map_every=args.map_every, max_steps=args.steps)
+agent = AtlasAgent(env, mapper, verifier, map_every=args.map_every, max_steps=args.steps, confirm=args.confirm,
+                   stuck_steps=args.stuck_steps or 10**9, log_dir=out[:-4] + "_log")
 schedule = {int(s.split(":")[0]): s.split(":", 1)[1] for s in args.switch}
 
-print(f"scene {os.path.basename(scene)}  task '{args.task}'  start {env.position.round(2).tolist()}", flush=True)
+start = env.position.round(3).tolist()
+print(f"scene {os.path.basename(scene)}  task '{args.task}'  start {start}", flush=True)
 with imageio.get_writer(out, fps=args.fps, codec="libx264", quality=8, macro_block_size=8) as video:
     for i, frame in enumerate(agent.run(args.task, schedule)):
         video.append_data(frame)
@@ -61,8 +65,8 @@ with imageio.get_writer(out, fps=args.fps, codec="libx264", quality=8, macro_blo
         video.append_data(frame)
 imageio.imwrite(out[:-4] + "_final.jpg", frame)
 
-agent.result.update(scene=os.path.basename(scene), seed=args.seed, video=out, pca=args.pca)
+agent.result.update(scene=os.path.basename(scene), seed=args.seed, start=start, video=out, pca=args.pca)
 with open(out[:-4] + ".json", "w") as f:
     json.dump(agent.result, f, indent=2)
-print(json.dumps(agent.result, indent=2))
+print(json.dumps({k: v for k, v in agent.result.items() if k != "events"}, indent=2))
 env.close()

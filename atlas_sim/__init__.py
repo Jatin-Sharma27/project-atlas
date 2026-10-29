@@ -11,10 +11,13 @@ sys.path.insert(0, os.path.join(ROOT, "third_party", "atlas"))
 # habitat_sim switches Python's dlopen flags to RTLD_GLOBAL; a rasterizer loaded after that exposes its
 # symbols process-wide and the 12-channel module ends up calling the 3-channel module's kernels
 # (docs/engineering_log.md, A27).
-import torch  # noqa: E402,F401  (the extensions link against libtorch)
-
-_flags = sys.getdlopenflags()
-sys.setdlopenflags(os.RTLD_NOW | os.RTLD_LOCAL)
-import diff_gaussian_rasterization  # noqa: E402,F401
-import diff_gaussian_rasterization_multi  # noqa: E402,F401
-sys.setdlopenflags(_flags)
+try:
+    import torch  # noqa: F401  (the extensions link against libtorch)
+except ImportError:   # CPU-only machine (e.g. running tests/test_logic.py on a laptop): nothing to load
+    torch = None
+if torch is not None and hasattr(sys, "getdlopenflags"):
+    _flags = sys.getdlopenflags()
+    sys.setdlopenflags(os.RTLD_NOW | os.RTLD_LOCAL)
+    import diff_gaussian_rasterization  # noqa: E402,F401
+    import diff_gaussian_rasterization_multi  # noqa: E402,F401
+    sys.setdlopenflags(_flags)
