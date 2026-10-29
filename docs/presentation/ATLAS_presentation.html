@@ -72,9 +72,40 @@ th { background: var(--accent-soft); font-weight: 650; }
 <body>
 <div id="stage">
 
+<!-- ============ 0. Problem statement ============ -->
+<section class="slide" data-notes="<b>Say:</b> Imagine a robot dropped into a building it has never seen, told in plain words 'find the TV'. It has only a camera. It must explore, build a map, work out which parts of the map match the word, walk there, and decide by itself when it's done. A recent paper, ATLAS Navigator, does this on a real robot. Our question: does it hold up when we move it into a standard 3D simulator, and where does it fail? <b>~30 s.</b>">
+  <div class="kicker">Course project · Jatin Sharma · Prasham Sheth</div>
+  <h2>Problem statement</h2>
+  <p style="font-size:30px;line-height:1.35;max-width:1300px">A robot is placed in a building it has <b>never seen</b> and told, in plain words, what to find, for example <b>"find the TV"</b>. Using only its camera, it has to find it and decide on its own when it's done.</p>
+  <div class="cols c2" style="margin-top:6px">
+    <div class="card">
+      <h3>What the robot must do</h3>
+      <ul>
+        <li><b>Explore</b> an unknown place with a colour + depth camera, no map given</li>
+        <li><b>Build a map</b> as it goes, and remember what things look like</li>
+        <li><b>Match words to places</b>: which part of the map looks like a "TV"?</li>
+        <li><b>Move there</b> without hitting things</li>
+        <li><b>Decide when it's done</b>: is the target really in front of it?</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Why it's hard</h3>
+      <ul>
+        <li><b>No prior map</b>: everything is learned on the way</li>
+        <li><b>Any word</b> should work ("tv", "plant", "exit"), without retraining</li>
+        <li>A detailed 3D map <b>grows fast</b> and must fit in GPU memory</li>
+        <li>Recognizers <b>get fooled</b> (a lampshade can look like a TV)</li>
+      </ul>
+      <h3 style="margin-top:6px">Our question</h3>
+      <p>The ATLAS Navigator paper solves this on a real robot. <b>Does it work in a standard 3D simulator, and where and why does it fail?</b></p>
+    </div>
+  </div>
+  <div class="footer"><span>ATLAS in Habitat</span><span class="pg"></span></div>
+</section>
+
 <!-- ============ 1. Title ============ -->
-<section class="slide" data-notes="<b>Say:</b> A robot is dropped somewhere new and told, in words, 'find the TV'. ATLAS (UPenn, 2026) builds a 3D map in which every point also stores a language description, then plans toward what matches the words. They ran it on a real robot. We moved it into a 3D house simulator, ran it on our HPC, and stress-tested it over three rounds. <b>~35 s.</b>">
-  <div class="kicker">Course project · Jatin Sharma</div>
+<section class="slide" data-notes="<b>Say:</b> ATLAS (UPenn, 2026) builds a 3D map in which every point also stores a language description, then plans toward what matches the words. They ran it on a real robot. We moved it into a 3D house simulator, adapted it, and stress-tested it over three rounds of the same test. <b>~30 s.</b>">
+  <div class="kicker">Course project · Jatin Sharma · Prasham Sheth</div>
   <h1>ATLAS Navigator in a Habitat simulation</h1>
   <p class="muted" style="font-size:26px">Porting a language-driven robot navigator from a real robot to simulation, then stress-testing it</p>
   <div class="cols c2" style="margin-top:10px">
@@ -93,14 +124,122 @@ th { background: var(--accent-soft); font-weight: 650; }
       <h3>What we did</h3>
       <ul>
         <li>Removed the robot software (ROS) and ran ATLAS in <b>Habitat-Sim</b>, a 3D house simulator</li>
-        <li>Ran on the <b>Plaksha HPC</b>: one 24 GB slice of an RTX PRO 6000 Blackwell GPU</li>
-        <li>Task: <b>find the TV</b> in a scanned apartment</li>
-        <li><b>Three rounds</b> of the same test, fixing one problem each time</li>
-        <li><b>39 problems</b> logged with cause and fix</li>
+        <li>Task: <b>find the TV</b> in a 3D scan of a real apartment</li>
+        <li><b>Refit the language compression</b> for simulated images: small objects went from invisible (0.02) to detected (0.83)</li>
+        <li><b>Added</b> an exploration fallback and a walk-up-and-verify check</li>
+        <li><b>Logged everything</b>: every LLaVA answer with its image, collisions, the agent's goals</li>
+        <li><b>Three rounds</b> of the same test, fixing one problem each time; <b>39 problems</b> logged with cause and fix</li>
       </ul>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat</span><span>1 / 5</span></div>
+  <div class="footer"><span>ATLAS in Habitat</span><span class="pg"></span></div>
+</section>
+
+<!-- ============ 1b. Flow diagram ============ -->
+<section class="slide" data-notes="<b>Say:</b> This is one step of the loop, repeated until it stops. Every step Habitat renders an image. Every 4th step we update the map with language features. Every 8th step the planner picks a goal: green if something relevant is in the map, otherwise yellow to explore. The agent takes one move on the floor plan and the loop repeats. Separately, if a nearby pixel looks like the target, LLaVA is asked, and a yes ends the episode. <b>~30 s.</b>">
+  <div class="kicker">How it works · the loop</div>
+  <h2>One step of the loop, repeated until it stops</h2>
+  <svg viewBox="0 0 1456 640" width="1456" height="640" role="img" aria-label="Flow diagram of the agent loop: Habitat renders RGB, depth and pose; every 4th step CLIP-DINOiser features are computed and the Gaussian map is updated; every 8th step the semantic planner picks a green goal or a yellow exploration goal; the navmesh follower moves the agent and the loop repeats; if a relevant pixel is within 2.5 m, LLaVA is asked and a yes stops the episode." style="display:block">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2450b8"/></marker>
+      <style>
+        .bx { fill: #ffffff; stroke: #c9d1e0; stroke-width: 2; }
+        .bxa { fill: #e5ebfa; stroke: #2450b8; stroke-width: 2; }
+        .dm { fill: #fbf0d9; stroke: #c98a00; stroke-width: 2; }
+        .t { font: 600 17px "Segoe UI", system-ui, sans-serif; fill: #151a24; }
+        .ts { font: 15px "Segoe UI", system-ui, sans-serif; fill: #5b6475; }
+        .lb { font: 600 14px Consolas, ui-monospace, monospace; fill: #2450b8; }
+        .ln { fill: none; stroke: #2450b8; stroke-width: 2.2; marker-end: url(#arr); }
+        .lnd { fill: none; stroke: #8a95aa; stroke-width: 2; stroke-dasharray: 6 5; marker-end: url(#arr); }
+      </style>
+    </defs>
+    <!-- edges (drawn first, under the boxes) -->
+    <path class="ln" d="M150,315 H183"/>
+    <path class="ln" d="M305,315 H318"/>
+    <path class="ln" d="M480,315 H513"/>
+    <path class="ln" d="M705,315 H720 V215 H733"/>
+    <path class="ln" d="M720,315 V430 H728"/>
+    <path class="ln" d="M855,215 H878"/>
+    <path class="ln" d="M860,430 H878"/>
+    <path class="ln" d="M1050,200 H1066 V140 H1083"/>
+    <path class="ln" d="M1050,240 H1066 V260 H1083"/>
+    <path class="ln" d="M1050,430 H1083"/>
+    <path class="ln" d="M1235,140 H1256 V190 H1278"/>
+    <path class="ln" d="M1235,260 H1256 V230 H1278"/>
+    <path class="ln" d="M1360,262 V600 H75 V362"/>
+    <path class="lnd" d="M245,265 V62 H1400 V158"/>
+
+    <!-- A -->
+    <rect class="bxa" x="0" y="270" width="150" height="90" rx="10"/>
+    <text class="t" x="75" y="303" text-anchor="middle">Habitat renders</text>
+    <text class="ts" x="75" y="325" text-anchor="middle">RGB + depth</text>
+    <text class="ts" x="75" y="344" text-anchor="middle">+ exact pose</text>
+    <!-- B -->
+    <polygon class="dm" points="245,265 305,315 245,365 185,315"/>
+    <text class="t" x="245" y="311" text-anchor="middle">Every</text>
+    <text class="t" x="245" y="331" text-anchor="middle">4th step?</text>
+    <!-- C -->
+    <rect class="bx" x="320" y="270" width="160" height="90" rx="10"/>
+    <text class="t" x="400" y="298" text-anchor="middle">CLIP-DINOiser</text>
+    <text class="ts" x="400" y="320" text-anchor="middle">512 numbers per pixel</text>
+    <text class="ts" x="400" y="340" text-anchor="middle">→ compressed to 24</text>
+    <!-- D -->
+    <rect class="bx" x="515" y="250" width="190" height="130" rx="10"/>
+    <text class="t" x="610" y="278" text-anchor="middle">Update 3D map</text>
+    <text class="ts" x="610" y="300" text-anchor="middle">add Gaussian blobs</text>
+    <text class="ts" x="610" y="320" text-anchor="middle">10 optimization rounds</text>
+    <text class="ts" x="610" y="340" text-anchor="middle">load/unload submaps</text>
+    <text class="ts" x="610" y="360" text-anchor="middle">cluster into regions</text>
+    <!-- E -->
+    <polygon class="dm" points="795,165 855,215 795,265 735,215"/>
+    <text class="t" x="795" y="211" text-anchor="middle">Every</text>
+    <text class="t" x="795" y="231" text-anchor="middle">8th step?</text>
+    <!-- J -->
+    <polygon class="dm" points="795,370 860,430 795,490 730,430"/>
+    <text class="t" x="795" y="418" text-anchor="middle">Relevant</text>
+    <text class="t" x="795" y="438" text-anchor="middle">pixel within</text>
+    <text class="t" x="795" y="458" text-anchor="middle">2.5 m?</text>
+    <!-- F -->
+    <rect class="bx" x="880" y="170" width="170" height="90" rx="10"/>
+    <text class="t" x="965" y="198" text-anchor="middle">Semantic planner</text>
+    <text class="ts" x="965" y="220" text-anchor="middle">best path through</text>
+    <text class="ts" x="965" y="240" text-anchor="middle">submaps &amp; regions</text>
+    <!-- K -->
+    <rect class="bx" x="880" y="385" width="170" height="90" rx="10"/>
+    <text class="t" x="965" y="415" text-anchor="middle">Ask LLaVA</text>
+    <text class="ts" x="965" y="438" text-anchor="middle">"Is there a tv</text>
+    <text class="ts" x="965" y="457" text-anchor="middle">in this image?"</text>
+    <!-- G -->
+    <rect x="1085" y="110" width="150" height="60" rx="10" fill="#e2f4ea" stroke="#1d9a55" stroke-width="2"/>
+    <text class="t" x="1160" y="136" text-anchor="middle">Green ★</text>
+    <text class="ts" x="1160" y="156" text-anchor="middle">semantic goal</text>
+    <!-- H -->
+    <rect x="1085" y="230" width="150" height="60" rx="10" fill="#fbf0d9" stroke="#c98a00" stroke-width="2"/>
+    <text class="t" x="1160" y="256" text-anchor="middle">Yellow ★</text>
+    <text class="ts" x="1160" y="276" text-anchor="middle">nearest unseen floor</text>
+    <!-- L -->
+    <rect x="1085" y="400" width="150" height="60" rx="10" fill="#f9e3e5" stroke="#c0353f" stroke-width="2"/>
+    <text class="t" x="1160" y="426" text-anchor="middle">Stop</text>
+    <text class="ts" x="1160" y="446" text-anchor="middle">TASK COMPLETE</text>
+    <!-- I -->
+    <rect class="bxa" x="1280" y="160" width="160" height="100" rx="10"/>
+    <text class="t" x="1360" y="190" text-anchor="middle">Navmesh</text>
+    <text class="t" x="1360" y="210" text-anchor="middle">follower</text>
+    <text class="ts" x="1360" y="232" text-anchor="middle">forward 0.25 m /</text>
+    <text class="ts" x="1360" y="250" text-anchor="middle">turn 10°</text>
+    <!-- edge labels (on top, placed in clear space) -->
+    <text class="lb" x="282" y="345">yes</text>
+    <text class="lb" x="846" y="202">yes</text>
+    <text class="lb" x="850" y="416">yes</text>
+    <text class="lb" x="1054" y="420">yes</text>
+    <text class="lb" x="1060" y="140" text-anchor="end">relevant</text>
+    <text class="lb" x="1060" y="290" text-anchor="end">nothing</text>
+    <text class="lb" x="1060" y="306" text-anchor="end">relevant</text>
+    <text class="lb" x="560" y="590">next step</text>
+    <text class="lb" x="560" y="52">no (other steps): just move</text>
+  </svg>
+  <p class="muted" style="font-size:19px">One step = one action. First 36 steps: a 360° turn to seed the map. Round 2 needs two "yes" answers in a row; Round 3 first walks up to the candidate (magenta ★) and asks twice.</p>
+  <div class="footer"><span>ATLAS in Habitat</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 2. How it works ============ -->
@@ -134,7 +273,7 @@ th { background: var(--accent-soft); font-weight: 650; }
       </ul>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat</span><span>2 / 5</span></div>
+  <div class="footer"><span>ATLAS in Habitat</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 3. Demo ============ -->
@@ -171,7 +310,7 @@ th { background: var(--accent-soft); font-weight: 650; }
       </div>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat</span><span>3 / 5</span></div>
+  <div class="footer"><span>ATLAS in Habitat</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 4. Three rounds ============ -->
@@ -197,7 +336,7 @@ th { background: var(--accent-soft); font-weight: 650; }
       <p style="font-size:19px"><b>Round 3, step 38:</b> the magenta star (the candidate it walked to) sits <b>on the sofa</b>, not the TV.</p>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat</span><span>4 / 5</span></div>
+  <div class="footer"><span>ATLAS in Habitat</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 5. Why + next ============ -->
@@ -230,7 +369,7 @@ th { background: var(--accent-soft); font-weight: 650; }
     </div>
   </div>
   <p style="font-size:24px"><b>Takeaway:</b> ATLAS runs end to end in simulation. Its failures come from the stop rule, language scoring and exploration, not from the core mapping, and each one is fixable.</p>
-  <div class="footer"><span>ATLAS in Habitat</span><span>5 / 5</span></div>
+  <div class="footer"><span>ATLAS in Habitat</span><span class="pg"></span></div>
 </section>
 
 </div>
@@ -241,6 +380,7 @@ th { background: var(--accent-soft); font-weight: 650; }
   const slides = Array.from(document.querySelectorAll('.slide'));
   const stage = document.getElementById('stage');
   const notes = document.getElementById('notes');
+  slides.forEach((el, k) => { const pg = el.querySelector('.pg'); if (pg) pg.textContent = (k + 1) + ' / ' + slides.length; });
   let i = 0;
   function fit() {
     const s = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
