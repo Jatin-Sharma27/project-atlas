@@ -4,9 +4,13 @@ Mirrors the robot loop of the paper (Sec. III): mapping at a fixed rate, discret
 submap/region hierarchy, VLM-based termination. Low-level motion uses Habitat's navmesh follower in place of the
 robot's motion-primitive planner (no wheel dynamics in simulation).
 
-Round 2 (docs/rounds.md): stuck detection, VLM "yes" must repeat `confirm` times, VLM queries + collisions logged.
-Round 3: approach-and-verify. Relevant pixels -> their 3D spot -> walk there, face it, ask the VLM close up; a "no"
-rejects the spot. With no goals left, verify the most relevant remaining spot, else end as "not found".
+Stop rules (docs/rounds.md):
+  "paper" - Round 1 / the paper: every 2nd map update, if a pixel within 2.5 m scores > 0.6 for the task (2-way
+            CLIP softmax), ask LLaVA about the whole image; the first "yes" ends the episode.
+  "ours"  - Round 4: contrastive CLIP finds a candidate -> walk to its 3D spot -> face it -> ask LLaVA about a crop
+            around it -> P(yes) > 0.5 from two viewpoints ends the episode; a "no" rejects the spot.
+Measurements (Round 4): ground-truth visibility, CLIP accuracy at the target, every LLaVA query with its P(yes),
+"where" and "why" heatmaps, success / false stop / SPL against hand-labelled targets.
 """
 import math
 import os
@@ -18,6 +22,7 @@ import numpy as np
 import torch
 
 from atlas_sim.frames import habitat_to_atlas
+from atlas_sim.metrics import SUCCESS_RADIUS, clip_at, clip_top1_hit
 from atlas_sim.planner import Explorer, TopoPlanner
 from atlas_sim.viz import TopDown, compose, relevancy_overlay
 
@@ -27,22 +32,25 @@ def _wrap(a):
 
 
 class AtlasAgent:
-    def __init__(self, env, mapper, verifier=None, map_every=4, replan_every=2, max_steps=500,
-                 check_rel=0.6, min_trigger_pct=0.3, confirm=2, stuck_steps=20, stuck_dist=0.3,
-                 approach_dist=1.5, face_tol_deg=15, max_approach_steps=80, reject_radius=1.0,
-                 log_dir=None, log=print):
-        self.env, self.mapper, self.verifier = env, mapper, verifier
+    def __init__(self, env, mapper, verifier=None, stop_rule="ours", gt=None, map_every=4, replan_every=2,
+                 max_steps=500, check_rel=0.6, min_trigger_pct=0.3, confirm=2, p_yes_th=0.5, paper_check_depth=2.5,
+                 stuck_steps=20, stuck_dist=0.3, approach_dist=1.5, face_tol_deg=15, max_approach_steps=80,
+                 reject_radius=1.0, llava_maps=True, log_dir=None, log=print):
+        assert stop_rule in ("paper", "ours")
+        self.env, self.mapper, self.verifier, self.stop_rule, self.gt = env, mapper, verifier, stop_rule, gt
         self.map_every, self.replan_every, self.max_steps = map_every, replan_every, max_steps
         self.check_rel, self.min_trigger_pct, self.confirm = check_rel, min_trigger_pct, confirm
+        self.p_yes_th, self.paper_check_depth = p_yes_th, paper_check_depth
         self.stuck_steps, self.stuck_dist = stuck_steps, stuck_dist
         self.approach_dist, self.face_tol = approach_dist, math.radians(face_tol_deg)
         self.max_approach_steps, self.reject_radius = max_approach_steps, reject_radius
-        self.log_dir, self.log = log_dir, log
+        self.llava_maps, self.log_dir, self.log = llava_maps, log_dir, log
         if log_dir:
             os.makedirs(os.path.join(log_dir, "vlm"), exist_ok=True)
         self.planner, self.explorer = TopoPlanner(), Explorer()
         grid, origin = env.topdown(0.05)
         self.topdown = TopDown(grid, origin, 0.05)
+        self.navigable_area_m2 = float(grid.sum()) * 0.05 ** 2
         self.candidates = np.array([habitat_to_atlas(p)[:2] for p in env.navigable_samples()])
         self.task = None
 
@@ -53,190 +61,293 @@ class AtlasAgent:
         self.planner.reset_history()
         self.goal, self.goal_hab, self.goal_kind, self.waypoints = None, None, "", []
         self.mode, self.target, self.rejected, self.yes_streak = "search", None, [], 0
+        self.llava_panel = None
 
     # ======================================================================================
-    def run(self, task, task_schedule=None):
+    def run(self, task, task_schedule=None, lookaround=True, gt=None):
         """Generator yielding video frames; final stats in self.result. task_schedule: {step: new_task}."""
+        if gt is not None:
+            self.gt = gt
         self.set_task(task)
         rgb, depth, c2w = self.env.observe()
-        trail, path_len, n_maps, status, t0 = [], 0.0, 0, "exploring", time.time()
+        start_hab, t0 = self.env.position.copy(), time.time()
+        trail, path_len, n_maps, status = [], 0.0, 0, "exploring"
         last_pos, found, answer, json_data, end_reason = self.env.position_atlas()[:2], False, "", None, "max steps"
         rel_img = np.zeros(depth.shape, np.float32)
-        lookaround = 360 // 10   # initial 360-degree turn to seed the map (10-degree turns)
+        n_look = 360 // 10 if lookaround else 0     # initial 360-degree turn to seed the map (10-degree turns)
         recent = deque(maxlen=self.stuck_steps)
-        self.events = {"vlm": [], "stuck": [], "collisions": [], "crossings": [], "approaches": []}
+        self.events = {"vlm": [], "stuck": [], "collisions": [], "crossings": [], "approaches": [], "clip": []}
+        first_seen, map_time = None, 0.0
+        shortest = self.gt.shortest_path(self.env, start_hab) if self.gt else None
 
         for step in range(self.max_steps):
             if task_schedule and step in task_schedule:
                 self.set_task(task_schedule[step])
                 status = f"task changed -> {self.task}"
-                self.log(f"[step {step}] task changed to '{self.task}'")
             pos = self.env.position_atlas()[:2]
             heading = math.atan2(c2w[1, 2], c2w[0, 2])            # camera forward (+z) projected on the ground
+            uvs = self.gt.project(c2w, depth, self.env.intrinsics) if self.gt else []
+            if uvs and first_seen is None:
+                first_seen = step
 
-            # --- mapping + candidate detection --------------------------------------------
+            # --- mapping + CLIP measurements + candidate detection / paper-rule check ---------
             if step % self.map_every == 0:
+                tm = time.time()
                 json_data = self.mapper.step(rgb, depth, c2w)
+                map_time += time.time() - tm
                 n_maps += 1
                 self._observe_cells(depth, c2w)
                 rel_img = self.mapper.frame_relevancy().cpu().numpy()
-                if self.verifier is not None and self.mode == "search" and step >= lookaround:
-                    cand = self._detect_candidate()
-                    if cand is not None:
-                        self._start_approach(cand, step, "seen relevant pixels")
-                        status = "approaching candidate"
+                rel_full = self._rel_full()
+                if uvs:
+                    self.events["clip"].append({"step": step, "clip_at_target": round(clip_at(rel_full, uvs[0]), 3),
+                                                "clip_max": round(float(rel_full.max()), 3),
+                                                "top1_on_target": clip_top1_hit(rel_full, uvs)})
+                if self.verifier is not None and step >= n_look:
+                    if self.stop_rule == "paper" and n_maps % 2 == 0:
+                        near = (depth > 0) & (depth < self.paper_check_depth)
+                        if ((rel_full > self.check_rel) & near).any():
+                            q = self._query(step, rgb, depth, c2w, None, uvs)
+                            answer, found = q["answer"], q["yes"]
+                            if found:
+                                end_reason, status = "VLM yes (paper rule)", "TASK COMPLETE"
+                    elif self.stop_rule == "ours" and self.mode == "search":
+                        cand = self._detect_candidate(rel_full)
+                        if cand is not None:
+                            self._start_approach(cand, step, "relevant pixels", viewpoint=c2w[:2, 3])
+                            status = "approaching candidate"
 
-            # --- stuck detection (search only) -------------------------------------------
-            if step >= lookaround and self.mode == "search":
+            # --- stuck detection (search only) -----------------------------------------------
+            if step >= n_look and self.mode == "search":
                 recent.append(pos)
                 if len(recent) == recent.maxlen and np.linalg.norm(recent[-1] - recent[0]) < self.stuck_dist:
-                    self.events["stuck"].append({"step": step, "pos": pos.round(2).tolist(), "goal_kind": self.goal_kind})
+                    self.events["stuck"].append({"step": step, "goal_kind": self.goal_kind})
                     if self.goal is not None:
                         self.explorer.failed.append(np.asarray(self.goal))
                     self.goal, self.waypoints = None, []
                     recent.clear()
-            elif self.mode != "search":
+            else:
                 recent.clear()
 
-            # --- approach / face / verify ----------------------------------------------------
+            # --- ours: approach / face / verify ----------------------------------------------
             action = None
             if self.mode == "approach":
-                if np.linalg.norm(pos - self.target) < self.approach_dist or self.goal is None:
+                if np.linalg.norm(pos - self.target[:2]) < self.approach_dist or self.goal is None:
                     self.mode = "face"
                 elif step - self.approach_step > self.max_approach_steps:
                     self._reject(step, "approach timed out")
-                    status = "candidate unreachable"
             if self.mode == "face":
-                diff = _wrap(math.atan2(*(self.target - pos)[::-1]) - heading)
+                diff = _wrap(math.atan2(*(self.target[:2] - pos)[::-1]) - heading)
                 if abs(diff) > self.face_tol:
-                    action = "turn_left" if diff > 0 else "turn_right"
-                    status = "facing candidate"
+                    action, status = ("turn_left" if diff > 0 else "turn_right"), "facing candidate"
                 else:
                     self.mode = "verify"
             if self.mode == "verify":
-                q = self._ask_vlm(step, rgb, depth)
+                q = self._query(step, rgb, depth, c2w, self._crop_box(c2w), uvs)
                 answer = q["answer"]
                 if q["yes"]:
                     self.yes_streak += 1
                     if self.yes_streak >= self.confirm:
-                        found, end_reason, status = True, "VLM confirmed", "TASK COMPLETE"
+                        found, end_reason, status = True, f"VLM confirmed ({self.confirm}x)", "TASK COMPLETE"
                         self.events["approaches"][-1]["outcome"] = "confirmed"
-                        self.log(f"[step {step}] confirmed ({self.confirm}x yes): {answer}")
                     else:   # second look from a slightly different viewpoint
-                        action, status = "move_forward", f"VLM yes {self.yes_streak}/{self.confirm}, confirming"
+                        action, status = "move_forward", f"LLaVA yes {self.yes_streak}/{self.confirm}"
                 else:
                     self._reject(step, "VLM said no")
                     status = "candidate rejected"
 
             # --- planning (search only) ------------------------------------------------------
-            if step >= lookaround and not found and self.mode == "search" and \
+            if step >= n_look and not found and self.mode == "search" and \
                     (self.goal is None or step % (self.map_every * self.replan_every) == 0):
                 if not self._replan(json_data, step):
                     end_reason, status = "explored everything, target not confirmed", "NOT FOUND"
-                    self.log(f"[step {step}] nothing left to explore or verify: ending")
                 elif self.mode == "search":
                     status = "semantic goal" if self.goal_kind == "semantic" else "exploring"
-                else:
-                    status = "re-checking best spot"
 
             # --- frame -----------------------------------------------------------------------
             trail.append(tuple(pos))
             path_len += float(np.linalg.norm(pos - last_pos))
             last_pos = pos
             info = answer[:110] if answer else f"maps {n_maps}  submaps {len(self.mapper.submap_manager.submaps)}  path {path_len:.1f} m"
-            yield compose(rgb, rel_img, self._topdown(trail, pos, heading), self.task, step, status, info=info)
+            yield compose(rgb, rel_img, self._topdown(trail, pos, heading), self.task, step, status, info=info,
+                          llava=self.llava_panel, clip_label="CLIP (contrastive)" if self.mapper.contrastive else "CLIP")
             if found or status == "NOT FOUND":
                 break
 
             # --- act -------------------------------------------------------------------------
             if action is None:
-                action = "turn_left" if step < lookaround else self._next_action(step)
+                action = "turn_left" if step < n_look else self._next_action(step)
             rgb, depth, c2w = self.env.step(action)
             if self.env.last_collided:
                 self.events["collisions"].append(step)
             if self.env.last_crossing:
-                self.events["crossings"].append({"step": step, "pos": self.env.position.round(2).tolist()})
+                self.events["crossings"].append(step)
 
-        appr = self.events["approaches"]
-        self.result = {"task": self.task, "success_vlm": found, "end_reason": end_reason, "vlm_answer": answer,
-                       "steps": step + 1, "path_length_m": round(path_len, 2), "mapping_updates": n_maps,
-                       "submaps": len(self.mapper.submap_manager.submaps), "seconds": round(time.time() - t0, 1),
-                       "gpu_mem_peak_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2),
-                       "vlm_queries": len(self.events["vlm"]), "vlm_yes": sum(q["yes"] for q in self.events["vlm"]),
-                       "approaches": len(appr), "rejected": sum(a.get("outcome", "").startswith("rejected") for a in appr),
-                       "stuck_events": len(self.events["stuck"]), "collision_steps": len(self.events["collisions"]),
-                       "wall_crossings": len(self.events["crossings"]), "confirm_required": self.confirm,
-                       "events": self.events}
+        self.result = self._summary(found, end_reason, answer, step, path_len, n_maps, map_time, t0, shortest,
+                                    first_seen)
 
     # ======================================================================================
-    def _detect_candidate(self):
-        """3D ground position of task-relevant pixels in the latest mapped frame (full 512-d features), or None."""
+    def _summary(self, found, end_reason, answer, step, path_len, n_maps, map_time, t0, shortest, first_seen):
+        ev, pos = self.events, self.env.position_atlas()[:2]
+        r = {"task": self.task, "stop_rule": self.stop_rule, "contrastive": self.mapper.contrastive,
+             "stopped_found": found, "end_reason": end_reason, "last_answer": answer, "steps": step + 1,
+             "path_length_m": round(path_len, 2), "mapping_updates": n_maps,
+             "submaps": len(self.mapper.submap_manager.submaps), "seconds": round(time.time() - t0, 1),
+             "seconds_per_map_update": round(map_time / max(n_maps, 1), 2),
+             "gpu_mem_peak_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2),
+             "observed_area_m2": round(self.explorer.coverage_cells() * self.explorer.cell ** 2, 1),
+             "navigable_area_m2": round(self.navigable_area_m2, 1),
+             "vlm_queries": len(ev["vlm"]), "approaches": len(ev["approaches"]),
+             "stuck_events": len(ev["stuck"]), "collision_steps": len(ev["collisions"]),
+             "corner_cuts": len(ev["crossings"])}
+        if self.gt is not None:
+            d_end = self.gt.dist_xy(pos)
+            success = bool(found and d_end <= SUCCESS_RADIUS)
+            r.update(success=success, false_stop=bool(found and not success), miss=not found,
+                     end_dist_to_target_m=round(d_end, 2), shortest_path_m=round(shortest, 2),
+                     spl=round(success * shortest / max(path_len, shortest), 3) if np.isfinite(shortest) else None,
+                     path_ratio=round(shortest / path_len, 3) if success and path_len > 0 else None,
+                     first_seen_step=first_seen)
+            clip = ev["clip"]
+            r.update(clip_frames_target_visible=len(clip),
+                     clip_top1_on_target_rate=round(np.mean([c["top1_on_target"] for c in clip]), 3) if clip else None,
+                     clip_mean_at_target=round(np.mean([c["clip_at_target"] for c in clip]), 3) if clip else None)
+            appr = ev["approaches"]
+            if appr:
+                r["candidate_precision"] = round(np.mean([a["dist_to_target_m"] <= 1.5 for a in appr]), 3)
+            vq = ev["vlm"]
+            if vq:
+                r.update(llava_accuracy=round(np.mean([q["yes"] == q["target_in_scope"] for q in vq]), 3),
+                         llava_false_yes=int(sum(q["yes"] and not q["target_in_scope"] for q in vq)),
+                         llava_false_no=int(sum((not q["yes"]) and q["target_in_scope"] for q in vq)),
+                         llava_mean_p_target_in_scope=_mean([q["p_yes"] for q in vq if q["target_in_scope"]]),
+                         llava_mean_p_target_absent=_mean([q["p_yes"] for q in vq if not q["target_in_scope"]]),
+                         llava_evidence_on_target=_mean([q["evidence_on_target"] for q in vq
+                                                         if q.get("evidence_on_target") is not None]))
+        r["events"] = ev
+        return r
+
+    # --- CLIP ----------------------------------------------------------------------------
+    def _rel_full(self):
+        """Task relevancy of the latest mapped frame from the full 512-d features (HxW numpy)."""
         last = self.mapper.last
-        rel = self.mapper.lfm.clipdino.get_relevancy(last["feat_full"].unsqueeze(0))[0][1]
-        trig = ((rel > self.check_rel) & (last["depth"] > 0)).cpu().numpy()
+        with torch.no_grad():
+            rel = self.mapper.lfm.clipdino.get_relevancy(last["feat_full"].unsqueeze(0))[0][1]
+        return rel.float().cpu().numpy()
+
+    def _detect_candidate(self, rel_full):
+        """3D position (median) of task-relevant pixels in the latest mapped frame, or None."""
+        last = self.mapper.last
+        depth = last["depth"].cpu().numpy()
+        trig = (rel_full > self.check_rel) & (depth > 0)
         if 100 * trig.mean() < self.min_trigger_pct:
             return None
         v, u = np.nonzero(trig)
-        z = last["depth"].cpu().numpy()[v, u]
+        z = depth[v, u]
         fx, fy, cx, cy = self.env.intrinsics
-        pts = np.stack([(u - cx) / fx * z, (v - cy) / fy * z, z, np.ones_like(z)])
-        xy = np.median((last["pose"] @ pts)[:2], axis=1)            # median: robust to stray pixels
-        if any(np.linalg.norm(xy - r) < self.reject_radius for r in self.rejected):
+        xyz = np.median((last["pose"] @ np.stack([(u - cx) / fx * z, (v - cy) / fy * z, z, np.ones_like(z)]))[:3], axis=1)
+        if any(np.linalg.norm(xyz[:2] - r[:2]) < self.reject_radius for r in self.rejected):
             return None
-        return xy
+        return xyz
 
-    def _start_approach(self, target_xy, step, why):
-        self.mode, self.target, self.approach_step, self.yes_streak = "approach", np.asarray(target_xy), step, 0
-        self.goal, self.goal_kind, self.waypoints = self.target, "verify", []
+    # --- ours: approach / verify ------------------------------------------------------------
+    def _start_approach(self, target_xyz, step, why, viewpoint=None):
+        """Walk toward a candidate. With the viewpoint it was seen from, stop `approach_dist` short of it ALONG THAT
+        LINE OF SIGHT: that space was just seen to be open. Snapping the object itself to the nearest walkable floor
+        can land on the far side of the wall it hangs on (docs/engineering_log.md, A42)."""
+        self.mode, self.target, self.approach_step, self.yes_streak = "approach", np.asarray(target_xyz), step, 0
+        goal = self.target[:2]
+        if viewpoint is not None:
+            ray = self.target[:2] - np.asarray(viewpoint)
+            dist = float(np.linalg.norm(ray))
+            goal = np.asarray(viewpoint) if dist <= self.approach_dist else self.target[:2] - ray / dist * self.approach_dist
+        self.goal, self.goal_kind, self.waypoints = goal, "verify", []
         self._snap()
-        self.events["approaches"].append({"step": step, "target": self.target.round(2).tolist(), "why": why})
-        self.log(f"[step {step}] approaching candidate at {self.target.round(2).tolist()} ({why})")
-        if self.goal is None:            # not near any walkable floor: verify from here
+        a = {"step": step, "target": self.target.round(2).tolist(), "why": why}
+        if self.gt is not None:
+            a["dist_to_target_m"] = round(self.gt.dist_xy(self.target[:2]), 2)
+        self.events["approaches"].append(a)
+        self.log(f"[step {step}] approaching candidate {self.target[:2].round(2).tolist()} ({why})"
+                 + (f", {a['dist_to_target_m']} m from the real {self.task}" if self.gt is not None else ""))
+        if self.goal is None:            # not near walkable floor: verify from here
             self.mode = "face"
 
     def _reject(self, step, why):
         self.rejected.append(self.target)
         if self.events["approaches"]:
             self.events["approaches"][-1]["outcome"] = f"rejected: {why}"
-        self.log(f"[step {step}] candidate {self.target.round(2).tolist()} rejected ({why})")
         self.mode, self.target, self.goal, self.yes_streak = "search", None, None, 0
 
-    def _ask_vlm(self, step, rgb, depth):
-        yes, answer = self.verifier.ask(rgb, self.task)
-        dist = float(np.linalg.norm(self.env.position_atlas()[:2] - self.target))
-        q = {"step": step, "yes": yes, "answer": answer, "distance_to_candidate_m": round(dist, 2)}
+    def _crop_box(self, c2w):
+        """Square box (x0, y0, side) around the candidate in the current image covering ~3 m of scene; None if not in
+        view. 3 m measured best (scripts/diag_crop_context.py): real TV P(yes) >= 0.81, lampshade/painting/plant
+        <= 0.23. A 1.2 m crop showed the TV as a featureless black rectangle (0.27) and rated the lampshade higher (0.57)."""
+        x, y, z = (np.linalg.inv(c2w) @ np.append(self.target, 1.0))[:3]
+        if z < 0.3:
+            return None
+        fx, fy, cx, cy = self.env.intrinsics
+        u, v = fx * x / z + cx, fy * y / z + cy
+        h, w = self.env.height, self.env.width
+        if not (0 <= u < w and 0 <= v < h):
+            return None
+        side = int(np.clip(3.0 * fx / z, 128, 240))
+        return int(np.clip(u - side / 2, 0, w - side)), int(np.clip(v - side / 2, 0, h - side)), side
+
+    def _query(self, step, rgb, depth, c2w, box, uvs):
+        """Ask LLaVA (whole image if box is None, else the crop). Logs P(yes), ground truth and LLaVA heatmaps."""
+        if box is None:
+            yes, answer, p = self.verifier.ask(rgb, self.task)
+            in_scope = bool(uvs)
+        else:
+            x0, y0, s = box
+            p = self.verifier.p_yes(rgb[y0:y0 + s, x0:x0 + s], self.verifier.question(self.task, crop=True))
+            yes = p > self.p_yes_th
+            answer = f"LLaVA on crop: P(yes) = {p:.2f} -> {'yes' if yes else 'no'}"
+            in_scope = any(x0 <= u < x0 + s and y0 <= v < y0 + s for u, v in uvs)
+        q = {"step": step, "yes": bool(yes), "p_yes": round(p, 3), "answer": answer, "crop": box,
+             "target_in_view": bool(uvs), "target_in_scope": in_scope}
+        if self.target is not None:
+            q["distance_to_candidate_m"] = round(float(np.linalg.norm(self.env.position_atlas()[:2] - self.target[:2])), 2)
+        if self.llava_maps:
+            where = self.verifier.window_map(rgb, self.task)
+            why, _ = self.verifier.evidence_map(rgb, self.task)
+            if uvs and why.max() > 0:
+                q["evidence_on_target"] = round(float(max(clip_at(why, uv, 20) for uv in uvs) / why.max()), 3)
+            self.llava_panel = {"image": rgb, "where": where, "why": why, "step": step, "p_yes": p, "box": box}
+            if self.log_dir:
+                tiles = [rgb, relevancy_overlay(rgb, where), relevancy_overlay(rgb, why / max(why.max(), 1e-6))]
+                if box is not None:
+                    tiles[0] = rgb.copy()
+                    x0, y0, s = box
+                    tiles[0][y0:y0 + 2, x0:x0 + s] = tiles[0][y0 + s - 2:y0 + s, x0:x0 + s] = (255, 0, 255)
+                    tiles[0][y0:y0 + s, x0:x0 + 2] = tiles[0][y0:y0 + s, x0 + s - 2:x0 + s] = (255, 0, 255)
+                imageio.imwrite(os.path.join(self.log_dir, "vlm", f"step{step:04d}_{'yes' if yes else 'no'}.jpg"),
+                                np.hstack(tiles))
         self.events["vlm"].append(q)
-        self.log(f"[step {step}] VLM asked at {dist:.1f} m from candidate: {answer}")
-        if self.log_dir:   # what the VLM saw | relevancy of that exact frame (full 512-d features)
-            color = torch.from_numpy(rgb).cuda().float().permute(2, 0, 1) / 255
-            with torch.no_grad():
-                _, full = self.mapper.lfm.get_features(color)
-                rel = self.mapper.lfm.clipdino.get_relevancy(full.unsqueeze(0))[0][1].cpu().numpy()
-            imageio.imwrite(os.path.join(self.log_dir, "vlm", f"step{step:04d}_{'yes' if yes else 'no'}.jpg"),
-                            np.hstack([rgb, relevancy_overlay(rgb, rel)]))
+        self.log(f"[step {step}] LLaVA P(yes)={p:.2f} ({'crop' if box else 'whole image'}), target in scope: {in_scope}")
         return q
 
     def _best_remaining_spot(self):
-        """Most task-relevant place in the map not yet rejected (submap regions + local Gaussians)."""
+        """Most task-relevant place in the map not yet rejected (submap regions + local Gaussians); 3D."""
+        floor = float(self.env.position[1])
         spots = []
         for s in self.mapper.submap_manager.submaps:
-            spots += [(np.asarray(r[0][:2]), float(r[1])) for r in s.regions]
+            spots += [(np.append(np.asarray(r[0][:2]), floor + 0.8), float(r[1])) for r in s.regions]
         if not self.mapper.first:
             world = self.mapper.local_means_world()
             rel = self.mapper.params["relevancy"].detach()
-            floor = float(self.env.position[1])
             keep = (world[:, 2] > floor + 0.15) & (world[:, 2] < floor + 1.9) & (rel > self.check_rel)
             if keep.any():
-                pts, r = world[keep][:, :2].cpu().numpy(), rel[keep].cpu().numpy()
-                cells = np.floor(pts / 0.5).astype(int)
+                pts, r = world[keep].cpu().numpy(), rel[keep].cpu().numpy()
+                cells = np.floor(pts[:, :2] / 0.5).astype(int)
                 for c in np.unique(cells, axis=0):
                     m = (cells == c).all(1)
                     if m.sum() >= 20:
                         spots.append((pts[m].mean(0), float(r[m].mean())))
-        spots = [s for s in spots if all(np.linalg.norm(s[0] - rj) > self.reject_radius for rj in self.rejected)]
+        spots = [s for s in spots if all(np.linalg.norm(s[0][:2] - rj[:2]) > self.reject_radius for rj in self.rejected)]
         return max(spots, key=lambda s: s[1])[0] if spots else None
 
-    # --- search: plan / explore -----------------------------------------------------------
+    # --- search: plan / explore ---------------------------------------------------------------
     def _observe_cells(self, depth, c2w):
         h, w = depth.shape
         fx, fy, cx, cy = self.env.intrinsics
@@ -244,11 +355,10 @@ class AtlasAgent:
         z = depth[::4, ::4]
         ok = (z > 0.1) & (z < self.mapper.max_depth)
         pts = np.stack([(u[ok] - cx) / fx * z[ok], (v[ok] - cy) / fy * z[ok], z[ok], np.ones(ok.sum())])
-        world = (c2w @ pts)[:3].T
-        self.explorer.observe(world[:, :2])
+        self.explorer.observe((c2w @ pts)[:3].T[:, :2])
 
     def _replan(self, json_data, step):
-        """Semantic plan, else exploration, else re-check the best spot. Returns False when nothing is left."""
+        """Semantic plan, else exploration, else (ours) re-check the best spot. Returns False when nothing is left."""
         pos = self.env.position_atlas()[:2]
         waypoints = self.planner.plan(json_data, pos) if json_data is not None else []
         waypoints = [w for w in waypoints if all(np.linalg.norm(np.asarray(w) - f) > 0.5 for f in self.explorer.failed)]
@@ -262,11 +372,12 @@ class AtlasAgent:
             self.goal, self.goal_kind = g, "explore"
             self._snap()
             return True
-        spot = self._best_remaining_spot() if self.verifier is not None else None   # Round 3: no spinning
-        if spot is not None:
-            self._start_approach(spot, step, "no goals left: re-check most relevant spot")
-            return True
-        return False
+        if self.stop_rule == "ours" and self.verifier is not None:
+            spot = self._best_remaining_spot()
+            if spot is not None:
+                self._start_approach(spot, step, "no goals left: re-check most relevant spot")
+                return True
+        return self.stop_rule == "paper"     # the paper rule has no "not found" ending: it keeps turning
 
     def _next_waypoint(self):
         self.goal = self.waypoints.pop(0) if self.waypoints else None
@@ -310,5 +421,11 @@ class AtlasAgent:
         regions = []
         for s in m.submap_manager.submaps:
             regions += [(r[0][:2], float(r[1])) for r in s.regions]
-        return self.topdown.render(xy, rel, trail, self.goal if self.target is None else self.target,
-                                   self.goal_kind, regions, (pos, heading), rejected=self.rejected)
+        goal = self.goal if self.target is None else self.target[:2]
+        targets = self.gt.pts[:, :2] if self.gt is not None else ()
+        return self.topdown.render(xy, rel, trail, goal, self.goal_kind, regions, (pos, heading),
+                                   rejected=[r[:2] for r in self.rejected], targets=targets)
+
+
+def _mean(xs):
+    return round(float(np.mean(xs)), 3) if xs else None

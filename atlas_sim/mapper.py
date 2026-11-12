@@ -39,15 +39,17 @@ SLAM = dict(
 class AtlasMapper:
     def __init__(self, intrinsics, width, height, pca_path, pca_dim=24, max_depth=5.0, height_filter=1.0,
                  submap_distance=2.0, local_map_radius=6.0, region_rel_th=0.3, object_rel_th=0.5,
-                 max_frames=3000):
+                 max_frames=3000, contrastive=False, lfm=None):
         assert pca_dim % FEAT_CHUNK == 0, f"pca_dim must be a multiple of {FEAT_CHUNK}"
         self.W, self.H, self.pca_dim = width, height, pca_dim
         self.max_depth, self.height_filter, self.max_frames = max_depth, height_filter, max_frames
+        self.contrastive = contrastive   # Round 4 (ours): score task vs. indoor confusers, not only vs. background
         fx, fy, cx, cy = intrinsics
         self.K = torch.tensor([[fx, 0, cx], [0, fy, cy], [0, 0, 1]], device="cuda", dtype=torch.float32)
 
-        self.lfm = LanguageFeaturesManager(feature_mode="pca", clip_dim=512, pca_dim=pca_dim,
-                                           data_path=pca_path, region_rel_th=region_rel_th)
+        # A LanguageFeaturesManager can be shared across episodes (loading CLIP-DINOiser takes ~20 s).
+        self.lfm = lfm or LanguageFeaturesManager(feature_mode="pca", clip_dim=512, pca_dim=pca_dim,
+                                                  data_path=pca_path, region_rel_th=region_rel_th)
         # PORT: cam2body = identity, we pass the camera pose directly (Habitat gives it exactly).
         self.submap_manager = SubmapManager(submap_distance=submap_distance, submap_size=10.0,
                                             cam2body=np.eye(4), local_map_radius=local_map_radius)
@@ -62,7 +64,8 @@ class AtlasMapper:
     # --- task ---------------------------------------------------------------------------
     def set_task(self, task):
         """Change the language target; re-scores every stored submap (ATLAS `set_task_cb`)."""
-        self.lfm.set_prompt(task if "," in task else f"{task},background")
+        from atlas_sim.semantics import negatives_for, set_vocabulary
+        self.vocabulary = set_vocabulary(self.lfm, task, negatives_for(task) if self.contrastive else ())
         if not self.first:
             self.lfm.recompute_submap_relevancy(self.submap_manager, self.first_cam2world)
             with torch.no_grad():

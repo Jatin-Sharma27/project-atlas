@@ -65,6 +65,13 @@ class HabitatEnv:
                 break
         return self.reset(best, yaw_deg=self.rng.uniform(0, 360))
 
+    def save_state(self):
+        return self.agent.get_state()
+
+    def restore_state(self, state):
+        self.agent.set_state(state)
+        return self.observe()
+
     def observe(self):
         obs = self.sim.get_sensor_observations()
         s = self.agent.get_state().sensor_states["rgb"]

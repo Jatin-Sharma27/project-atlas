@@ -40,7 +40,28 @@ reference test (apartment_1, task "tv", seed 0) so results are comparable, plus 
   ambiguous far-away dark rectangle (maybe the TV, half hidden behind the clipped lampshade) while the agent stands at
   the sofa (A38). We can't score this without ground truth (A39).
 
-## Round 4: object-level verification + ground truth (planned)
+## Round 4: our contribution, a reliable stop + measured map reuse (13 Nov 2026)
 
-- Ask the VLM about a crop around the candidate ("Is this a tv?"), not the whole image.
-- Hand-label the TV position in apartment_1; score success = ended within 1.5 m of it.
+**Goal:** go beyond reproducing ATLAS. Turn what Rounds 1–3 discovered into a fix, and measure it against ground truth.
+
+**Ground truth (A40):** targets hand-labelled in apartment_1 (`data/targets/apartment_1.json`): tv, sofa, plant ×2,
+dining table. Success = the agent says "found" AND ends within 2 m of a real instance.
+
+**Part 1: reliable stop ("ours" vs the paper's rule):**
+- Contrastive CLIP: score the task against indoor confusers, not just "background" (A44).
+- Walk to the candidate along the line of sight it was seen from (A42).
+- Ask LLaVA about a crop covering ~3 m around the candidate (A41, A43), P(yes) > 0.5, two viewpoints.
+- Paper rule kept for comparison: relevant pixel within 2.5 m → whole-image LLaVA → first yes stops.
+
+**Part 2: one map, many tasks:** TV → plant → dining table on one map, vs each task from scratch from the
+same position (scripts/run_sequence.py).
+
+**New measurements:** LLaVA as P(yes) + two heatmaps ("where": P(yes) per window; "why": occlusion evidence), CLIP
+accuracy at the real target, candidate precision, LLaVA accuracy / false yes, success / false stop / miss, SPL,
+path ratio, first-seen step, coverage, timing. Video now has 3 panels: camera | CLIP | LLaVA, and real targets on the map.
+
+**Design choices measured offline first** (`outputs/round4/diag/`): contrastive CLIP (A44), crop question (A41),
+crop context 3 m (A43).
+
+**Runs:** evaluation = 4 targets × 3 starts × 2 rules (job 12875, `outputs/round4/eval/`);
+sequence = 2 starts × (reuse + scratch) (job 12876, `outputs/round4/sequence/`). Results: below.
