@@ -280,6 +280,13 @@ class AtlasMapper:
         for key in ["update_means3D", "noupdate_means3D", "nochange_means3D", "relevancy"]:
             self.params[key] = torch.zeros(n, device="cuda")
         self.params["old_means3D"] = self.params["means3D"].clone().detach()
+        # Round 5 crash (A49): occasionally a map tensor arrives here as a non-leaf (built from other tensors with
+        # grad tracking on), and Adam refuses it. Re-wrap it as a fresh leaf; the optimizer is rebuilt every call anyway.
+        for k, v in list(self.params.items()):
+            if not v.is_leaf:
+                self.nonleaf_fixes = getattr(self, "nonleaf_fixes", 0) + 1
+                print(f"    [mapper] '{k}' was a non-leaf tensor; re-wrapped (fix #{self.nonleaf_fixes})", flush=True)
+                self.params[k] = torch.nn.Parameter(v.detach().requires_grad_(v.requires_grad))
         opt = torch.optim.Adam([{"params": [v], "name": k, "lr": SLAM["lrs"].get(k, 0.0)}
                                 for k, v in self.params.items()], lr=0.0, eps=1e-15)
         iters = SLAM["mapping_iters"]

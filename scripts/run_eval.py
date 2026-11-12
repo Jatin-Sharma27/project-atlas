@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import time
+import traceback
 
 import imageio
 import numpy as np
@@ -42,6 +43,9 @@ p.add_argument("--steps", type=int, default=450)
 p.add_argument("--pca", default="models/pca_habitat_24.pt")
 p.add_argument("--videos", type=int, default=0, help="record videos for the first N seeds")
 p.add_argument("--out", default="outputs/round4/eval")
+p.add_argument("--start-offset", type=int, default=0,
+               help="seed the start sampler with seed+offset (Habitat gives seeds 0 and 1 the same start; A51)")
+p.add_argument("--vlm-model", default=None, help="checker VLM (path or HF id); default LLaVA-OneVision 0.5B as in the paper")
 args = p.parse_args()
 
 os.makedirs(args.out, exist_ok=True)
@@ -54,8 +58,24 @@ else:
 labels = os.path.join("data", "targets", f"{args.scene}.json")
 env = HabitatEnv(scene, seed=0, dataset_config=config)
 lfm = LanguageFeaturesManager(feature_mode="pca", clip_dim=512, pca_dim=24, data_path=args.pca, region_rel_th=0.3)
-verifier = TaskVerifier()
+verifier = TaskVerifier(args.vlm_model) if args.vlm_model else TaskVerifier()
 rows = []
+
+
+def run_episode(agent, target, name, seed):
+    if seed in args.seeds[:args.videos]:
+        with imageio.get_writer(os.path.join(args.out, name + ".mp4"), fps=12, codec="libx264", quality=8,
+                                macro_block_size=8) as video:
+            for frame in agent.run(target):
+                video.append_data(frame)
+            for _ in range(24):
+                video.append_data(frame)
+        imageio.imwrite(os.path.join(args.out, name + "_final.jpg"), frame)
+    else:
+        for _ in agent.run(target):
+            pass
+
+
 
 for target in args.targets:
     gt = GroundTruth(labels, target)
@@ -64,8 +84,14 @@ for target in args.targets:
             v = VARIANTS[rule]
             noise = f"_dn{args.depth_noise}_pd{args.pose_drift}" if args.depth_noise or args.pose_drift else ""
             name = f"{args.scene}_{target.replace(' ', '_')}_s{seed}_{rule}{noise}"
+            done_path = os.path.join(args.out, name + ".json")
+            if os.path.exists(done_path):                 # resume: keep finished episodes
+                res = json.load(open(done_path))
+                rows.append({k: v for k, v in res.items() if k != "events"})
+                print(f"== {name}: already done, skipped", flush=True)
+                continue
             env.rng = np.random.default_rng(seed)       # same start for every rule
-            env.sim.pathfinder.seed(seed)
+            env.sim.pathfinder.seed(seed + args.start_offset)
             env.reset_good()
             start = env.position.round(3).tolist()
             torch.cuda.reset_peak_memory_stats()
@@ -77,17 +103,14 @@ for target in args.targets:
                                log=lambda m: print("   ", m, flush=True))
             print(f"== {name}: start {start}", flush=True)
             t0 = time.time()
-            if seed in args.seeds[:args.videos]:
-                with imageio.get_writer(os.path.join(args.out, name + ".mp4"), fps=12, codec="libx264", quality=8,
-                                        macro_block_size=8) as video:
-                    for frame in agent.run(target):
-                        video.append_data(frame)
-                    for _ in range(24):
-                        video.append_data(frame)
-                imageio.imwrite(os.path.join(args.out, name + "_final.jpg"), frame)
-            else:
-                for _ in agent.run(target):
-                    pass
+            try:
+                run_episode(agent, target, name, seed)
+            except Exception:                             # one crashed episode must not end the batch (A49)
+                traceback.print_exc()
+                print(f"   -> CRASHED, episode skipped", flush=True)
+                del agent, mapper
+                torch.cuda.empty_cache()
+                continue
             res = agent.result
             res.update(scene=args.scene, seed=seed, start=start, episode=name, variant=rule)
             json.dump(res, open(os.path.join(args.out, name + ".json"), "w"), indent=1)
