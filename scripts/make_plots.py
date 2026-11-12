@@ -1,0 +1,292 @@
+"""Figures for the report / slides from the evaluation outputs (runs locally, CPU only).
+
+  python scripts/make_plots.py            -> outputs/plots/*.png
+
+Colours follow the entity (method), never its rank, and are the same in every figure:
+ours = blue, paper = orange, ours w/o contrastive = aqua, ours w/o crop = yellow (validated categorical slots 1-4).
+"""
+import glob
+import json
+import os
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+OUT = "outputs/plots"
+os.makedirs(OUT, exist_ok=True)
+SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
+COL = {"ours": "#2a78d6", "paper": "#eb6834", "ours-nocontrast": "#1baf7a", "ours-nocrop": "#eda100"}
+NAME = {"ours": "Ours", "paper": "Paper's rule", "ours-nocontrast": "Ours w/o contrastive",
+        "ours-nocrop": "Ours w/o crop check"}
+ORDER = ["paper", "ours", "ours-nocontrast", "ours-nocrop"]
+plt.rcParams.update({"figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
+                     "axes.edgecolor": GRID, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
+                     "text.color": INK, "font.size": 11, "axes.titlesize": 12, "axes.titleweight": "bold",
+                     "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": GRID,
+                     "grid.linewidth": 0.8, "axes.axisbelow": True, "legend.frameon": False})
+
+
+def load(folder):
+    rows = []
+    for f in sorted(glob.glob(os.path.join(folder, "*.json"))):
+        if os.path.basename(f) in ("summary.json", "segmentation.json"):
+            continue
+        r = json.load(open(f))
+        if "task" not in r:
+            continue
+        r["variant"] = r.get("variant") or r.get("stop_rule")
+        rows.append(r)
+    return rows
+
+
+def rate(rows, key):
+    xs = [r[key] for r in rows if r.get(key) is not None]
+    return float(np.mean(xs)) if xs else np.nan
+
+
+def save(fig, name):
+    fig.savefig(os.path.join(OUT, name), dpi=200, bbox_inches="tight")
+    plt.close(fig)
+    print("wrote", os.path.join(OUT, name))
+
+
+def bars(ax, groups, variants, values, fmt="{:.0%}", ylim=(0, 1), label_all=True):
+    """Grouped bars: one group per metric/target, one bar per variant; 2px surface gaps between bars."""
+    n = len(variants)
+    w = 0.8 / n
+    for i, v in enumerate(variants):
+        xs = np.arange(len(groups)) + (i - (n - 1) / 2) * w
+        ys = values[v]
+        ax.bar(xs, ys, width=w * 0.92, color=COL[v], label=NAME[v], edgecolor=SURFACE, linewidth=2, zorder=3)
+        if label_all:
+            for x, y in zip(xs, ys):
+                if not np.isnan(y):
+                    ax.text(x, y + (ylim[1] - ylim[0]) * 0.015, fmt.format(y), ha="center", va="bottom",
+                            fontsize=8.5, color=INK2)
+    ax.set_xticks(np.arange(len(groups)))
+    ax.set_xticklabels(groups)
+    ax.set_ylim(*ylim)
+
+
+# --- 1. Outcomes per method (success / false stop / miss / SPL), per scene ---------------------------------
+def fig_outcomes(scenes):
+    fig, axes = plt.subplots(1, len(scenes), figsize=(6.2 * len(scenes), 4.2), squeeze=False)
+    for ax, (title, rows) in zip(axes[0], scenes):
+        vs = [v for v in ORDER if any(r["variant"] == v for r in rows)]
+        groups = ["Success", "False stop", "Miss", "SPL"]
+        vals = {v: [rate([r for r in rows if r["variant"] == v], k) for k in ("success", "false_stop", "miss", "spl")]
+                for v in vs}
+        bars(ax, groups, vs, vals)
+        n = len([r for r in rows if r["variant"] == vs[0]])
+        ax.set_title(f"{title} ({n} episodes per method)", loc="left")
+        ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
+    axes[0][-1].legend(loc="upper right")
+    save(fig, "outcomes.png")
+
+
+# --- 2. Success per target ---------------------------------------------------------------------------------
+def fig_per_target(rows, title, name):
+    vs = [v for v in ORDER if any(r["variant"] == v for r in rows)]
+    targets = sorted({r["task"] for r in rows})
+    vals = {v: [rate([r for r in rows if r["variant"] == v and r["task"] == t], "success") for t in targets] for v in vs}
+    fig, ax = plt.subplots(figsize=(1.6 * len(targets) + 3, 4))
+    bars(ax, targets, vs, vals)
+    ax.set_title(f"{title}: success rate per target", loc="left")
+    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
+    ax.legend(loc="upper left", bbox_to_anchor=(1, 1))
+    save(fig, name)
+
+
+# --- 3. Labelled segmentation benchmark ----------------------------------------------------------------------
+def fig_segmentation(path):
+    if not os.path.exists(path):
+        return
+    seg = json.load(open(path))
+    res = seg["results"]
+    order = ["full-512", "PCA released (COCO, paper)", "PCA refit-24 (ours)", "PCA refit-48 (ours)"]
+    cols = {"full-512": "#8a8985", "PCA released (COCO, paper)": COL["paper"], "PCA refit-24 (ours)": COL["ours"],
+            "PCA refit-48 (ours)": "#6250d6"}
+    labels = {"full-512": "Full 512 (no compression)", "PCA released (COCO, paper)": "Paper's PCA-24 (COCO)",
+              "PCA refit-24 (ours)": "Our PCA-24", "PCA refit-48 (ours)": "Our PCA-48"}
+    metrics = ["mIoU", "mAcc", "F-mIoU", "pixel_acc"]
+    fig, ax = plt.subplots(figsize=(8.5, 4.2))
+    w = 0.8 / len(order)
+    for i, k in enumerate(order):
+        xs = np.arange(len(metrics)) + (i - 1.5) * w
+        ys = [res[k][m] for m in metrics]
+        ax.bar(xs, ys, width=w * 0.92, color=cols[k], label=labels[k], edgecolor=SURFACE, linewidth=2, zorder=3)
+        for x, y in zip(xs, ys):
+            ax.text(x, y + 0.008, f"{y:.2f}", ha="center", va="bottom", fontsize=8, color=INK2)
+    ax.set_xticks(np.arange(len(metrics)))
+    ax.set_xticklabels(["mIoU", "mean acc.", "freq.-weighted IoU", "pixel acc."])
+    ax.set_title(f"Open-vocabulary segmentation on a labelled, unseen house (MP3D, {seg['views']} views, "
+                 f"{len(seg['vocabulary'])} classes)", loc="left")
+    ax.legend(loc="upper left", fontsize=9)
+    ax.set_ylim(0, max(res["full-512"][m] for m in metrics) * 1.25)
+    save(fig, "segmentation.png")
+
+
+# --- 4. LLaVA: does P(yes) separate "target there" from "not there"? ----------------------------------------
+def roc(scores, labels):
+    s, y = np.asarray(scores), np.asarray(labels, bool)
+    if y.all() or (~y).all():
+        return None
+    th = np.r_[np.inf, np.sort(np.unique(s))[::-1], -np.inf]
+    tpr = [((s >= t) & y).sum() / y.sum() for t in th]
+    fpr = [((s >= t) & ~y).sum() / (~y).sum() for t in th]
+    return np.array(fpr), np.array(tpr), float(getattr(np, "trapezoid", getattr(np, "trapz", None))(tpr, fpr))
+
+
+def fig_llava(rows):
+    groups = {"Whole image (paper's rule)": [q for r in rows if r["variant"] == "paper" for q in r["events"]["vlm"]],
+              "Crop around candidate (ours)": [q for r in rows if r["variant"] == "ours" for q in r["events"]["vlm"]]}
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+    for ax, (title, qs) in zip(axes[:2], groups.items()):
+        pos = [q["p_yes"] for q in qs if q["target_in_scope"]]
+        neg = [q["p_yes"] for q in qs if not q["target_in_scope"]]
+        bins = np.linspace(0, 1, 11)
+        ax.hist([neg, pos], bins=bins, color=["#8a8985", COL["ours"] if "ours" in title else COL["paper"]],
+                label=[f"target NOT there (n={len(neg)})", f"target there (n={len(pos)})"], edgecolor=SURFACE,
+                linewidth=1.5, zorder=3)
+        ax.axvline(0.5, color=INK2, linestyle="--", linewidth=1)
+        ax.set_title(title, loc="left")
+        ax.set_xlabel("LLaVA P(yes)")
+        ax.set_ylabel("questions")
+        ax.legend(fontsize=9)
+    ax = axes[2]
+    for title, qs in groups.items():
+        r = roc([q["p_yes"] for q in qs], [q["target_in_scope"] for q in qs])
+        if r:
+            fpr, tpr, auc = r
+            c = COL["ours"] if "ours" in title else COL["paper"]
+            ax.plot(fpr, tpr, color=c, linewidth=2, label=f"{title.split(' (')[0]}: AUC {auc:.2f}")
+    ax.plot([0, 1], [0, 1], color=GRID, linewidth=1)
+    ax.set_title("How well P(yes) separates them (ROC)", loc="left")
+    ax.set_xlabel("false-positive rate")
+    ax.set_ylabel("true-positive rate")
+    ax.legend(loc="lower right", fontsize=9)
+    save(fig, "llava_calibration.png")
+
+
+# --- 5. CLIP as a detector: top score in view vs "target really in view" -----------------------------------------
+def fig_clip(rows):
+    fig, ax = plt.subplots(figsize=(5.5, 4.2))
+    for v, label in (("paper", "tv-vs-background (paper)"), ("ours", "contrastive (ours)")):
+        s, y = [], []
+        for r in rows:
+            if r["variant"] != v or "series" not in r:
+                continue
+            last = None
+            for c, vis in zip(r["series"]["clip"], r["series"]["vis"]):
+                if c is not None and c != last:            # one sample per map update
+                    s.append(c)
+                    y.append(vis)
+                last = c
+        res = roc(s, y)
+        if res:
+            fpr, tpr, auc = res
+            ax.plot(fpr, tpr, color=COL[v], linewidth=2, label=f"{label}: AUC {auc:.2f}")
+    ax.plot([0, 1], [0, 1], color=GRID, linewidth=1)
+    ax.set_title("CLIP's top score as a 'target in view' detector", loc="left")
+    ax.set_xlabel("false-positive rate")
+    ax.set_ylabel("true-positive rate")
+    ax.legend(loc="lower right", fontsize=9)
+    save(fig, "clip_detector.png")
+
+
+# --- 6. Sim-to-real noise -----------------------------------------------------------------------------------
+def fig_noise(levels):
+    have = [(n, rows) for n, rows in levels if rows]
+    if len(have) < 2:
+        return
+    fig, ax = plt.subplots(figsize=(6.5, 4))
+    x = np.arange(len(have))
+    for key, label, c, m in (("success", "Success", COL["ours"], "o"), ("false_stop", "False stop", COL["paper"], "s"),
+                             ("miss", "Miss", "#8a8985", "^")):
+        ys = [rate(rows, key) for _, rows in have]
+        ax.plot(x, ys, color=c, linewidth=2, marker=m, markersize=8, label=label)
+        ax.annotate(f"{ys[-1]:.0%}", (x[-1], ys[-1]), xytext=(8, 0), textcoords="offset points", va="center",
+                    fontsize=9, color=INK2)
+    ax.set_xticks(x)
+    ax.set_xticklabels([n for n, _ in have])
+    ax.set_ylim(0, 1)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
+    ax.set_title("Our rule under realistic depth + pose noise (apartment)", loc="left")
+    ax.legend(loc="upper left", bbox_to_anchor=(1, 1))
+    save(fig, "noise.png")
+
+
+# --- 7. One map, many tasks ---------------------------------------------------------------------------------
+def fig_sequence(folder):
+    path = os.path.join(folder, "sequence.csv")
+    if not os.path.exists(path):
+        return
+    import csv
+    rows = list(csv.DictReader(open(path)))
+    tasks = []
+    for r in rows:
+        if r["task"] not in tasks:
+            tasks.append(r["task"])
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    for ax, key, label in ((axes[0], "steps", "steps to finish"), (axes[1], "path_length_m", "metres walked")):
+        for i, (cond, c) in enumerate((("scratch", "#8a8985"), ("reuse", COL["ours"]))):
+            ys = [np.mean([float(r[key]) for r in rows if r["condition"] == cond and r["task"] == t]) for t in tasks]
+            xs = np.arange(len(tasks)) + (i - 0.5) * 0.38
+            ax.bar(xs, ys, width=0.36, color=c, edgecolor=SURFACE, linewidth=2, zorder=3,
+                   label="from scratch" if cond == "scratch" else "reusing the map")
+            for x, y in zip(xs, ys):
+                ax.text(x, y, f"{y:.0f}" if key == "steps" else f"{y:.1f}", ha="center", va="bottom", fontsize=8.5,
+                        color=INK2)
+        ax.set_xticks(np.arange(len(tasks)))
+        ax.set_xticklabels([f"{i + 1}. {t}" for i, t in enumerate(tasks)])
+        ax.set_title(label, loc="left")
+    axes[1].legend(loc="upper left", bbox_to_anchor=(1, 1))
+    save(fig, "sequence.png")
+
+
+# --- 8. Timelines: distance to the real target over an episode ------------------------------------------------
+def fig_timelines(rows, target="tv"):
+    sel = [r for r in rows if r["task"] == target and r["variant"] in ("paper", "ours") and "series" in r]
+    seeds = sorted({r["seed"] for r in sel})
+    if not seeds:
+        return
+    fig, axes = plt.subplots(1, len(seeds), figsize=(5 * len(seeds), 3.4), sharey=True, squeeze=False)
+    for ax, s in zip(axes[0], seeds):
+        for r in sel:
+            if r["seed"] != s:
+                continue
+            d = r["series"]["dist"]
+            ax.plot(range(len(d)), d, color=COL[r["variant"]], linewidth=2, label=NAME[r["variant"]])
+            end = "found" if r["success"] else ("FALSE STOP" if r["false_stop"] else "not found")
+            ax.annotate(end, (len(d) - 1, d[-1]), xytext=(4, 4), textcoords="offset points", fontsize=8.5, color=INK2)
+        ax.axhline(2.0, color=INK2, linestyle="--", linewidth=1)
+        ax.set_title(f"find {target}, start {s}", loc="left")
+        ax.set_xlabel("step")
+    axes[0][0].set_ylabel("distance to the real target (m)")
+    axes[0][0].text(0, 2.05, "2 m success radius", fontsize=8, color=INK2, va="bottom")
+    axes[0][-1].legend(loc="upper right", fontsize=9)
+    save(fig, f"timeline_{target}.png")
+
+
+if __name__ == "__main__":
+    apt = load("outputs/round5/apartment") or load("outputs/round4/eval")
+    mp3d = load("outputs/round5/mp3d")
+    scenes = [(t, r) for t, r in (("Apartment (hand labels)", apt), ("Unseen MP3D house (dataset labels)", mp3d)) if r]
+    if scenes:
+        fig_outcomes(scenes)
+    if apt:
+        fig_per_target(apt, "Apartment", "per_target_apartment.png")
+        fig_timelines(apt, "tv")
+    if mp3d:
+        fig_per_target(mp3d, "Unseen MP3D house", "per_target_mp3d.png")
+    allrows = apt + mp3d
+    if allrows:
+        fig_llava(allrows)
+        fig_clip(allrows)
+    fig_segmentation("outputs/round5/segmentation/segmentation.json")
+    fig_noise([("no noise", [r for r in apt if r["variant"] == "ours"]),
+               ("medium", load("outputs/round5/noise_medium")), ("high", load("outputs/round5/noise_high"))])
+    fig_sequence("outputs/round5/sequence")

@@ -6,7 +6,8 @@ from atlas_sim.frames import atlas_to_habitat
 
 PANEL_W, PANEL_H = 320, 240          # three camera-sized panels side by side
 MAP_W, MAP_H = 3 * PANEL_W, 480
-HEADER_H = 48                        # total frame 960 x 768: both divisible by 8 for the H.264 encoder
+HEADER_H = 48
+GRAPH_H = 152                        # live graph strip; total frame 960 x 920: both divisible by 8 for H.264
 DARK, LIGHT, ACCENT = (24, 24, 28), (235, 235, 235), (60, 200, 255)
 
 
@@ -22,7 +23,8 @@ def relevancy_overlay(rgb, relevancy):
 
 class TopDown:
     """Top-down canvas in Habitat (x, z) coordinates, built from the navmesh."""
-    GOAL_COLORS = {"semantic": (80, 255, 120), "explore": (255, 200, 60), "verify": (255, 90, 255)}
+    GOAL_COLORS = {"semantic": (80, 255, 120), "explore": (255, 200, 60), "verify": (255, 90, 255),
+                   "final": (80, 255, 120)}
 
     def __init__(self, nav_grid, origin_hab, mpp):
         self.mpp, self.origin = mpp, origin_hab
@@ -82,7 +84,41 @@ def llava_tile(llava):
     return tile
 
 
-def compose(rgb, relevancy, topdown_img, task, step, status, info="", llava=None, clip_label="CLIP"):
+def timeline(series, max_steps):
+    """Live graph strip: true distance to the target (white), CLIP's top score in view (cyan), target actually in view
+    (green band), LLaVA P(yes) at each question (magenta dots) with the 0.5 decision line."""
+    img = np.full((GRAPH_H, MAP_W, 3), (18, 18, 22), np.uint8)
+    x0, x1, y0, y1 = 60, MAP_W - 70, 22, GRAPH_H - 18          # plot area
+    sx = lambda t: int(x0 + (x1 - x0) * t / max(max_steps - 1, 1))
+    sy01 = lambda v: int(y1 - (y1 - y0) * float(np.clip(v, 0, 1)))
+    dmax = max([d for d in series["dist"] if d is not None] + [4.0])
+    syd = lambda d: int(y1 - (y1 - y0) * min(d / dmax, 1.0))
+    for t, vis in enumerate(series["vis"]):
+        if vis:
+            cv2.line(img, (sx(t), y0), (sx(t), y1), (30, 90, 40), max(1, (x1 - x0) // max_steps + 1))
+    cv2.rectangle(img, (x0, y0), (x1, y1), (70, 70, 80), 1)
+    for xx in range(x0, x1, 12):                               # 0.5 decision line (dashed)
+        cv2.line(img, (xx, sy01(0.5)), (xx + 5, sy01(0.5)), (160, 90, 160), 1)
+    d = [(sx(t), syd(v)) for t, v in enumerate(series["dist"]) if v is not None]
+    if len(d) > 1:
+        cv2.polylines(img, [np.array(d, np.int32)], False, (235, 235, 235), 2, cv2.LINE_AA)
+    c = [(sx(t), sy01(v)) for t, v in enumerate(series["clip"]) if v is not None]
+    if len(c) > 1:
+        cv2.polylines(img, [np.array(c, np.int32)], False, (60, 200, 255), 1, cv2.LINE_AA)
+    for t, p in series["vlm"]:
+        cv2.circle(img, (sx(t), sy01(p)), 5, (255, 90, 255), -1, cv2.LINE_AA)
+    _label(img, f"{dmax:.0f} m", (8, y0 + 10), 0.4)
+    _label(img, "0", (40, y1 + 4), 0.4)
+    _label(img, "1.0", (x1 + 6, y0 + 10), 0.4)
+    _label(img, "0.5", (x1 + 6, sy01(0.5) + 4), 0.4, (200, 120, 200))
+    _label(img, "distance to real target (white) | CLIP top score (cyan) | target in view (green) | LLaVA P(yes) (magenta)",
+           (x0, 14), 0.4)
+    _label(img, f"step {len(series['dist']) - 1} / {max_steps}", (x0, GRAPH_H - 3), 0.4)
+    return img
+
+
+def compose(rgb, relevancy, topdown_img, task, step, status, info="", llava=None, clip_label="CLIP",
+            series=None, max_steps=400):
     cam, rel, lla = rgb.copy(), relevancy_overlay(rgb, relevancy), llava_tile(llava)
     _label(cam, "Agent camera", (8, 18))
     _label(rel, f"{clip_label}: '{task}'", (8, 18))
@@ -91,7 +127,9 @@ def compose(rgb, relevancy, topdown_img, task, step, status, info="", llava=None
            (8, 18), 0.45)
     header = np.full((HEADER_H, MAP_W, 3), DARK, np.uint8)
     _label(header, f"ATLAS in Habitat  |  find {task}  |  step {step}  |  {status}", (12, 30), 0.65, ACCENT, 2)
-    frame = np.vstack([header, np.hstack([cam, rel, lla]), topdown_img])
     if info:
-        _label(frame, info, (12, frame.shape[0] - 12), 0.5)
-    return frame
+        _label(topdown_img, info, (12, MAP_H - 12), 0.5)
+    rows = [header, np.hstack([cam, rel, lla]), topdown_img]
+    if series is not None:
+        rows.append(timeline(series, max_steps))
+    return np.vstack(rows)

@@ -14,7 +14,7 @@ source "$SLURM_SUBMIT_DIR/hpc/common.sh"
 set +e    # one failing experiment must not cancel the others
 PY=("${RUN[@]}" python)
 echo "== [1/4] segmentation benchmark (MP3D, labelled)"
-"${PY[@]}" scripts/eval_segmentation.py --views 80
+[ -f outputs/round5/segmentation/segmentation.json ] || "${PY[@]}" scripts/eval_segmentation.py --views 80
 echo "== [2/4] apartment_1: paper / ours / ablations"
 "${PY[@]}" scripts/run_eval.py --scene apartment_1 --targets tv sofa plant "dining table" --seeds 0 1 2 \
     --rules paper ours ours-nocontrast ours-nocrop --steps 400 --videos 1 --out outputs/round5/apartment

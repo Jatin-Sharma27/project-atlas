@@ -34,7 +34,7 @@ def _wrap(a):
 class AtlasAgent:
     def __init__(self, env, mapper, verifier=None, stop_rule="ours", gt=None, map_every=4, replan_every=2,
                  max_steps=500, check_rel=0.6, min_trigger_pct=0.3, confirm=2, p_yes_th=0.5, paper_check_depth=2.5,
-                 stuck_steps=20, stuck_dist=0.3, approach_dist=2.5, face_tol_deg=15, max_approach_steps=80,
+                 stuck_steps=20, stuck_dist=0.3, approach_dist=2.5, final_dist=1.2, face_tol_deg=15, max_approach_steps=80,
                  reject_radius=1.0, llava_maps=True, crop_verify=True, depth_noise=0.0, pose_drift=0.0,
                  noise_seed=0, log_dir=None, log=print):
         assert stop_rule in ("paper", "ours")
@@ -50,7 +50,7 @@ class AtlasAgent:
         self.check_rel, self.min_trigger_pct, self.confirm = check_rel, min_trigger_pct, confirm
         self.p_yes_th, self.paper_check_depth = p_yes_th, paper_check_depth
         self.stuck_steps, self.stuck_dist = stuck_steps, stuck_dist
-        self.approach_dist, self.face_tol = approach_dist, math.radians(face_tol_deg)
+        self.approach_dist, self.final_dist, self.face_tol = approach_dist, final_dist, math.radians(face_tol_deg)
         self.max_approach_steps, self.reject_radius = max_approach_steps, reject_radius
         self.llava_maps, self.log_dir, self.log = llava_maps, log_dir, log
         if log_dir:
@@ -85,7 +85,8 @@ class AtlasAgent:
         n_look = 360 // 10 if lookaround else 0     # initial 360-degree turn to seed the map (10-degree turns)
         recent = deque(maxlen=self.stuck_steps)
         self.events = {"vlm": [], "stuck": [], "collisions": [], "crossings": [], "approaches": [], "clip": []}
-        first_seen, map_time = None, 0.0
+        first_seen, map_time, clip_cur = None, 0.0, None
+        self.series = {"dist": [], "clip": [], "vis": [], "vlm": []}   # per-step, for the video graph + plots
         shortest = self.gt.shortest_path(self.env, start_hab) if self.gt else None
         if not hasattr(self, "_dxy"):          # pose-drift state persists across tasks on the same map
             self._dxy, self._dyaw, self._drift_origin = np.zeros(2), 0.0, self.env.position_atlas()[:2].copy()
@@ -114,6 +115,7 @@ class AtlasAgent:
                 self._observe_cells(depth_b, c2w_b)
                 rel_img = self.mapper.frame_relevancy().cpu().numpy()
                 rel_full = self._rel_full()
+                clip_cur = float(rel_full.max())
                 if uvs:
                     self.events["clip"].append({"step": step, "clip_at_target": round(clip_at(rel_full, uvs[0]), 3),
                                                 "clip_max": round(float(rel_full.max()), 3),
@@ -144,8 +146,12 @@ class AtlasAgent:
             else:
                 recent.clear()
 
-            # --- ours: approach / face / verify ----------------------------------------------
+            # --- ours: approach / face / verify / final approach --------------------------------
             action = None
+            if self.mode == "final":
+                if np.linalg.norm(pos - self.target[:2]) <= self.final_dist + 0.3 or self.goal is None \
+                        or step - self._final_step > 40:
+                    found, status = True, "TASK COMPLETE"
             if self.mode == "approach":
                 if np.linalg.norm(pos - self.target[:2]) < self.approach_dist or self.goal is None:
                     self.mode = "face"
@@ -170,8 +176,15 @@ class AtlasAgent:
                 elif len(self._looks) < self.confirm:
                     action, status = "turn_left", f"LLaVA look {len(self._looks)}/{self.confirm}: P(yes) {q['p_yes']:.2f}"
                 elif p_mean > self.p_yes_th:
-                    found, end_reason, status = True, f"VLM confirmed (mean P(yes) {p_mean:.2f})", "TASK COMPLETE"
+                    # Confirmed from ~2.5 m: now drive up to it (a robot would), then report. Stopping at the
+                    # verification distance scored real finds as false stops (2 m success radius; A48).
+                    end_reason = f"VLM confirmed (mean P(yes) {p_mean:.2f})"
                     self.events["approaches"][-1]["outcome"] = f"confirmed, mean P(yes) {p_mean:.2f}"
+                    ray = self.target[:2] - pos
+                    self.goal = self.target[:2] - ray / max(np.linalg.norm(ray), 1e-6) * self.final_dist
+                    self.goal_kind, self.mode, self._final_step = "final", "final", step
+                    self._snap()
+                    status = "confirmed: going to it"
                 else:
                     self._reject(step, f"VLM mean P(yes) {p_mean:.2f}")
                     status = "candidate rejected"
@@ -188,10 +201,14 @@ class AtlasAgent:
             trail.append(tuple(pos_true))                        # drawn and measured in the true frame
             path_len += float(np.linalg.norm(pos_true - last_pos))
             last_pos = pos_true
+            self.series["dist"].append(round(self.gt.dist_xy(pos_true), 3) if self.gt else None)
+            self.series["clip"].append(None if clip_cur is None else round(clip_cur, 3))
+            self.series["vis"].append(bool(uvs))
             info = answer[:110] if answer else f"maps {n_maps}  submaps {len(self.mapper.submap_manager.submaps)}  path {path_len:.1f} m"
             yield compose(rgb, rel_img, self._topdown(trail, pos_true, math.atan2(c2w[1, 2], c2w[0, 2])), self.task,
                           step, status, info=info, llava=self.llava_panel,
-                          clip_label="CLIP (contrastive)" if self.mapper.contrastive else "CLIP")
+                          clip_label="CLIP (contrastive)" if self.mapper.contrastive else "CLIP",
+                          series=self.series, max_steps=self.max_steps)
             if found or status == "NOT FOUND":
                 break
 
@@ -255,6 +272,7 @@ class AtlasAgent:
                          llava_evidence_on_target=_mean([q["evidence_on_target"] for q in vq
                                                          if q.get("evidence_on_target") is not None]))
         r["events"] = ev
+        r["series"] = self.series
         return r
 
     # --- sim-to-real noise (Round 5) -------------------------------------------------------
@@ -372,6 +390,7 @@ class AtlasAgent:
                 imageio.imwrite(os.path.join(self.log_dir, "vlm", f"step{step:04d}_{'yes' if yes else 'no'}.jpg"),
                                 np.hstack(tiles))
         self.events["vlm"].append(q)
+        self.series["vlm"].append((step, round(p, 3)))
         self.log(f"[step {step}] LLaVA P(yes)={p:.2f} ({'crop' if box else 'whole image'}), target in scope: {in_scope}")
         return q
 
@@ -443,6 +462,9 @@ class AtlasAgent:
             return "turn_left"
         a = self.env.next_action(self.goal_hab)
         if a is None or a == "unreachable":    # reached (or can't reach) this waypoint
+            if self.goal_kind == "final":      # at the object (or as close as walkable): report next step
+                self.goal = None
+                return "turn_left"
             if self.goal_kind == "verify":
                 if a == "unreachable":
                     self._reject(step, "unreachable")
