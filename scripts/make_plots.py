@@ -18,10 +18,13 @@ import numpy as np  # noqa: E402
 OUT = "outputs/plots"
 os.makedirs(OUT, exist_ok=True)
 SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
-COL = {"ours": "#2a78d6", "paper": "#eb6834", "ours-nocontrast": "#1baf7a", "ours-nocrop": "#eda100"}
+COL = {"ours": "#2a78d6", "paper": "#eb6834", "ours-nocontrast": "#1baf7a", "ours-nocrop": "#eda100",
+       "ours-7b": "#e87ba4"}            # slot 5 (magenta) = anything using the 7B checker
 NAME = {"ours": "Ours", "paper": "Paper's rule", "ours-nocontrast": "Ours w/o contrastive",
-        "ours-nocrop": "Ours w/o crop check"}
-ORDER = ["paper", "ours", "ours-nocontrast", "ours-nocrop"]
+        "ours-nocrop": "Ours w/o crop check", "ours-7b": "Ours + LLaVA 7B"}
+ORDER = ["paper", "ours", "ours-nocontrast", "ours-nocrop", "ours-7b"]
+MODEL_COL = {"0.5b": COL["ours"], "7b": COL["ours-7b"]}
+MODEL_NAME = {"0.5b": "LLaVA-OV 0.5B (paper's)", "7b": "LLaVA-OV 7B"}
 plt.rcParams.update({"figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
                      "axes.edgecolor": GRID, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
                      "text.color": INK, "font.size": 11, "axes.titlesize": 12, "axes.titleweight": "bold",
@@ -247,6 +250,87 @@ def fig_sequence(folder):
     save(fig, "sequence.png")
 
 
+# --- 9. Round 6: same questions, bigger checker (offline replay) ---------------------------------------------
+def replay_rows(path):
+    import csv
+    if not os.path.exists(path):
+        return []
+    rows = list(csv.DictReader(open(path)))
+    for r in rows:
+        r["p"] = float(r["p"])
+        r["gt"] = None if r["gt_object"] == "" else r["gt_object"] == "1"
+    return rows
+
+
+def replay_stats(rows):
+    """Per (model, form): n, AUC, accuracy at 0.5, false-yes rate, false-no rate, best threshold + its accuracy."""
+    out = {}
+    for m in sorted({r["model"] for r in rows}):
+        for form in ("asked-crop", "asked-whole", "whole"):
+            sel = [r for r in rows if r["model"] == m and r["gt"] is not None and
+                   (r["form"] == "whole" if form == "whole" else
+                    (r["form"] == "asked" and (r["variant"] == "paper") == (form == "asked-whole")))]
+            if len(sel) < 5:
+                continue
+            p, y = np.array([r["p"] for r in sel]), np.array([r["gt"] for r in sel])
+            rc = roc(p, y)
+            ths = np.linspace(0.05, 0.95, 19)
+            accs = [((p >= t) == y).mean() for t in ths]
+            out[(m, form)] = {"n": len(sel), "positives": int(y.sum()), "auc": rc[2] if rc else np.nan,
+                              "acc@0.5": float(((p >= 0.5) == y).mean()),
+                              "false_yes": float(((p >= 0.5) & ~y).sum() / max((~y).sum(), 1)),
+                              "false_no": float(((p < 0.5) & y).sum() / max(y.sum(), 1)),
+                              "best_th": float(ths[int(np.argmax(accs))]), "best_acc": float(max(accs)),
+                              "mean_p_pos": float(p[y].mean()) if y.any() else np.nan,
+                              "mean_p_neg": float(p[~y].mean()) if (~y).any() else np.nan}
+    return out
+
+
+def fig_replay(path="outputs/round6/vlm_replay.csv"):
+    rows = replay_rows(path)
+    if not rows:
+        return None
+    stats = replay_stats(rows)
+    models = [m for m in ("0.5b", "7b") if any(k[0] == m for k in stats)]
+    forms = [("asked-crop", "Crop around candidate\n(ours: the stop decision)"),
+             ("whole", "Same moment, whole image"),
+             ("asked-whole", "Whole image\n(paper's rule)")]
+    forms = [f for f in forms if any((m, f[0]) in stats for m in models)]
+    fig, axes = plt.subplots(1, len(forms) + 1, figsize=(4.6 * (len(forms) + 1), 4.2))
+    for ax, (form, title) in zip(axes, forms):
+        for m in models:
+            sel = [r for r in rows if r["model"] == m and r["gt"] is not None and
+                   (r["form"] == "whole" if form == "whole" else
+                    (r["form"] == "asked" and (r["variant"] == "paper") == (form == "asked-whole")))]
+            rc = roc([r["p"] for r in sel], [r["gt"] for r in sel])
+            if rc:
+                ax.plot(rc[0], rc[1], color=MODEL_COL[m], linewidth=2, label=f"{MODEL_NAME[m]}: AUC {rc[2]:.2f}")
+        ax.plot([0, 1], [0, 1], color=GRID, linewidth=1)
+        n = stats.get((models[0], form), {}).get("n", 0)
+        ax.set_title(f"{title} (n={n})", loc="left", fontsize=11)
+        ax.set_xlabel("false-positive rate")
+        ax.legend(loc="lower right", fontsize=8.5)
+    axes[0].set_ylabel("true-positive rate")
+    ax = axes[-1]                                     # accuracy at the 0.5 threshold, per form and model
+    labels = [t.split("\n")[0] for _, t in forms]
+    w = 0.38
+    for i, m in enumerate(models):
+        ys = [stats.get((m, f), {}).get("acc@0.5", np.nan) for f, _ in forms]
+        xs = np.arange(len(forms)) + (i - 0.5) * w
+        ax.bar(xs, ys, width=w * 0.92, color=MODEL_COL[m], label=MODEL_NAME[m], edgecolor=SURFACE, linewidth=2, zorder=3)
+        for x, y in zip(xs, ys):
+            if not np.isnan(y):
+                ax.text(x, y + 0.015, f"{y:.0%}", ha="center", va="bottom", fontsize=8.5, color=INK2)
+    ax.set_xticks(np.arange(len(forms)))
+    ax.set_xticklabels(labels, fontsize=8.5)
+    ax.set_ylim(0, 1.1)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
+    ax.set_title("Correct answers at the 0.5 threshold", loc="left", fontsize=11)
+    ax.legend(loc="lower right", fontsize=8.5)
+    save(fig, "vlm_replay.png")
+    return stats
+
+
 # --- 8. Timelines: distance to the real target over an episode ------------------------------------------------
 def fig_timelines(rows, target="tv"):
     sel = [r for r in rows if r["task"] == target and r["variant"] in ("paper", "ours") and "series" in r]
@@ -273,15 +357,19 @@ def fig_timelines(rows, target="tv"):
 
 if __name__ == "__main__":
     apt = load("outputs/round5/apartment") or load("outputs/round4/eval")
-    mp3d = load("outputs/round5/mp3d")
-    scenes = [(t, r) for t, r in (("Apartment (hand labels)", apt), ("Unseen MP3D house (dataset labels)", mp3d)) if r]
+    # MP3D: the Round 6 re-run with corrected ground truth (Round 5 MP3D labels were wrong, A50)
+    mp3d = load("outputs/round6/mp3d")
+    mp3d_7b = load("outputs/round6/mp3d_7b")
+    for r in mp3d_7b:
+        r["variant"] = "ours-7b"
+    scenes = [(t, r) for t, r in (("Apartment (hand labels)", apt), ("Unseen MP3D house (dataset labels)", mp3d + mp3d_7b)) if r]
     if scenes:
         fig_outcomes(scenes)
     if apt:
         fig_per_target(apt, "Apartment", "per_target_apartment.png")
         fig_timelines(apt, "tv")
     if mp3d:
-        fig_per_target(mp3d, "Unseen MP3D house", "per_target_mp3d.png")
+        fig_per_target(mp3d + mp3d_7b, "Unseen MP3D house", "per_target_mp3d.png")
     allrows = apt + mp3d
     if allrows:
         fig_llava(allrows)
@@ -290,3 +378,7 @@ if __name__ == "__main__":
     fig_noise([("no noise", [r for r in apt if r["variant"] == "ours"]),
                ("medium", load("outputs/round5/noise_medium")), ("high", load("outputs/round5/noise_high"))])
     fig_sequence("outputs/round5/sequence")
+    stats = fig_replay()
+    if stats:
+        for k, v in stats.items():
+            print("replay", k, {a: (round(b, 3) if isinstance(b, float) else b) for a, b in v.items()})

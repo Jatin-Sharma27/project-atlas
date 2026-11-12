@@ -48,13 +48,15 @@ def main():
                 continue
             gt = gts.setdefault(ep["task"], GroundTruth(args.labels, ep["task"]))
             new = rescore(ep, gt)
-            row = {"episode": ep["episode"], "task": ep["task"], "variant": ep["variant"], "seed": ep["seed"],
+            base = os.path.basename(path)[:-5]          # sequence runs (reuse_s0_1.json) carry no episode/variant
+            row = {"episode": ep.get("episode", base), "task": ep["task"],
+                   "variant": ep.get("variant") or base.split("_")[0], "seed": ep.get("seed", base.split("_")[1]),
                    "stopped_found": ep["stopped_found"], "path_length_m": ep["path_length_m"],
                    "shortest_path_m": ep.get("shortest_path_m"),
                    **{f"old_{k}": ep.get(k) for k in new}, **new}
             rows.append(row)
             if (row["old_success"], row["old_false_stop"]) != (row["success"], row["false_stop"]):
-                print(f"  {ep['episode']}: success {row['old_success']} -> {row['success']}, end distance "
+                print(f"  {row['episode']}: success {row['old_success']} -> {row['success']}, end distance "
                       f"{row['old_end_dist_to_target_m']} -> {row['end_dist_to_target_m']} m")
         with open(os.path.join(d, "rescored.csv"), "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0]))
