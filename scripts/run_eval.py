@@ -30,7 +30,14 @@ p = argparse.ArgumentParser()
 p.add_argument("--scene", default="apartment_1")
 p.add_argument("--targets", nargs="+", default=["tv"])
 p.add_argument("--seeds", type=int, nargs="+", default=[0])
-p.add_argument("--rules", nargs="+", default=["paper", "ours"], choices=["paper", "ours"])
+# Variants: paper rule | ours | ablations (ours without contrastive scoring / without the crop check)
+VARIANTS = {"paper": dict(stop_rule="paper", contrastive=False, crop_verify=False),
+            "ours": dict(stop_rule="ours", contrastive=True, crop_verify=True),
+            "ours-nocontrast": dict(stop_rule="ours", contrastive=False, crop_verify=True),
+            "ours-nocrop": dict(stop_rule="ours", contrastive=True, crop_verify=False)}
+p.add_argument("--rules", nargs="+", default=["paper", "ours"], choices=list(VARIANTS))
+p.add_argument("--depth-noise", type=float, default=0.0, help="stereo-like depth noise: sigma = k * z^2 (m)")
+p.add_argument("--pose-drift", type=float, default=0.0, help="pose-estimate random walk per step (m; x10 deg)")
 p.add_argument("--steps", type=int, default=450)
 p.add_argument("--pca", default="models/pca_habitat_24.pt")
 p.add_argument("--videos", type=int, default=0, help="record videos for the first N seeds")
@@ -38,9 +45,14 @@ p.add_argument("--out", default="outputs/round4/eval")
 args = p.parse_args()
 
 os.makedirs(args.out, exist_ok=True)
-scene = os.path.join(os.environ["ATLAS_DATA"], "scene_datasets", "habitat-test-scenes", f"{args.scene}.glb")
+SD = os.path.join(os.environ["ATLAS_DATA"], "scene_datasets")
+if args.scene == "17DRP5sb8fy":   # Matterport3D example house with semantic labels (Round 5)
+    scene = os.path.join(SD, "mp3d_example", "17DRP5sb8fy", "17DRP5sb8fy.glb")
+    config = os.path.join(SD, "mp3d_example", "mp3d.scene_dataset_config.json")
+else:
+    scene, config = os.path.join(SD, "habitat-test-scenes", f"{args.scene}.glb"), None
 labels = os.path.join("data", "targets", f"{args.scene}.json")
-env = HabitatEnv(scene, seed=0)
+env = HabitatEnv(scene, seed=0, dataset_config=config)
 lfm = LanguageFeaturesManager(feature_mode="pca", clip_dim=512, pca_dim=24, data_path=args.pca, region_rel_th=0.3)
 verifier = TaskVerifier()
 rows = []
@@ -49,15 +61,20 @@ for target in args.targets:
     gt = GroundTruth(labels, target)
     for seed in args.seeds:
         for rule in args.rules:
-            name = f"{args.scene}_{target.replace(' ', '_')}_s{seed}_{rule}"
+            v = VARIANTS[rule]
+            noise = f"_dn{args.depth_noise}_pd{args.pose_drift}" if args.depth_noise or args.pose_drift else ""
+            name = f"{args.scene}_{target.replace(' ', '_')}_s{seed}_{rule}{noise}"
             env.rng = np.random.default_rng(seed)       # same start for every rule
             env.sim.pathfinder.seed(seed)
             env.reset_good()
             start = env.position.round(3).tolist()
             torch.cuda.reset_peak_memory_stats()
-            mapper = AtlasMapper(env.intrinsics, env.width, env.height, pca_path=args.pca, contrastive=(rule == "ours"), lfm=lfm)
-            agent = AtlasAgent(env, mapper, verifier, stop_rule=rule, gt=gt, max_steps=args.steps,
-                               log_dir=os.path.join(args.out, name + "_log"), log=lambda m: print("   ", m, flush=True))
+            mapper = AtlasMapper(env.intrinsics, env.width, env.height, pca_path=args.pca,
+                                 contrastive=v["contrastive"], lfm=lfm)
+            agent = AtlasAgent(env, mapper, verifier, stop_rule=v["stop_rule"], crop_verify=v["crop_verify"], gt=gt,
+                               max_steps=args.steps, depth_noise=args.depth_noise, pose_drift=args.pose_drift,
+                               noise_seed=seed, log_dir=os.path.join(args.out, name + "_log"),
+                               log=lambda m: print("   ", m, flush=True))
             print(f"== {name}: start {start}", flush=True)
             t0 = time.time()
             if seed in args.seeds[:args.videos]:
@@ -72,7 +89,7 @@ for target in args.targets:
                 for _ in agent.run(target):
                     pass
             res = agent.result
-            res.update(scene=args.scene, seed=seed, start=start, episode=name)
+            res.update(scene=args.scene, seed=seed, start=start, episode=name, variant=rule)
             json.dump(res, open(os.path.join(args.out, name + ".json"), "w"), indent=1)
             flat = {k: v for k, v in res.items() if k != "events"}
             rows.append(flat)
@@ -97,7 +114,7 @@ def mean(rs, k):
 
 summary = {}
 for rule in args.rules:
-    rs = [r for r in rows if r["stop_rule"] == rule]
+    rs = [r for r in rows if r["variant"] == rule]
     summary[rule] = {"episodes": len(rs), **{k: mean(rs, k) for k in [
         "success", "false_stop", "miss", "spl", "path_ratio", "steps", "path_length_m", "end_dist_to_target_m",
         "first_seen_step", "clip_top1_on_target_rate", "clip_mean_at_target", "candidate_precision", "vlm_queries",
