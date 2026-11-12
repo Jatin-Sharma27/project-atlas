@@ -34,10 +34,18 @@ def _wrap(a):
 class AtlasAgent:
     def __init__(self, env, mapper, verifier=None, stop_rule="ours", gt=None, map_every=4, replan_every=2,
                  max_steps=500, check_rel=0.6, min_trigger_pct=0.3, confirm=2, p_yes_th=0.5, paper_check_depth=2.5,
-                 stuck_steps=20, stuck_dist=0.3, approach_dist=1.5, face_tol_deg=15, max_approach_steps=80,
-                 reject_radius=1.0, llava_maps=True, log_dir=None, log=print):
+                 stuck_steps=20, stuck_dist=0.3, approach_dist=2.5, face_tol_deg=15, max_approach_steps=80,
+                 reject_radius=1.0, llava_maps=True, crop_verify=True, depth_noise=0.0, pose_drift=0.0,
+                 noise_seed=0, log_dir=None, log=print):
         assert stop_rule in ("paper", "ours")
         self.env, self.mapper, self.verifier, self.stop_rule, self.gt = env, mapper, verifier, stop_rule, gt
+        self.crop_verify = crop_verify       # ablation: False = ask LLaVA about the whole image after walking up
+        # Sim-to-real (Round 5): what the robot BELIEVES. Depth noise grows with distance squared like stereo
+        # (sigma = depth_noise * z^2) plus 2% dropped pixels; the pose estimate drifts as a random walk
+        # (pose_drift metres per step, pose_drift * 10 degrees per step). Mapping, CLIP detection and crops use the
+        # noisy belief; the simulator (motion) and ground-truth scoring use the true pose.
+        self.depth_noise, self.pose_drift = depth_noise, pose_drift
+        self.noise_rng = np.random.default_rng(noise_seed)
         self.map_every, self.replan_every, self.max_steps = map_every, replan_every, max_steps
         self.check_rel, self.min_trigger_pct, self.confirm = check_rel, min_trigger_pct, confirm
         self.p_yes_th, self.paper_check_depth = p_yes_th, paper_check_depth
@@ -79,24 +87,31 @@ class AtlasAgent:
         self.events = {"vlm": [], "stuck": [], "collisions": [], "crossings": [], "approaches": [], "clip": []}
         first_seen, map_time = None, 0.0
         shortest = self.gt.shortest_path(self.env, start_hab) if self.gt else None
+        if not hasattr(self, "_dxy"):          # pose-drift state persists across tasks on the same map
+            self._dxy, self._dyaw, self._drift_origin = np.zeros(2), 0.0, self.env.position_atlas()[:2].copy()
 
         for step in range(self.max_steps):
             if task_schedule and step in task_schedule:
                 self.set_task(task_schedule[step])
                 status = f"task changed -> {self.task}"
-            pos = self.env.position_atlas()[:2]
-            heading = math.atan2(c2w[1, 2], c2w[0, 2])            # camera forward (+z) projected on the ground
-            uvs = self.gt.project(c2w, depth, self.env.intrinsics) if self.gt else []
+            # Belief (noisy) vs truth: equal when depth_noise = pose_drift = 0.
+            T = self._drift_T()
+            c2w_b, depth_b = T @ c2w, self._noisy_depth(depth)
+            pos_true = self.env.position_atlas()[:2]
+            pos = (T @ np.append(self.env.position_atlas(), 1.0))[:2]
+            heading = math.atan2(c2w_b[1, 2], c2w_b[0, 2])        # camera forward (+z) projected on the ground
+            self._belief_pos = pos
+            uvs = self.gt.project(c2w, depth, self.env.intrinsics) if self.gt else []   # ground truth: true pose
             if uvs and first_seen is None:
                 first_seen = step
 
             # --- mapping + CLIP measurements + candidate detection / paper-rule check ---------
             if step % self.map_every == 0:
                 tm = time.time()
-                json_data = self.mapper.step(rgb, depth, c2w)
+                json_data = self.mapper.step(rgb, depth_b, c2w_b)
                 map_time += time.time() - tm
                 n_maps += 1
-                self._observe_cells(depth, c2w)
+                self._observe_cells(depth_b, c2w_b)
                 rel_img = self.mapper.frame_relevancy().cpu().numpy()
                 rel_full = self._rel_full()
                 if uvs:
@@ -105,21 +120,21 @@ class AtlasAgent:
                                                 "top1_on_target": clip_top1_hit(rel_full, uvs)})
                 if self.verifier is not None and step >= n_look:
                     if self.stop_rule == "paper" and n_maps % 2 == 0:
-                        near = (depth > 0) & (depth < self.paper_check_depth)
+                        near = (depth_b > 0) & (depth_b < self.paper_check_depth)
                         if ((rel_full > self.check_rel) & near).any():
-                            q = self._query(step, rgb, depth, c2w, None, uvs)
+                            q = self._query(step, rgb, depth_b, c2w_b, None, uvs)
                             answer, found = q["answer"], q["yes"]
                             if found:
                                 end_reason, status = "VLM yes (paper rule)", "TASK COMPLETE"
                     elif self.stop_rule == "ours" and self.mode == "search":
                         cand = self._detect_candidate(rel_full)
                         if cand is not None:
-                            self._start_approach(cand, step, "relevant pixels", viewpoint=c2w[:2, 3])
+                            self._start_approach(cand, step, "relevant pixels", viewpoint=c2w_b[:2, 3])
                             status = "approaching candidate"
 
             # --- stuck detection (search only) -----------------------------------------------
             if step >= n_look and self.mode == "search":
-                recent.append(pos)
+                recent.append(pos_true)                          # physical progress
                 if len(recent) == recent.maxlen and np.linalg.norm(recent[-1] - recent[0]) < self.stuck_dist:
                     self.events["stuck"].append({"step": step, "goal_kind": self.goal_kind})
                     if self.goal is not None:
@@ -143,17 +158,22 @@ class AtlasAgent:
                 else:
                     self.mode = "verify"
             if self.mode == "verify":
-                q = self._query(step, rgb, depth, c2w, self._crop_box(c2w), uvs)
+                # Two looks from the same distance (2nd after a 10-degree turn), decided on the MEAN P(yes). Round 4
+                # stepped closer for the 2nd look and rejected the real TV twice (0.74 -> 0.20 at 1.75 m; A47).
+                q = self._query(step, rgb, depth_b, c2w_b, self._crop_box(c2w_b) if self.crop_verify else None, uvs)
                 answer = q["answer"]
-                if q["yes"]:
-                    self.yes_streak += 1
-                    if self.yes_streak >= self.confirm:
-                        found, end_reason, status = True, f"VLM confirmed ({self.confirm}x)", "TASK COMPLETE"
-                        self.events["approaches"][-1]["outcome"] = "confirmed"
-                    else:   # second look from a slightly different viewpoint
-                        action, status = "move_forward", f"LLaVA yes {self.yes_streak}/{self.confirm}"
+                self._looks.append(q["p_yes"])
+                p_mean = float(np.mean(self._looks))
+                if len(self._looks) == 1 and q["p_yes"] < 0.3:
+                    self._reject(step, "VLM clearly no")
+                    status = "candidate rejected"
+                elif len(self._looks) < self.confirm:
+                    action, status = "turn_left", f"LLaVA look {len(self._looks)}/{self.confirm}: P(yes) {q['p_yes']:.2f}"
+                elif p_mean > self.p_yes_th:
+                    found, end_reason, status = True, f"VLM confirmed (mean P(yes) {p_mean:.2f})", "TASK COMPLETE"
+                    self.events["approaches"][-1]["outcome"] = f"confirmed, mean P(yes) {p_mean:.2f}"
                 else:
-                    self._reject(step, "VLM said no")
+                    self._reject(step, f"VLM mean P(yes) {p_mean:.2f}")
                     status = "candidate rejected"
 
             # --- planning (search only) ------------------------------------------------------
@@ -165,12 +185,13 @@ class AtlasAgent:
                     status = "semantic goal" if self.goal_kind == "semantic" else "exploring"
 
             # --- frame -----------------------------------------------------------------------
-            trail.append(tuple(pos))
-            path_len += float(np.linalg.norm(pos - last_pos))
-            last_pos = pos
+            trail.append(tuple(pos_true))                        # drawn and measured in the true frame
+            path_len += float(np.linalg.norm(pos_true - last_pos))
+            last_pos = pos_true
             info = answer[:110] if answer else f"maps {n_maps}  submaps {len(self.mapper.submap_manager.submaps)}  path {path_len:.1f} m"
-            yield compose(rgb, rel_img, self._topdown(trail, pos, heading), self.task, step, status, info=info,
-                          llava=self.llava_panel, clip_label="CLIP (contrastive)" if self.mapper.contrastive else "CLIP")
+            yield compose(rgb, rel_img, self._topdown(trail, pos_true, math.atan2(c2w[1, 2], c2w[0, 2])), self.task,
+                          step, status, info=info, llava=self.llava_panel,
+                          clip_label="CLIP (contrastive)" if self.mapper.contrastive else "CLIP")
             if found or status == "NOT FOUND":
                 break
 
@@ -178,6 +199,9 @@ class AtlasAgent:
             if action is None:
                 action = "turn_left" if step < n_look else self._next_action(step)
             rgb, depth, c2w = self.env.step(action)
+            if self.pose_drift > 0:                               # random-walk drift of the pose estimate
+                self._dxy += self.noise_rng.normal(0, self.pose_drift, 2)
+                self._dyaw += self.noise_rng.normal(0, math.radians(10 * self.pose_drift))
             if self.env.last_collided:
                 self.events["collisions"].append(step)
             if self.env.last_crossing:
@@ -190,6 +214,10 @@ class AtlasAgent:
     def _summary(self, found, end_reason, answer, step, path_len, n_maps, map_time, t0, shortest, first_seen):
         ev, pos = self.events, self.env.position_atlas()[:2]
         r = {"task": self.task, "stop_rule": self.stop_rule, "contrastive": self.mapper.contrastive,
+             "crop_verify": self.crop_verify, "depth_noise": self.depth_noise, "pose_drift": self.pose_drift,
+             "end_position": [round(float(v), 3) for v in pos],
+             "final_pose_error_m": round(float(np.linalg.norm(self._dxy)), 3),
+             "final_heading_error_deg": round(math.degrees(abs(self._dyaw)), 2),
              "stopped_found": found, "end_reason": end_reason, "last_answer": answer, "steps": step + 1,
              "path_length_m": round(path_len, 2), "mapping_updates": n_maps,
              "submaps": len(self.mapper.submap_manager.submaps), "seconds": round(time.time() - t0, 1),
@@ -203,10 +231,12 @@ class AtlasAgent:
         if self.gt is not None:
             d_end = self.gt.dist_xy(pos)
             success = bool(found and d_end <= SUCCESS_RADIUS)
+            # SPL / path ratio only when the target wasn't already within reach at the start (needed path >= 0.5 m).
+            spl_ok = np.isfinite(shortest) and shortest >= 0.5
             r.update(success=success, false_stop=bool(found and not success), miss=not found,
                      end_dist_to_target_m=round(d_end, 2), shortest_path_m=round(shortest, 2),
-                     spl=round(success * shortest / max(path_len, shortest), 3) if np.isfinite(shortest) else None,
-                     path_ratio=round(shortest / path_len, 3) if success and path_len > 0 else None,
+                     spl=round(success * shortest / max(path_len, shortest), 3) if spl_ok else None,
+                     path_ratio=round(min(1.0, shortest / path_len), 3) if spl_ok and success and path_len > 0 else None,
                      first_seen_step=first_seen)
             clip = ev["clip"]
             r.update(clip_frames_target_visible=len(clip),
@@ -226,6 +256,23 @@ class AtlasAgent:
                                                          if q.get("evidence_on_target") is not None]))
         r["events"] = ev
         return r
+
+    # --- sim-to-real noise (Round 5) -------------------------------------------------------
+    def _drift_T(self):
+        """Belief-from-true transform: rotation by the accumulated yaw error about the start, plus position error."""
+        T = np.eye(4)
+        c, s = math.cos(self._dyaw), math.sin(self._dyaw)
+        R = np.array([[c, -s], [s, c]])
+        T[:2, :2] = R
+        T[:2, 3] = self._drift_origin - R @ self._drift_origin + self._dxy
+        return T
+
+    def _noisy_depth(self, depth):
+        if self.depth_noise <= 0:
+            return depth
+        d = depth + self.noise_rng.normal(0, 1, depth.shape).astype(np.float32) * self.depth_noise * depth ** 2
+        d[self.noise_rng.random(depth.shape) < 0.02] = 0          # dropped pixels, as in stereo depth
+        return np.clip(d, 0, None).astype(np.float32)
 
     # --- CLIP ----------------------------------------------------------------------------
     def _rel_full(self):
@@ -256,6 +303,7 @@ class AtlasAgent:
         LINE OF SIGHT: that space was just seen to be open. Snapping the object itself to the nearest walkable floor
         can land on the far side of the wall it hangs on (docs/engineering_log.md, A42)."""
         self.mode, self.target, self.approach_step, self.yes_streak = "approach", np.asarray(target_xyz), step, 0
+        self._looks = []                                  # P(yes) of each verification look at this candidate
         goal = self.target[:2]
         if viewpoint is not None:
             ray = self.target[:2] - np.asarray(viewpoint)
@@ -328,22 +376,23 @@ class AtlasAgent:
         return q
 
     def _best_remaining_spot(self):
-        """Most task-relevant place in the map not yet rejected (submap regions + local Gaussians); 3D."""
+        """Most task-relevant place in the WHOLE map (offloaded submaps too), not yet rejected; 3D.
+        Round 4 only looked at the GPU-resident local map, so with a reused map a target seen earlier (in an offloaded
+        submap) was invisible and the next task ended after 1 step (A47)."""
+        if self.mapper.first:
+            return None
         floor = float(self.env.position[1])
+        pts, rel = self.mapper.all_means_relevancy()
+        keep = (pts[:, 2] > floor + 0.15) & (pts[:, 2] < floor + 1.9) & (rel > self.check_rel)
         spots = []
-        for s in self.mapper.submap_manager.submaps:
-            spots += [(np.append(np.asarray(r[0][:2]), floor + 0.8), float(r[1])) for r in s.regions]
-        if not self.mapper.first:
-            world = self.mapper.local_means_world()
-            rel = self.mapper.params["relevancy"].detach()
-            keep = (world[:, 2] > floor + 0.15) & (world[:, 2] < floor + 1.9) & (rel > self.check_rel)
-            if keep.any():
-                pts, r = world[keep].cpu().numpy(), rel[keep].cpu().numpy()
-                cells = np.floor(pts[:, :2] / 0.5).astype(int)
-                for c in np.unique(cells, axis=0):
-                    m = (cells == c).all(1)
-                    if m.sum() >= 20:
-                        spots.append((pts[m].mean(0), float(r[m].mean())))
+        if keep.any():
+            pts, rel = pts[keep], rel[keep]
+            cells = np.floor(pts[:, :2] / 0.5).astype(int)
+            uniq, inv = np.unique(cells, axis=0, return_inverse=True)
+            for k in range(len(uniq)):
+                m = inv.ravel() == k
+                if m.sum() >= 20:
+                    spots.append((pts[m].mean(0), float(rel[m].mean())))
         spots = [s for s in spots if all(np.linalg.norm(s[0][:2] - rj[:2]) > self.reject_radius for rj in self.rejected)]
         return max(spots, key=lambda s: s[1])[0] if spots else None
 
@@ -359,7 +408,7 @@ class AtlasAgent:
 
     def _replan(self, json_data, step):
         """Semantic plan, else exploration, else (ours) re-check the best spot. Returns False when nothing is left."""
-        pos = self.env.position_atlas()[:2]
+        pos = self._belief_pos                                  # the planner works in the (believed) map frame
         waypoints = self.planner.plan(json_data, pos) if json_data is not None else []
         waypoints = [w for w in waypoints if all(np.linalg.norm(np.asarray(w) - f) > 0.5 for f in self.explorer.failed)]
         self.waypoints = [np.asarray(w) for w in waypoints]

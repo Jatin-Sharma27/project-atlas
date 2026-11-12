@@ -10,16 +10,22 @@ from atlas_sim.frames import atlas_to_habitat, habitat_sensor_to_cam2world, habi
 
 class HabitatEnv:
     def __init__(self, scene, width=320, height=240, hfov=90.0, sensor_height=1.25,
-                 forward_step=0.25, turn_deg=10.0, goal_radius=0.5, seed=0):
+                 forward_step=0.25, turn_deg=10.0, goal_radius=0.5, seed=0, dataset_config=None, semantic=False):
         self.width, self.height, self.hfov = width, height, hfov
         self.rng = np.random.default_rng(seed)
 
         sim_cfg = habitat_sim.SimulatorConfiguration()
         sim_cfg.scene_id = scene
+        if dataset_config:   # e.g. mp3d.scene_dataset_config.json: orients the render vs. semantic meshes
+            sim_cfg.scene_dataset_config_file = dataset_config
         sim_cfg.gpu_device_id = -1   # MIG slices: render with Mesa llvmpipe (see hpc/common.sh)
         sim_cfg.random_seed = seed
         sensors = []
-        for uuid, kind in [("rgb", habitat_sim.SensorType.COLOR), ("depth", habitat_sim.SensorType.DEPTH)]:
+        kinds = [("rgb", habitat_sim.SensorType.COLOR), ("depth", habitat_sim.SensorType.DEPTH)]
+        if semantic:          # per-pixel object ids (labelled datasets only); used for evaluation, never by the agent
+            kinds.append(("semantic", habitat_sim.SensorType.SEMANTIC))
+        self.semantic = semantic
+        for uuid, kind in kinds:
             s = habitat_sim.CameraSensorSpec()
             s.uuid, s.sensor_type, s.resolution = uuid, kind, [height, width]
             s.position, s.hfov = [0.0, sensor_height, 0.0], hfov
@@ -71,6 +77,10 @@ class HabitatEnv:
     def restore_state(self, state):
         self.agent.set_state(state)
         return self.observe()
+
+    def semantic_frame(self):
+        """Per-pixel object ids of the current view (evaluation only)."""
+        return self.sim.get_sensor_observations()["semantic"].astype(np.int64)
 
     def observe(self):
         obs = self.sim.get_sensor_observations()

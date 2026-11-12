@@ -126,6 +126,26 @@ class AtlasMapper:
         return self.global_planner.global_planner_update(means, self.params["relevancy"].detach(),
                                                          self.submap_manager, cam_pos, np.eye(4))
 
+    def all_means_relevancy(self, max_points=200000):
+        """World positions + task relevancy of every Gaussian in the map: GPU-resident local map AND offloaded submaps
+        (stored relative to their anchor pose). Subsampled to max_points. Returns numpy (N, 3), (N,)."""
+        pts, rel = [self.local_means_world()], [self.params["relevancy"].detach()]
+        local = set(int(i) for i in np.atleast_1d(self.submap_manager.local_submaps))
+        for i, s in enumerate(self.submap_manager.submaps):
+            if i in local or s.params is None:
+                continue
+            m = s.params["means3D"].detach().float().cuda()
+            m = (torch.from_numpy(s.anchor_h).float().cuda() @ torch.cat([m, torch.ones_like(m[:, :1])], 1).T).T[:, :3]
+            with torch.no_grad():
+                r = self.lfm.compute_relevancy_ptcloud(s.params["features"].detach().float().cuda())
+            pts.append(m)
+            rel.append(r)
+        pts, rel = torch.cat(pts), torch.cat(rel)
+        if len(pts) > max_points:
+            idx = torch.randperm(len(pts), device=pts.device)[:max_points]
+            pts, rel = pts[idx], rel[idx]
+        return pts.cpu().numpy(), rel.float().cpu().numpy()
+
     def local_means_world(self):
         m = self.params["means3D"].detach()
         m = torch.cat([m, torch.ones(m.shape[0], 1, device="cuda")], dim=1)

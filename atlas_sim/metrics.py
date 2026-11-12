@@ -1,21 +1,36 @@
-"""Ground-truth measurements (Round 4, ours): the test scenes have no object labels, so targets were hand-labelled
-(scripts/label_targets.py -> data/targets/<scene>.json, ATLAS world coordinates, z up)."""
+"""Ground-truth measurements (Round 4, ours). Targets come from hand labels (test scenes: scripts/label_targets.py ->
+data/targets/<scene>.json) or from dataset labels (MP3D: scripts/inspect_semantics.py -> <scene>_objects.json with
+bounding boxes). All in ATLAS world coordinates, z up."""
 import json
+import os
 
 import numpy as np
 
-SUCCESS_RADIUS = 2.0   # m, agent-to-object distance on the floor plane counted as "found it"
+SUCCESS_RADIUS = 2.0   # m, distance from the agent to the object's FOOTPRINT on the floor plane counted as "found it"
+ALIASES = {"tv": ["tv", "tv_monitor"], "chest of drawers": ["chest_of_drawers"]}   # task word -> dataset category
 
 
 class GroundTruth:
     def __init__(self, label_file, task):
         labels = json.load(open(label_file))
-        if task not in labels:
+        keys = ALIASES.get(task, [task])
+        key = next((k for k in keys if k in labels), None)
+        if key is None:
             raise KeyError(f"no ground-truth label for '{task}' in {label_file} (have: {sorted(labels)})")
-        self.pts = np.asarray(labels[task], dtype=float)          # (N, 3) instances / points on the object
+        self.pts = np.asarray(labels[key], dtype=float)           # (N, 3) instances / points on the object
+        # Footprints. Hand labels: each point is its own (zero-size) footprint; several points per object sample its
+        # extent. Dataset labels: the bounding box (Habitat size order x, y-up, z -> ATLAS x, y, z = sx, sz, sy).
+        self.half = np.zeros((len(self.pts), 2))
+        objects = label_file.replace(".json", "_objects.json")
+        if os.path.exists(objects):
+            boxes = [o for o in json.load(open(objects)) if o["category"] == key]
+            self.pts = np.asarray([o["center"] for o in boxes], dtype=float)
+            self.half = np.asarray([[o["size"][0] / 2, o["size"][2] / 2] for o in boxes], dtype=float)
 
     def dist_xy(self, pos_xy):
-        return float(np.min(np.linalg.norm(self.pts[:, :2] - np.asarray(pos_xy)[None], axis=1)))
+        """Distance on the floor plane from a position to the nearest object footprint (0 inside it)."""
+        gap = np.maximum(np.abs(self.pts[:, :2] - np.asarray(pos_xy)[None]) - self.half, 0)
+        return float(np.min(np.linalg.norm(gap, axis=1)))
 
     def project(self, c2w, depth, intrinsics, occlusion_tol=0.10):
         """Pixels (u, v) of labelled points that are in view and not hidden behind something.
@@ -39,13 +54,15 @@ class GroundTruth:
         return out
 
     def shortest_path(self, env, start_hab):
-        """Geodesic length from the start to the nearest walkable point by any instance (for SPL)."""
+        """Shortest walk from the start until within SUCCESS_RADIUS of an object (for SPL / path ratio).
+        Geodesic to the walkable point nearest the object, minus the success radius (lower bound, >= 0). First version
+        used the full geodesic, so an agent stopping 1.5 m away could 'beat' it (path ratio 3.04; A46)."""
         best = np.inf
         for p in self.pts:
             goal = env.snap_goal(p[:2])
             if goal is not None:
                 best = min(best, env.geodesic(start_hab, goal))
-        return float(best)
+        return float(max(best - SUCCESS_RADIUS, 0.0)) if np.isfinite(best) else best
 
 
 def clip_at(rel, uv, radius=6):
