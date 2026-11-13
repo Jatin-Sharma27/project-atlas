@@ -64,4 +64,51 @@ path ratio, first-seen step, coverage, timing. Video now has 3 panels: camera | 
 crop context 3 m (A43).
 
 **Runs:** evaluation = 4 targets × 3 starts × 2 rules (job 12875, `outputs/round4/eval/`);
-sequence = 2 starts × (reuse + scratch) (job 12876, `outputs/round4/sequence/`). Results: below.
+sequence = 2 starts × (reuse + scratch) (job 12876, `outputs/round4/sequence/`).
+
+**Results (preliminary: scoring flaws found in them, A46/A47):** success paper 33% vs ours 58%; false stops 67% vs
+25%; ours missed 17% because it rejected the real TV when it looked from too close (A47). The sequence job was
+cancelled after the reuse bug (A47-2) showed up.
+
+## Round 5: fixed scoring, an unseen labelled house, ablations, noise (13 Nov 2026)
+
+**Changes:** verify from 2.5 m, two looks with a 10° turn, mean P(yes), then a final approach to 1.2 m (A47, A48);
+distance to the object's footprint; shortest path minus the 2 m radius (A46); whole-map best-spot search (A47).
+
+**Runs:** apartment, 4 methods (paper, ours, ours w/o contrastive CLIP, ours w/o crop check) × 4 targets × 3 starts;
+MP3D house 17DRP5sb8fy (dataset labels, never used for tuning) × 6 targets; ours under medium/high depth + pose noise;
+map reuse; a labelled segmentation benchmark (full CLIP vs the paper's PCA-24 vs our refit PCA).
+
+**What went wrong:** one crash killed 38 apartment episodes (A49: fixed, finished in Round 6); Habitat's MP3D boxes
+were wrong, so the MP3D scores were wrong (A50: fixed, re-run in Round 6); seeds 0 and 1 share a start (A51); one
+plant was missing from our labels (A52).
+
+**Results (re-scored):**
+- Apartment success: paper **25%**, ours **83%**, w/o contrastive 58%, w/o crop check 75%. Both parts of our stop
+  rule matter; contrastive CLIP the most.
+- Noise: ours keeps 83% (medium) and 92% (high) success.
+- Map reuse: same success (83%), later tasks take **54% fewer steps**.
+- Segmentation (mIoU / pixel accuracy): full 512-d 0.16 / 43%, paper's PCA-24 0.05 / 17%, our PCA-24 0.07 / 35%,
+  our PCA-48 0.11 / 38%. The compression the paper uses costs most of CLIP's accuracy; refitting it on indoor images
+  recovers part of it.
+
+## Round 6: fair test in the unseen house + does a bigger checker help? (13 Nov 2026)
+
+**Runs (job 13008, 1.7 GPU-h):** finish the apartment comparison; MP3D re-run with corrected labels and 3 distinct
+starts (paper vs ours, 6 targets × 3 starts); every logged LLaVA question (410) re-asked to LLaVA-OneVision 0.5B (the
+paper's) and 7B on identical images; ours live with 7B in the MP3D house.
+
+**Results:**
+- **Unseen MP3D house: success paper 44% → ours 61%, false stops 56% → 39%.** Ours wins on sink and toilet (0% → 67%),
+  ties on chair, TV and bed, loses on sofa (33% → 0%: all three ours runs confirmed something ~2.8 m from the sofa).
+  SPL is equal (0.23 vs 0.22) because ours keeps searching after rejecting a candidate.
+- **A 14× bigger checker doesn't separate right from wrong candidates better:** crop AUC 0.75 (0.5B) vs 0.76 (7B),
+  both say "yes" to ~55% of wrong candidates. 7B is better calibrated on whole images, not more discriminative.
+- **Live:** 7B ran out of GPU memory after 8 episodes; in those 8 every decision was identical. Counterfactual over all
+  54 logged episodes: 45 identical, 6 borderline, 1 better, 1 worse, 1 unknown (A53).
+
+**Takeaway:** the remaining errors come from *what* the agent asks about (CLIP's candidates, the crop) more than from
+the size of the model answering; the stop rule (contrastive CLIP + crop check) is what moved the numbers.
+
+**Figures:** `outputs/plots/` – outcomes, per_target_mp3d, vlm_replay, counterfactual_7b, noise, sequence,
+segmentation, llava_calibration, clip_detector, timeline_tv.
