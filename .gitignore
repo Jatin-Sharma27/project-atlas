@@ -10,3 +10,4 @@ outputs/
 __pycache__/
 *.pyc
 docs/presentation/talk/video/
+docs/presentation/demo_videos/*.mp4

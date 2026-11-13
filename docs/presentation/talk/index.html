@@ -247,7 +247,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 </section>
 
 <!-- ============ 6. Round 3 ============ -->
-<section class="slide" data-time="0:40" data-notes="<b>[3:10–3:50]</b> Round 3 adds walk-up-and-check. TV-like pixels become a 3D spot, shown as a magenta star. The agent walks to 1.5 metres, turns to face it, and runs a two-factor check: LLaVA must say yes twice in a row, from two different viewpoints, so a single lucky answer can't end the run. A 'no' marks the spot with a red cross; if no goals are left it re-checks the best remaining spot or ends 'not found'. <b>Press V.</b> It confirmed in 39 steps, but at the sofa, and LLaVA was asked about the whole image. Right or wrong? Without ground truth we couldn't tell. And up to here we also couldn't see what LLaVA was basing its answers on. So next round we added both: object labels to score the result, and a map of LLaVA's evidence to show why it said yes.">
+<section class="slide" data-time="0:50" data-notes="<b>[3:10–4:00]</b> Round 3 adds walk-up-and-check. TV-like pixels become a 3D spot, shown as a magenta star. The agent walks to 1.5 metres, turns to face it, and runs a two-factor check: LLaVA must say yes twice in a row, from two different viewpoints, so a single lucky answer can't end the run. A 'no' marks the spot with a red cross; if no goals are left it re-checks the best remaining spot or ends 'not found'. <b>Press V.</b> It confirmed in 39 steps, but at the sofa, and LLaVA was asked about the whole image. Right or wrong? Without ground truth we couldn't tell. And up to here we also couldn't see what LLaVA was basing its answers on. So next round we added both: object labels to score the result, and a map of LLaVA's evidence to show why it said yes.">
   <div class="strip"><span>R1</span><span>R2</span><span class="on">R3</span><span>R4</span><span>R5</span><span>R6</span><span>R7</span></div>
   <h2>Round 3: walk up and check twice → stops fast, but we can't tell if it's right</h2>
   <div class="cols" style="grid-template-columns: 1.05fr 0.95fr">
@@ -279,7 +279,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 </section>
 
 <!-- ============ 7. Round 4 ============ -->
-<section class="slide" data-time="0:55" data-notes="<b>[3:50–4:45]</b> Round 4 is our new stop rule: check the candidate itself, not the whole image. The video gains new elements. The CLIP heatmap is now contrastive: 'TV' is scored against sofa, lamp, painting, so the sofa's TV score drops from 0.84 to 0.04. The agent walks to the candidate along the line it was seen from. Then we crop: we project the candidate's 3D point into the image and cut a square covering about 3 metres of the scene around it, the magenta box, and ask LLaVA about that crop; its answer is a probability. This grid shows why 3 metres: a tight crop of a TV is just a black rectangle. Two looks, mean above 0.5. A new third panel shows what LLaVA's answer rests on, and cyan diamonds mark the real objects from our labels, for display only. First numbers: 33 versus 58 percent, but preliminary: our rule rejected the real TV when it looked from too close, and our scoring had flaws.">
+<section class="slide" data-time="1:05" data-notes="<b>[4:00–5:05]</b> Round 4 is our new stop rule: check the candidate itself, not the whole image. The video gains new elements. The CLIP heatmap is now contrastive: 'TV' is scored against sofa, lamp, painting, so the sofa's TV score drops from 0.84 to 0.04. The agent walks to the candidate along the line it was seen from. Then we crop: we project the candidate's 3D point into the image and cut a square covering about 3 metres of the scene around it, the magenta box, and ask LLaVA about that crop; its answer is a probability. This grid shows why 3 metres: a tight crop of a TV is just a black rectangle. Two looks, mean above 0.5. A new third panel shows what LLaVA's answer rests on, and cyan diamonds mark the real objects from our labels, for display only. First numbers: 33 versus 58 percent, but preliminary: our rule rejected the real TV when it looked from too close, and our scoring had flaws.">
   <div class="strip"><span>R1</span><span>R2</span><span>R3</span><span class="on">R4</span><span>R5</span><span>R6</span><span>R7</span></div>
   <h2>Round 4: our stop rule checks the candidate, not the whole image</h2>
   <div class="cols" style="grid-template-columns: 1.05fr 0.5fr 0.75fr">
@@ -313,7 +313,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 </section>
 
 <!-- ============ 8. Round 5 ============ -->
-<section class="slide" data-time="0:45" data-notes="<b>[4:45–5:30]</b> Round 5 fixes that: the agent verifies from 2.5 metres, takes two looks 10 degrees apart, then makes a final approach to 1.2 metres; and distance is measured to the object's footprint. Videos now carry a live graph strip: white is the distance to the real target, cyan CLIP's top score, green bands when the target is in view, magenta dots LLaVA's answers. <b>Press V.</b> Same start: the paper's rule stops 3.5 metres from the TV; ours rejects wrong candidates and stops at 1.6. Over 12 episodes in the apartment: 25 versus 83 percent.">
+<section class="slide" data-time="0:45" data-notes="<b>[5:05–5:50]</b> Round 5 fixes that: the agent verifies from 2.5 metres, takes two looks 10 degrees apart, then makes a final approach to 1.2 metres; and distance is measured to the object's footprint. Videos now carry a live graph strip: white is the distance to the real target, cyan CLIP's top score, green bands when the target is in view, magenta dots LLaVA's answers. <b>Press V.</b> Same start: the paper's rule stops 3.5 metres from the TV; ours rejects wrong candidates and stops at 1.6. Over 12 episodes in the apartment: 25 versus 83 percent.">
   <div class="strip"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span class="on">R5</span><span>R6</span><span>R7</span></div>
   <h2>Round 5: check from 2.5 m + live graphs → 25% (paper) vs 83% (ours)</h2>
   <div class="cols" style="grid-template-columns: 0.85fr 0.85fr 1fr">
@@ -341,7 +341,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 </section>
 
 <!-- ============ 9. Round 5 results ============ -->
-<section class="slide" data-time="0:40" data-notes="<b>[5:30–6:10]</b> The ablations show both parts matter: without contrastive CLIP 58 percent, without the crop 75. With simulated depth and pose noise ours keeps 83 and 92. Reusing one map for TV, plant, then table cuts later tasks' steps by 54 percent. And the paper's 24-number compression keeps only about a third of CLIP's segmentation quality. Four problems this round: a crash that killed 38 episodes, wrong MP3D object boxes from Habitat, two seeds sharing a start, and a plant missing from our labels. All fixed and re-scored. Remember: the apartment is where we designed the rule.">
+<section class="slide" data-time="0:40" data-notes="<b>[5:50–6:30]</b> The ablations show both parts matter: without contrastive CLIP 58 percent, without the crop 75. With simulated depth and pose noise ours keeps 83 and 92. Reusing one map for TV, plant, then table cuts later tasks' steps by 54 percent. And the paper's 24-number compression keeps only about a third of CLIP's segmentation quality. Four problems this round: a crash that killed 38 episodes, wrong MP3D object boxes from Habitat, two seeds sharing a start, and a plant missing from our labels. All fixed and re-scored. Remember: the apartment is where we designed the rule.">
   <div class="strip"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span class="on">R5</span><span>R6</span><span>R7</span></div>
   <h2>Round 5 results: both parts matter; map reuse saves steps; problems fixed</h2>
   <div class="cols" style="grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px">
@@ -380,7 +380,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 </section>
 
 <!-- ============ 10. Round 6 ============ -->
-<section class="slide" data-time="0:45" data-notes="<b>[6:10–6:55]</b> Round 6 changes no agent code; it changes the test: an unseen Matterport house with corrected labels, three distinct starts, and runs that survive a crash. <b>Press V</b>: find the toilet. The paper's rule stops at step 37 in the wrong place; ours finds it. Over 18 episodes: 44 versus 61 percent. Is the small LLaVA the weak link? We re-asked all 410 logged questions to the 14-times-larger 7B model on the same images: equally good, AUC 0.75 versus 0.76. The live 7B run ran out of GPU memory after 8 episodes, every decision identical. The errors come from what we ask, not who answers.">
+<section class="slide" data-time="0:45" data-notes="<b>[6:30–7:15]</b> Round 6 changes no agent code; it changes the test: an unseen Matterport house with corrected labels, three distinct starts, and runs that survive a crash. <b>Press V</b>: find the toilet. The paper's rule stops at step 37 in the wrong place; ours finds it. Over 18 episodes: 44 versus 61 percent. Is the small LLaVA the weak link? We re-asked all 410 logged questions to the 14-times-larger 7B model on the same images: equally good, AUC 0.75 versus 0.76. The live 7B run ran out of GPU memory after 8 episodes, every decision identical. The errors come from what we ask, not who answers.">
   <div class="strip"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span>R5</span><span class="on">R6</span><span>R7</span></div>
   <h2>Round 6: unseen house 44% → 61%; a 14× bigger LLaVA doesn't help</h2>
   <div class="cols" style="grid-template-columns: 0.72fr 0.72fr 1fr">
@@ -406,7 +406,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 </section>
 
 <!-- ============ 11. Round 7 ============ -->
-<section class="slide" data-time="0:45" data-notes="<b>[6:55–7:40]</b> Round 7 asks if the gain is real. First the sofa: in one start both rules stopped at this sectional, which the dataset labels 'chair'; we relabelled it and re-scored both rules: 50 versus 67. Elsewhere ours took white armchairs for a sofa, a real error. Then two more houses: ReplicaCAD, an apartment whose furniture positions are exact; we rebuilt its walkable floor to include the furniture and fixed the targets before running. <b>Press V</b>: the paper's rule stops at a lamp corner, ours finds the sofa. 44 versus 89 percent, and 11 versus 56. A wall monitor fooled both rules equally.">
+<section class="slide" data-time="0:45" data-notes="<b>[7:15–8:00]</b> Round 7 asks if the gain is real. First the sofa: in one start both rules stopped at this sectional, which the dataset labels 'chair'; we relabelled it and re-scored both rules: 50 versus 67. Elsewhere ours took white armchairs for a sofa, a real error. Then two more houses: ReplicaCAD, an apartment whose furniture positions are exact; we rebuilt its walkable floor to include the furniture and fixed the targets before running. <b>Press V</b>: the paper's rule stops at a lamp corner, ours finds the sofa. 44 versus 89 percent, and 11 versus 56. A wall monitor fooled both rules equally.">
   <div class="strip"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span>R5</span><span>R6</span><span class="on">R7</span></div>
   <h2>Round 7: is the gain real? Sofa diagnosis + two more labelled houses</h2>
   <div class="cols" style="grid-template-columns: 0.78fr 0.78fr 1fr">
@@ -438,7 +438,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 </section>
 
 <!-- ============ 12. How sure ============ -->
-<section class="slide" data-time="0:35" data-notes="<b>[7:40–8:15]</b> Putting it together. Each row is ours minus the paper's rule on the same episodes, with a 95% interval. Ours is ahead in every house. Over the three houses we never tuned on: plus 35 points, interval 18 to 51. Of 25 episodes where the two rules disagreed, ours was right in 22; by chance that happens about 2 times in 10,000. So our stop rule beats the paper's stop rule. It doesn't yet say how the whole system compares with published navigators.">
+<section class="slide" data-time="0:35" data-notes="<b>[8:00–8:35]</b> Putting it together. Each row is ours minus the paper's rule on the same episodes, with a 95% interval. Ours is ahead in every house. Over the three houses we never tuned on: plus 35 points, interval 18 to 51. Of 25 episodes where the two rules disagreed, ours was right in 22; by chance that happens about 2 times in 10,000. So our stop rule beats the paper's stop rule. It doesn't yet say how the whole system compares with published navigators.">
   <div class="kicker">Results · Rounds 5–7</div>
   <h2>Our stop rule beats the paper's in every house: +35 points on unseen houses</h2>
   <div class="cols" style="grid-template-columns: 1.35fr 0.65fr">
@@ -459,7 +459,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 </section>
 
 <!-- ============ 13. Limitations ============ -->
-<section class="slide roomy" data-time="0:30" data-notes="<b>[8:15–8:45]</b> Limits. Three unseen houses, two of them the same apartment rearranged; each house brings its own traps, so we need many more. The agent gets the walkable floor for free. Our scoring is our own, 2 metres and 400 steps. We designed the rule on the apartment, corrected labels three times for both rules, and look-alikes still fool both.">
+<section class="slide roomy" data-time="0:30" data-notes="<b>[8:35–9:05]</b> Limits. Three unseen houses, two of them the same apartment rearranged; each house brings its own traps, so we need many more. The agent gets the walkable floor for free. Our scoring is our own, 2 metres and 400 steps. We designed the rule on the apartment, corrected labels three times for both rules, and look-alikes still fool both.">
   <div class="kicker">Honest limitations</div>
   <h2>What these results do not show yet</h2>
   <div class="cols" style="grid-template-columns: 1fr 1fr">
@@ -483,7 +483,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 </section>
 
 <!-- ============ 14. Now / next ============ -->
-<section class="slide roomy" data-time="0:35" data-notes="<b>[8:45–9:20]</b> Next. First, standardizing: switch to the standard ObjectNav rules, 1 metre and 500 steps, and re-score everything, so our numbers mean the same as everyone else's. Second, HM3D: we used the MP3D house because it's the only free labelled Matterport house, and ReplicaCAD for exact labels; HM3D has over a hundred labelled houses and official episodes, so we get both more houses and comparable numbers. Third, let the agent build its own obstacle map instead of using Habitat's walkable floor. Thank you.">
+<section class="slide roomy" data-time="0:35" data-notes="<b>[9:05–9:40]</b> Next. First, standardizing: switch to the standard ObjectNav rules, 1 metre and 500 steps, and re-score everything, so our numbers mean the same as everyone else's. Second, HM3D: we used the MP3D house because it's the only free labelled Matterport house, and ReplicaCAD for exact labels; HM3D has over a hundred labelled houses and official episodes, so we get both more houses and comparable numbers. Third, let the agent build its own obstacle map instead of using Habitat's walkable floor. Thank you.">
   <div class="kicker">Next steps</div>
   <h2>Next: standardize the test, then move to HM3D</h2>
   <div class="cols" style="grid-template-columns: 1.35fr 0.65fr">
