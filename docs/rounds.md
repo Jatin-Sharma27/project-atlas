@@ -112,3 +112,39 @@ the size of the model answering; the stop rule (contrastive CLIP + crop check) i
 
 **Figures:** `outputs/plots/` – outcomes, per_target_mp3d, vlm_replay, counterfactual_7b, noise, sequence,
 segmentation, llava_calibration, clip_detector, timeline_tv.
+
+## Round 7: is the gain real? Statistics, the sofa failures, two more houses (13 Nov 2026)
+
+**1. Sofa failures (A54):** two different problems. Start 1: both rules stopped at a 2.3 m L-shaped sectional that
+MP3D labels "chair" → relabelled sofa, re-scored, shortest paths recomputed. Starts 0/2: ours confirmed white lounge
+armchairs → a real failure. MP3D now: paper **50%**, ours **67%**.
+
+**2. Statistics (`scripts/stats.py`):** Wilson 95% intervals per method; paired difference with a cluster bootstrap
+(starts closer than 1 m count as one); exact McNemar test. The MP3D gain alone (+17%) was not significant (p = 0.45),
+so more unseen houses were needed.
+
+**3. Two more labelled houses (A55):** ReplicaCAD layouts apt_0 and apt_3 (furniture = named objects with exact poses,
+navmesh rebuilt with the furniture). Targets fixed before running: tv, sofa, chair, plant, table, bike; the desk monitor
+does not count as a TV. Agent unchanged. Jobs 13013 + 13021 (3.1 GPU-h; A56).
+
+**Results:**
+
+| house | paper | ours | ours − paper [95%] | p |
+|---|---|---|---|---|
+| Apartment (used to design the rule) | 25% | 83% | +58% [+23, +92] | 0.016 |
+| MP3D 17DRP5sb8fy (unseen) | 50% | 67% | +17% [−11, +44] | 0.45 |
+| ReplicaCAD layout A (unseen) | 44% | 89% | +44% [+22, +67] | 0.008 |
+| ReplicaCAD layout B (unseen) | 11% | 56% | +44% [+11, +74] | 0.021 |
+| **All unseen houses** (54 pairs) | | | **+35% [+18, +51]** | **0.0002** |
+
+- In ReplicaCAD ours is also more efficient (SPL 0.42 vs 0.32 and 0.25 vs 0.08): the paper's rule stops early on wrong
+  objects and gets nothing.
+- Where ours still fails: sofa (50%: confirms other furniture), TV (17%: the wall-mounted desk monitor fools both
+  rules), and three "misses" in layout B (out of steps; two ended within 1.3 m of a chair without confirming it).
+
+**Takeaway:** across three houses never used for tuning, our stop rule beats the paper's in every house, by 35 points
+on average, and the difference is very unlikely to be chance (p = 0.0002). The remaining errors are look-alike objects
+(armchair ↔ sofa, monitor ↔ TV), which neither a larger checker (Round 6) nor the paper's rule handles.
+
+**Figures:** `outputs/plots/effects.png` (gain per house with intervals), `outcomes.png` (4 houses, Wilson intervals),
+`per_target_replicacad.png`; label checks in `outputs/round7/labels/`; videos `outputs/round7/apt_*/*_s0_*.mp4`.

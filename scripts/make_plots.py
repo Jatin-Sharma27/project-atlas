@@ -105,7 +105,7 @@ def fig_outcomes(scenes):
             x = (i - (len(vs) - 1) / 2) * 0.8 / len(vs)
             ax.plot([x, x], [lo, hi], color=INK, linewidth=1.2, zorder=4, solid_capstyle="butt")
             ax.texts[i * len(groups)].set_y(hi + 0.015)      # move the success value label above the interval
-        ax.set_title(f"{title} ({n} episodes per method)", loc="left")
+        ax.set_title(f"{title}\n{n} episodes per method", loc="left", linespacing=1.4)
         ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
     handles = {}
     for ax in axes.flat[:len(scenes)]:
@@ -115,7 +115,7 @@ def fig_outcomes(scenes):
     fig.legend(handles.values(), handles.keys(), loc="lower center", ncol=len(handles), frameon=False,
                bbox_to_anchor=(0.5, -0.01))
     fig.subplots_adjust(bottom=0.2 / nrow, hspace=0.45)
-    fig.text(0.01, 0.005 if nrow == 1 else 0.0, "black line on the Success bars: 95% interval (Wilson)", fontsize=8.5,
+    fig.text(0.01, -0.03 if nrow == 1 else -0.015, "black line on the Success bars: 95% interval (Wilson)", fontsize=8.5,
              color=INK2)
     save(fig, "outcomes.png")
 
@@ -130,6 +130,10 @@ def wilson(k, n, z=1.96):
 
 
 # --- 1b. How sure are we? Paired difference in success, ours minus the paper's rule, per house -------------------
+def pfmt(p):
+    return "< 0.001" if p < 0.001 else f"= {p:.3f}"
+
+
 def fig_effects(path="outputs/stats/stats.json"):
     if not os.path.exists(path):
         return
@@ -148,7 +152,7 @@ def fig_effects(path="outputs/stats/stats.json"):
                 solid_capstyle="round")
         ax.plot(c["diff"], y, "D" if pooled else "o", color=COL["ours"], markersize=10 if pooled else 8, zorder=4,
                 markeredgecolor=SURFACE, markeredgewidth=2)
-        ax.text(1.02, y, f"{c['diff']:+.0%}  [{c['ci95'][0]:+.0%}, {c['ci95'][1]:+.0%}]   p = {c['mcnemar_p']:.3f}"
+        ax.text(1.02, y, f"{c['diff']:+.0%}  [{c['ci95'][0]:+.0%}, {c['ci95'][1]:+.0%}]   p {pfmt(c['mcnemar_p'])}"
                 f"   n = {c['n_pairs']}", va="center", fontsize=9, color=INK2, transform=ax.get_yaxis_transform())
     ax.axvline(0, color=INK2, linewidth=1, zorder=2)
     ax.set_yticks(ys)
