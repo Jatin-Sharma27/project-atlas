@@ -9,3 +9,4 @@ logs/
 outputs/
 __pycache__/
 *.pyc
+docs/presentation/talk/video/
