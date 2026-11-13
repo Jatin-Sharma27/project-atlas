@@ -1,6 +1,6 @@
 """Convert the talk script (docs/presentation/talk/script.md) to a readable, printable HTML page.
 
-Handles only what the script uses: # / ## / ### headings, pipe tables, paragraphs, "- " bullet lists, **bold**,
+Handles only what the script uses: # / ## / ### headings, pipe tables, paragraphs, "- " and "1. " lists, **bold**,
 *italic*, `code`, ---. A "### Understand it" section becomes a collapsible box (open by default).
 
   python scripts/script_to_html.py      -> docs/presentation/talk/script.html
@@ -44,6 +44,12 @@ def convert(md):
                 items.append(lines[i][2:].strip())
                 i += 1
             out.append("<ul>" + "".join(f"<li>{inline(t)}</li>" for t in items) + "</ul>")
+        elif re.match(r"\d+\. ", ln):
+            items = []
+            while i < len(lines) and re.match(r"\d+\. ", lines[i]):
+                items.append(lines[i].split(". ", 1)[1].strip())
+                i += 1
+            out.append("<ol>" + "".join(f"<li>{inline(t)}</li>" for t in items) + "</ol>")
         elif ln.startswith("## "):
             out.append(f"<h2>{inline(ln[3:])}</h2>")
             i += 1
@@ -64,7 +70,7 @@ def convert(md):
                        + "</tbody></table>")
         else:
             para = []
-            while i < len(lines) and lines[i].strip() and not lines[i].startswith(("#", "|", "---", "- ")):
+            while i < len(lines) and lines[i].strip() and not lines[i].startswith(("#", "|", "---", "- "))                     and not re.match(r"\d+\. ", lines[i]):
                 if para and re.fullmatch(r"\*\(\d+ words\)\*", lines[i].strip()):
                     break                                   # word count gets its own small line
                 para.append(lines[i].strip())
@@ -101,7 +107,7 @@ details.explain { background: var(--card); border: 1px solid var(--line); border
   border-radius: 8px; padding: 6px 16px 10px; margin: 14px 0 6px; }
 details.explain summary { cursor: pointer; font: 600 13px/2 "Segoe UI", system-ui, sans-serif; letter-spacing: .1em;
   text-transform: uppercase; color: var(--accent); }
-details.explain ul { margin: 4px 0 0; padding-left: 20px; }
+details.explain ul, details.explain ol { margin: 4px 0 0; padding-left: 20px; }
 details.explain li { font-size: 16.5px; line-height: 1.55; margin: 5px 0; }
 hr { border: 0; border-top: 1px solid var(--line); margin: 36px 0 16px; }
 @media print { :root { --bg:#fff; --card:#fff; --ink:#000; --accent:#1a3d8f; } body { font-size: 12.5pt; }

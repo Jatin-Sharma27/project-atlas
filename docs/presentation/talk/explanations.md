@@ -72,6 +72,49 @@ Then point at the frame and teach the video layout once, because every later sli
 - *"Isn't the navmesh cheating?"* For navigation, yes, it makes it easier, and we list it as a limitation. For the stop-rule comparison it doesn't matter, because both rules have it.
 - *"Why 320×240?"* Speed on CPU rendering; the same resolution for both rules.
 
+**Everything on the video screen (learn it here once; every video uses it):**
+
+The frame has up to four layers, top to bottom. What appears depends on the round.
+
+*1. Header bar (all rounds).* `ATLAS in Habitat | find tv | step 123 | <status>`. The step counter is the agent's clock: one step = one move or turn = one video frame. The status tells you what the agent is doing right now:
+- `exploring`: heading for a yellow ★ (unseen floor).
+- `semantic goal`: heading for a green ★ (ATLAS's planner picked a relevant place).
+- `approaching candidate`: walking toward a magenta ★ (Round 3 and our rule only).
+- `facing candidate`: turning on the spot until the candidate is within 15° of straight ahead.
+- `LLaVA look 1/2: P(yes) 0.68`: the first of the two looks has been asked (Round 5+, ours). In Round 3 it reads `VLM yes 1/2, confirming`.
+- `candidate rejected`: LLaVA said no; a red × appears.
+- `confirmed: going to it`: both looks passed; the agent now drives in to 1.2 m.
+- `TASK COMPLETE`: the agent declared "found". This is the last frame.
+- `NOT FOUND`: nothing left to explore or check (our rule only; the paper's rule never gives up, it just runs out of steps).
+- `task changed -> plant`: only in map-reuse runs, when the next task starts on the same map.
+
+*2. Camera panels (2 panels in Rounds 1–3, 3 panels from Round 4 on).*
+- **Left, "Agent camera":** exactly what the agent sees, 320×240.
+- **Middle, CLIP heatmap:** how much each pixel matches the task word. Blue = no match, green/yellow = some, red = strong. Its title says `CLIP: 'tv'` for the paper's scoring (word vs background) and `CLIP (contrastive): 'tv'` for ours (word vs look-alikes). It only updates every 4th step (when the map updates), so while the agent turns it can lag a few frames behind the camera.
+- **Right, "LLaVA: what its answer rests on" (Round 4+):** shows `LLaVA: not asked yet` (dark) until the first question. After that it shows the image of the **most recent** question, frozen until the next one, so it does not move every frame. Colour = how much LLaVA's answer changes when that part of the image is greyed out (red = the answer depends on this part). A **magenta box** on this panel is the crop LLaVA was actually asked about (our rule only; the paper's rule asks about the whole image, so no box). Bottom line: `step N  P(yes) = 0.76`, LLaVA's probability of "yes" for that question.
+
+*3. Top-down map (all rounds).* Seen from above, scaled to fit. Legend text at its top left (Round 3+).
+- **Grey area** = walkable floor (Habitat's navmesh); **black** = walls, furniture, outside.
+- **Small coloured dots** = ATLAS's 3D map seen from above. Only blobs between 0.15 m and 1.9 m above the floor (furniture height; floor and ceiling removed), coloured like the heatmap: blue = irrelevant, red = matches the task word. Only the submaps currently on the GPU are drawn, so dots in rooms left far behind can disappear: those submaps were moved off the GPU, not deleted.
+- **White rings** = ATLAS's regions (the groups its planner chooses between). Bigger ring = more relevant region.
+- **Light-blue line** = the path walked so far.
+- **Red dot with arrow** = the agent; the arrow is where the camera points.
+- **Yellow ★** = exploration goal: the nearest walkable floor the camera hasn't seen yet. Appears when ATLAS's planner has nothing relevant to offer. It moves whenever the agent replans (every few map updates, on arrival, or after being stuck for 20 steps).
+- **Green ★ during the search** = a waypoint from ATLAS's planner toward a relevant region. It marks where to go, not the object itself.
+- **Magenta ★** (Round 3 and our rule only) = the candidate being checked. It sits **on the suspected object itself** (the 3D point of the TV-like pixels), not where the agent will stand. It appears the moment a candidate is detected and stays until it's confirmed or rejected.
+- **Green ★ again, on the object** (our rule, Round 5+) = the candidate passed both looks; the same star turns green and the agent drives up to 1.2 m from it.
+- **Red ×** (Round 3+) = a rejected candidate. Any new candidate within 1 m of a × is ignored, so the agent doesn't re-check the same lamp. A candidate is rejected if the first look is clearly no (P(yes) < 0.3), the average of two looks is 0.5 or less, it can't be reached, or the approach takes over 80 steps.
+- **Cyan ◆** (Round 4+) = where the real objects of the target category are, from our labels (every instance, e.g. both plants). **The agent never sees these**; they're for the viewer.
+- **Text at the bottom of the map:** before LLaVA is asked, map statistics (`maps 12  submaps 3  path 4.1 m`). After a question, LLaVA's latest answer: the paper's rule shows LLaVA's text ("Yes, there is a tv…"), ours shows `LLaVA on crop: P(yes) = 0.76 -> yes`.
+
+*4. Live graph strip (Round 5+ only).* Time runs left to right, from step 0 to the step limit (`step 83 / 400` at the bottom).
+- **White line** = distance from the agent to the nearest edge of a real target object (scale: the top-left label, e.g. `6 m`, down to 0). Going down = getting closer. It comes from the labels, so the agent doesn't know it.
+- **Thin cyan line** = CLIP's highest score anywhere in the current view (0 to 1). It changes every 4th step. A spike means "something looks like the target".
+- **Green vertical bands** = steps where a real target is actually in the camera's view (from the labels). Cyan spike *with* green = CLIP is seeing the real thing; cyan spike *without* green = a false alarm.
+- **Magenta dots** = each LLaVA question, at the height of its P(yes). **Dashed purple line** = 0.5, the decision line: dots above it count as "yes".
+
+The image on this slide is the last frame of Round 1, which has the older 2-panel layout (no LLaVA panel, no graph, no diamonds).
+
 ## 4
 
 **The one point:** the straight port works end to end, but its one "success" was luck. One "yes" from LLaVA is not enough evidence.
@@ -91,6 +134,14 @@ Last point: at this stage we had **no labels**. Whether a run was right or wrong
 **If someone asks:**
 - *"How do I read the video's speed?"* One frame per step, 12 frames per second, shown at 2×.
 - *"Why did it spin?"* It ran out of goals: the explorer counted far-away rooms as "seen", and the planner skips places near where it has been. We only learned this from the Round 2 logs.
+
+**What you'll see (the deck plays it at 2×; times are deck time):**
+- **0–1.5 s:** the agent turns a full circle on the spot (36 steps of 10°). Dots fill in on the map as the first views go into the 3D map. No stars yet: planning only starts after the circle.
+- **From ~1.5 s:** stars appear. Yellow ★ = going to unseen floor; now and then a green ★ = ATLAS's planner found a relevant region. The light-blue path grows; the heatmap flickers red on dark objects.
+- **~7.5–16.5 s:** the agent turns in place for ~216 steps. The arrow spins, the path doesn't grow, and the status keeps switching between `exploring` and `semantic goal`. This is "ran out of goals", not a scan hole.
+- **~18 s (the end, step 436):** the header switches to `TASK COMPLETE` and the text under the map shows LLaVA's "yes". Pause on the last frame: the TV is only at the right edge of the camera, 4–5 m away, and the heatmap's red is on the sofa.
+
+Not in this video yet (they came later): magenta ★, red ×, cyan ◆, the LLaVA panel, the graph strip. Round 1 asks LLaVA every 2nd map update (every 8 steps) whenever a relevant pixel (score > 0.6) is within 2.5 m; you only see LLaVA's latest answer in the text under the map.
 
 ## 5
 
@@ -112,6 +163,15 @@ The logs also cleared up two things from Round 1. The spinning wasn't a scan hol
 - *"Why does the camera go through things?"* The camera sits 1.25 m up, but only the agent's body at floor level collides. Overhangs like lampshades pass through the camera's view.
 - *"How did you fix the lampshade?"* Round 4's contrastive CLIP: score "tv" against look-alikes, not just "background".
 
+**The picture, panel by panel (left to right).** It's the frame LLaVA saw at step 68 of Round 2, analysed again later (in Round 4) to understand the failure:
+1. **Camera:** a dark lampshade on a lamp, a plant, a window. No TV anywhere.
+2. **"CLIP tv-vs-background (max 0.98)":** the paper's scoring. The lampshade is bright red: CLIP is almost sure it's a TV. (The live run logged 0.998 on this frame; the re-analysis gives 0.98. Same story.)
+3. **"CLIP contrastive (max 0.90)":** our scoring, TV vs look-alikes. Still red here. Be honest if asked: contrastive CLIP lowered the sofa a lot (0.84 → 0.04), but this lampshade stays high, which is why our rule also needs the crop check.
+4. **"LLaVA where: max P(yes) 0.24":** we slide a window over the image and ask LLaVA "is there a tv?" about each piece. Every piece stays blue; the best is 0.24. No part of the image looks like a TV to LLaVA, and it's right.
+5. **"LLaVA why: P(yes) 0.83":** asked about the **whole** image, LLaVA's yes-probability is 0.83. The coloured blocks show which parts that answer depends on (grey a block out, and the answer changes most where it's red). In the live Round 2 run LLaVA answered "No" in text; read as a probability, it leans yes. That's the point: a whole-image question is unreliable, while no small piece (panel 4) ever looks like a TV. So Round 4 asks about a crop.
+
+This round has a video (demo 02), but the deck uses this still instead.
+
 ## 6
 
 **The one point:** walking up to the candidate and checking twice from two spots makes it stop fast, but without labels we still couldn't tell whether it was right, so we added labels and a way to see what LLaVA looks at.
@@ -129,6 +189,14 @@ So we had two problems. We had no labels, so we couldn't score it. And we couldn
 **If someone asks:**
 - *"How is the candidate picked?"* Pixels with relevance above 0.6 covering at least 0.3% of the image; their depth gives one 3D point.
 - *"What's an evidence map?"* Grey out parts of the image one at a time and watch how LLaVA's "yes" probability changes. The parts that change it most are what the answer rests on.
+
+**What you'll see (plays at 1× and lasts only 5 s; play it twice if needed):**
+- **0–3 s:** the opening 360° turn, as in Round 1.
+- **~3 s (step 36):** a **magenta ★** appears on the map, on the sofa: the TV-like pixels were turned into one 3D point there. Status `approaching candidate`, then `facing candidate`.
+- **~3.1–3.2 s (steps 37–38):** status `VLM yes 1/2, confirming`. The agent steps forward for the second viewpoint, LLaVA says yes again, and the header shows `TASK COMPLETE`.
+- No red × in this run: nothing was rejected.
+
+New on screen this round: the magenta ★, the red × (when a candidate is rejected) and the legend text on the map. Still missing: the LLaVA panel, cyan ◆ and the graph strip. That's exactly why we couldn't tell whether it was right.
 
 ## 7
 
@@ -152,6 +220,15 @@ We also added two things to the video: a third panel with LLaVA's evidence map, 
 - *"Did you tune the 0.5 and 0.3?"* No, they're our choices. The 3 m was measured.
 - *"Is 0.6 the paper's relevance threshold?"* The paper doesn't give one. Their released code uses 0.7 and asks within 6 m; our version of their rule uses 0.6 and 2.5 m. Both rules use the same 0.6, so the comparison is fair, but it isn't the published setting.
 
+**The grid in the middle, explained:** each row is one object seen through the crop; each column is how much scene the crop covers (1.2, 2, 3, 4 m). The yellow number is LLaVA's P(yes) for "is there a tv?".
+- **Rows 1–3, the real TV** from three positions. The magenta boxes in row 1 show how big each crop is in the original image. At 1.2 m the crop is just a black rectangle: 0.27, LLaVA can't tell it's a TV. From 2 m up it's 0.72–0.86, because the table and wall around it make it recognisable.
+- **Row 4, the lampshade** (the Round 2 false alarm): tight crop 0.57, a worrying "maybe"; at 3 m it falls to 0.23.
+- **Row 5, a painting:** 0.17 → 0.06.
+- **Row 6, a plant:** 0.21 → 0.05.
+- So at **3 m** every real-TV view scores 0.81 or more and every look-alike 0.23 or less. That gap is why we chose 3 m: tighter and the TV looks like nothing; 4 m adds nothing.
+
+**Why no video on this slide:** Round 4's runs were short test runs without usable video. Round 5's videos show the same rule after the fixes.
+
 ## 8
 
 **The one point:** with the fixes, our rule wins clearly in the apartment, 25% versus 83%, and the live graph lets you see why in the video.
@@ -168,6 +245,22 @@ Across the apartment: 12 episodes per rule, 4 targets times 3 starts. The paper'
 
 **Numbers to remember:** check at 2.5 m, finish at 1.2 m · 25% vs 83% · 12 episodes each · 83 vs 245 steps in the video pair.
 
+**What you'll see:** press V and both videos start together. Left (paper's rule) plays at 2×, right (ours) at 1×.
+
+*Left, paper's rule:*
+- Never a magenta ★ or red ×: the paper's rule doesn't pick candidates, it asks about the whole image whenever something relevant is within 2.5 m. Stars are only yellow and green.
+- **Magenta dots** appear in the graph strip at ~1.5 s, ~3 s and ~7–9 s: five questions, all below the dashed 0.5 line (P(yes) 0.12–0.35), so it keeps going.
+- **~10 s (step 244):** a dot jumps to 0.97, far above the line → `TASK COMPLETE` where it stands. The white distance line ends around 3.5 m, above the 2 m success limit. A green band shows the TV is in view: right object, too far away to count.
+- The LLaVA panel has **no magenta box**: it was asked about the whole image.
+
+*Right, ours (finishes first, ~7 s):*
+- **~5.3 s (step 64):** the cyan line spikes, a green band starts (the TV really is in view), and a **magenta ★** appears on the map 0.13 m from the real TV's **cyan ◆**.
+- It walks to 2.5 m and turns to face it (`approaching candidate` → `facing candidate`).
+- **~6 s (steps 72–73):** two magenta dots, 0.68 and 0.76, both above the line. The LLaVA panel shows the **magenta crop box** around the TV. Status `LLaVA look 1/2` → `confirmed: going to it`; the ★ turns **green**.
+- The white line drops as it drives in; `TASK COMPLETE` 1.6 m from the TV, 83 steps against the paper's 245.
+
+What to point at: the two graph strips. Ours: one cyan spike, a green band, two dots above the line, done. The paper's: many dots below the line, then one lucky one above it, far from the TV.
+
 ## 9
 
 **The one point:** both parts of our rule matter, it holds up under sensor noise, and reusing one map saves steps. Keep in mind this is the apartment we designed the rule in.
@@ -181,6 +274,14 @@ Across the apartment: 12 episodes per rule, 4 targets times 3 starts. The paper'
 **Bottom right, problems:** say these plainly, it builds trust. One crash killed 38 episodes, so now each episode runs on its own and can resume. Habitat's object boxes for the Matterport house were wrong; we rebuilt them from the 3D geometry. Two random seeds gave the same start. Our labels missed a plant. Every fix was applied to both rules and everything was re-scored.
 
 **If someone asks:** *"So is 83% your result?"* It's the design house, so it's optimistic. The fair tests are the next three slides.
+
+**The chart (top right), read it like this:** two panels, the same three tasks done in order: TV, then plant, then dining table. Grey = each task from scratch with an empty map; blue = all three on one map that keeps growing.
+- **TV:** about the same (78 vs 74 steps), as expected: the first task has no earlier map either way.
+- **Plant:** reuse is actually *worse* here (76 vs 57 steps, 5.5 vs 1.0 m). Say it plainly: reuse doesn't help every task; here it cost steps (we didn't dig into why).
+- **Dining table:** the big win, 72 vs 261 steps (6.1 vs 12.6 m), because the table was already in the map from the earlier tasks.
+- The caption's "74 vs 159 steps" is the average over the later tasks (plant and table). Only 2 starts, so it's an indication, not a proven effect.
+
+**The tables:** top left, one row per version of the rule, all on the same 12 episodes. Bottom left, segmentation: higher mIoU = a more accurate per-pixel labelling from the map's language features.
 
 ## 10
 
@@ -198,6 +299,18 @@ So the gain comes from what we ask about (which candidate CLIP picks, and what's
 
 **If someone asks:** *"Is 44 vs 61 significant on its own?"* No; with 18 pairs it isn't (after the sofa fix the difference is +17, p = 0.45). That's exactly why Round 7 added more houses.
 
+**What you'll see:** both videos start together on V. Left (paper's rule) at 1×, right (ours) at 1.5×. The house is new, so both start with an empty map and the opening turn.
+
+*Left, paper's rule (over in ~3 s):*
+- **0–3 s:** the 360° turn.
+- **~3 s (step 36), its very first chance to ask:** one magenta dot at 0.59, just above the dashed line → `TASK COMPLETE`. No green band in the strip: the toilet was never in view. The real toilet's cyan ◆ is 3.4 m away on the map. Pause here; it's the clearest failure in the talk.
+
+*Right, ours (~13 s):*
+- **0–12 s:** keeps exploring (yellow and green stars). No false stops.
+- **~12.2 s (step 220):** cyan spike plus green band: the toilet is in view. A magenta ★ appears 0.3 m from the cyan ◆.
+- **~12.3 s (steps 221–222):** two dots, 0.87 and 0.71, above the line; the crop box is on the toilet in the LLaVA panel; the ★ turns green; it drives in and ends `TASK COMPLETE` 1.5 m away.
+- Note the difference in length: ours searched much longer (233 steps vs 37). That's why SPL in this house is equal even though success is higher.
+
 ## 11
 
 **The one point:** we checked whether the gain is real: explained the sofa failures honestly, then tested two more labelled houses, with ours far ahead in both.
@@ -214,6 +327,22 @@ The catch: this wall-mounted monitor fooled both rules into calling it a TV. If 
 
 **If someone asks:** *"Isn't relabelling convenient for you?"* It was applied to both rules, the paper's rule gained from it too, and it's logged with images. The armchair failure we left as a failure.
 
+**What you'll see:** both play at 1.5× and start together. ReplicaCAD looks cleaner and brighter than the scanned houses because it's an artist-made model, not a scan.
+
+*Left, paper's rule:*
+- **0–15 s:** explores; magenta dots appear in the strip, all below the line.
+- **~15.8 s (step 284):** a dot at 0.99 → `TASK COMPLETE`, next to lamps and a table. No green band: the sofa isn't in view, and its cyan ◆ is 3.6 m away.
+
+*Right, ours:*
+- Passes the same lamp-and-table corner without stopping.
+- **~15.6 s (step 280):** a magenta ★ appears right on the sofa's cyan ◆ (0.0 m).
+- **~16.3 s (steps 293–294):** two dots at 0.96, crop box on the sofa, ★ turns green, drives in: `TASK COMPLETE` 1.0 m from the sofa.
+
+**The three small pictures (bottom right), each a camera view:**
+- **"MP3D 'chair' = sofa":** an L-shaped sofa with cushions under a painting, labelled "chair" in the dataset. A label error; fixed for both rules.
+- **"Armchairs → 'sofa'":** white lounge armchairs our rule accepted as a sofa. A real mistake by our rule.
+- **"Monitor → 'TV'":** a wall-mounted desk monitor both rules accepted as a TV.
+
 ## 12
 
 **The one point:** across the three houses we never tuned on, our stop rule beats the paper's by 35 points, and that's very unlikely to be chance.
@@ -227,6 +356,16 @@ The catch: this wall-mounted monitor fooled both rules into calling it a TV. If 
 **What it doesn't say:** we've shown our stop rule beats the paper's stop rule inside the same system. We haven't shown how the whole system compares with other published navigators. That needs the standard benchmark (slide 14).
 
 **Numbers to remember:** +35 points [+18, +51] · 54 paired episodes · 22 of 25 disagreements · p = 0.0002.
+
+**The chart, read it like this:** each row is one house (or a group). The dot is how many percentage points more often ours succeeded than the paper's rule, on the same episodes. The horizontal line is the 95% range. The vertical line at 0% means "no difference": if a row's line crosses it, that house alone proves nothing.
+- **Apartment:** +58%, range +23 to +92. Big, but it's the design house, so not a fair test.
+- **MP3D (unseen):** +17%, range −11 to +44. **This line crosses zero**: on its own this house isn't conclusive (p = 0.45). Say it openly; it's why we added more houses.
+- **ReplicaCAD A and B (unseen):** +44% each, both clear of zero.
+- **All unseen houses (diamond):** +35%, range +18 to +51, p < 0.001 (exactly 0.0002). The headline number.
+- **All houses (diamond):** +39%, apartment included. Shown for completeness; not the claim.
+- The text on the right repeats each number with its range, p-value and n (paired episodes: 12 in the apartment, 18 per unseen house, 54 unseen in total, 66 overall).
+
+**The table:** the plain success rates behind each dot; the dot is "Ours" minus "Paper".
 
 ## 13
 
