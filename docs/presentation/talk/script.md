@@ -6,7 +6,7 @@ Each slide below has **Say** (the spoken script, timed) and **Understand it** (w
 
 | # | Slide | Time |
 |---|---|---|
-| 1 | ATLAS Navigator in Habitat: measuring when a language-driven robot is really "done" | 0:45 |
+| 1 | ATLAS Navigator in a Habitat simulation | 0:45 |
 | 2 | The gap: the paper never measures how often it succeeds, or whether "found" is right | 0:50 |
 | 3 | ATLAS in Habitat-Sim: same mapping and planning code, one Python loop | 0:35 |
 | 4 | Round 1: it runs end to end, and "finds" the TV by luck | 0:40 |
@@ -22,7 +22,7 @@ Each slide below has **Say** (the spoken script, timed) and **Understand it** (w
 | 14 | Next: standardize the test, then move to HM3D | 0:35 |
 | | **Total** | **9:55** |
 
-## 1. ATLAS Navigator in Habitat: measuring when a language-driven robot is really "done"  (0:45)
+## 1. ATLAS Navigator in a Habitat simulation  (0:45)
 
 ### Say
 
