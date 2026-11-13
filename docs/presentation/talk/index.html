@@ -70,6 +70,19 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .strip { display: flex; gap: 6px; }
 .strip span { flex: 1; text-align: center; font: 600 14px var(--mono); padding: 5px 0; border-radius: 5px; background: #e8ebf2; color: var(--muted); }
 .strip span.on { background: var(--accent); color: #fff; }
+/* "new this round" + video legend glyphs */
+.card.new { border-left: 6px solid var(--accent); background: #fbfcff; }
+ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
+.legend { display: grid; grid-template-columns: max-content 1fr; gap: 5px 10px; font-size: 16.5px; align-items: center; line-height: 1.3; }
+.legend > span:nth-child(odd) { font: 600 14px var(--mono); color: var(--muted); }
+.g { display: inline-block; width: 19px; height: 19px; vertical-align: -3px;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.g.y { background: #f0c000; } .g.gr { background: #26b04f; } .g.m { background: #e03ee0; }
+.x { color: #e0303a; font-weight: 800; font-size: 22px; line-height: 1; }
+.dia { display: inline-block; width: 13px; height: 13px; border: 3px solid #19c3d6; transform: rotate(45deg); vertical-align: 0; margin: 0 3px; }
+.sw { display: inline-block; width: 26px; height: 4px; vertical-align: middle; border-radius: 2px; }
+.dot2 { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #e03ee0; vertical-align: middle; }
+.arrow { color: #e0303a; font-style: normal; font-weight: 800; }
 /* notes + hint */
 #notes { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(15,20,32,.96); color: #e8ecf5; font: 18px/1.5 var(--sans);
   padding: 14px 26px 18px; display: none; max-height: 42vh; overflow: auto; }
@@ -84,7 +97,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 <div id="stage">
 
 <!-- ============ 1. Title + the paper ============ -->
-<section class="slide roomy" data-time="0:45" data-notes="<b>[0:00–0:45]</b> Hi, we're Jatin and Prasham. Our project takes a recent robotics paper, ATLAS Navigator from UPenn, and moves it into a simulator to test it properly. Quickly, what the paper does: a robot is dropped somewhere new and told in words what to find, like 'find cushions'. With just a camera it builds a 3D map where every point also stores a short language description, plans toward whatever matches the words, and asks a vision-language model, LLaVA, whether the target is in view to decide when it's done. They ran it on a real wheeled robot, indoors and outdoors, over 2 km. Their headline number: paths about 59% as efficient as the shortest possible path. Note the bottom line: six real runs, each done once, no success rate, and the authors themselves say they couldn't test it in simulation.">
+<section class="slide roomy" data-time="0:40" data-notes="<b>[0:00–0:40]</b> Hi, we're Jatin and Prasham. We took ATLAS Navigator, a 2026 robotics paper from UPenn, and moved it into a simulator to test it properly. The robot is told in words what to find. With only a camera it builds a 3D map in which every point also stores a language description, heads for whatever matches the words, and asks a vision-language model, LLaVA, whether the target is in view to decide it's done. They ran it on a real robot over 2 km, but each of six runs only once, and reported path efficiency, not how often it succeeds.">
   <div class="kicker">Course project · Jatin Sharma · Prasham Sheth</div>
   <h1>ATLAS Navigator in Habitat: measuring when a language-driven robot is really "done"</h1>
   <div class="cols" style="grid-template-columns: 1.1fr 0.9fr">
@@ -113,10 +126,10 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 </section>
 
 <!-- ============ 2. The gap ============ -->
-<section class="slide roomy" data-time="0:50" data-notes="<b>[0:45–1:35]</b> So what's the gap? The paper shows ATLAS <i>can</i> work, but not <i>how often</i> it works, and never checks whether its 'found' is actually right. Path efficiency is only computed on runs that reached the goal, so a robot that stops at the wrong object isn't counted as a failure anywhere. Is that worth addressing? We think yes, for two reasons: for any finding task, stopping at the wrong thing is the whole failure; and our very first run in simulation showed the stop decision is exactly where it breaks. So our project does three things differently: repeat many episodes in a simulator with ground-truth object positions, measure success and wrong stops, and then improve the stop decision and measure that against the paper's rule. To be fair about scope: we test small indoor homes, not the paper's kilometre-scale outdoors, and our simulated robot gets some help the real one didn't, which I'll come back to.">
+<section class="slide roomy" data-time="0:40" data-notes="<b>[0:40–1:20]</b> That's the gap. The paper shows ATLAS can work, but not how often, and never checks whether its 'found' is right: path efficiency doesn't notice a robot that stops at the wrong object. So we run many episodes in a simulator where we know where every object is, measure success and wrong stops, then build a better stop rule and compare it with the paper's rule on exactly the same episodes, with the same metrics. In scope: indoor homes only, not the paper's outdoor kilometres.">
   <div class="kicker">Why this project</div>
   <h2>The gap: the paper never measures how often it succeeds, or whether "found" is right</h2>
-  <div class="cols" style="grid-template-columns: 1fr 1fr">
+  <div class="cols" style="grid-template-columns: 0.85fr 1.15fr">
     <div class="card bad">
       <h3>What the paper leaves open</h3>
       <ul>
@@ -124,11 +137,6 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
         <li><b>Is the stop correct?</b> "Found" is never checked against ground truth</li>
         <li>Competitive ratio only scores the path, so <b>stopping at the wrong object is invisible</b></li>
         <li>No repeatable test bed: the authors say simulation was missing</li>
-      </ul>
-      <h3 style="margin-top:8px">Is it worth addressing? Yes</h3>
-      <ul>
-        <li>For a finding task, a wrong stop <b>is</b> the failure</li>
-        <li>Our first simulated run showed the stop is where it breaks (Round 1)</li>
       </ul>
     </div>
     <div class="card ok">
@@ -147,7 +155,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 </section>
 
 <!-- ============ 3. Setup ============ -->
-<section class="slide" data-time="0:40" data-notes="<b>[1:35–2:15]</b> Our setup. We removed the robot software and wrapped ATLAS's own mapping and planning code in one Python loop around Habitat. Every step the agent gets a colour and depth image; every 4th step the map is updated with language features; the planner picks a goal; the agent moves 25 cm or turns 10 degrees. Three changes we had to make: the paper's 24-number compression erased small objects, so we refit it on indoor frames; the university GPU slices have no graphics support, so Habitat renders on the CPU; and in place of the paper's motion planner we use Habitat's built-in path follower. That last one matters: Habitat gives our agent the walkable floor of the whole house, its navmesh. The real robot never had that. What the agent does NOT know, in any round, is where the objects are. Labels are used only to score it.">
+<section class="slide" data-time="0:35" data-notes="<b>[1:20–1:55]</b> Our setup: ATLAS's own mapping and planning code in one Python loop around Habitat. We refit the language compression for indoor images, render on the CPU because the cluster's GPU slices have no graphics, and use Habitat's path follower instead of the paper's motion planner. Important: in every round the agent knows the walkable floor of the whole house, which the real robot didn't, but never where objects are; labels only score it. And this is how to read our videos.">
   <div class="kicker">Our setup</div>
   <h2>ATLAS in Habitat-Sim: same mapping and planning code, one Python loop</h2>
   <div class="cols" style="grid-template-columns: 1fr 1fr">
@@ -170,161 +178,209 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
       <h3>What the agent knows, in every round</h3>
       <ul>
         <li><b>Knows:</b> its camera images, the task word, its exact position</li>
-        <li><b>Also knows: the walkable floor of the whole house</b> (Habitat's navmesh). Exploration targets and paths come from it. The real robot had to discover this itself, so <b>our navigation is easier than the paper's</b></li>
+        <li><b>Also knows: the walkable floor of the whole house</b> (Habitat's navmesh). Exploration targets and paths come from it; the real robot had to discover this itself</li>
         <li><b>Does not know:</b> where any object is. Labels only <b>score</b> the agent; they never steer it</li>
       </ul>
       <div style="display:grid;grid-template-columns:0.9fr 1.1fr;gap:14px;align-items:start;min-height:0;flex:1">
         <img src="img/r1_final.jpg" alt="Video frame layout: agent camera top left, relevancy heatmap top right, top-down map with walkable floor, path and goal star below." style="width:100%;border-radius:6px;border:1px solid var(--line)">
-        <p class="small"><b>Reading the videos:</b> top left = camera; top right = how much each pixel matches the word; bottom = top-down map: grey = walkable floor, blue line = path, red arrow = agent, stars = goals (yellow explore, green relevant, magenta checking), red × = rejected. Later rounds add LLaVA's evidence map and a live graph strip.</p>
+        <div class="legend">
+          <span>Top left</span><span>camera</span>
+          <span>Top right</span><span>how much each pixel matches the word (blue → red)</span>
+          <span>Bottom</span><span>top-down map: <b>grey</b> = walkable floor, dots = 3D map coloured by relevance</span>
+          <span><i class="sw" style="background:#5ec8ff"></i></span><span>path walked</span>
+          <span><i class="arrow">➚</i></span><span>the agent</span>
+          <span><i class="g y"></i></span><span>goal: explore unseen floor</span>
+          <span><i class="g gr"></i></span><span>goal: relevant place (ATLAS planner)</span>
+        </div>
       </div>
-      <p class="muted small">Engineering problems solved along the way (CPU rendering, a file-system write bug on the cluster, a library symbol clash) are in the engineering log, A1–A56.</p>
     </div>
   </div>
   <div class="footer"><span>ATLAS in Habitat</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 4. Round 1 ============ -->
-<section class="slide" data-time="0:40" data-notes="<b>[2:15–2:55]</b> Round 1, the first end-to-end run: find the TV in a scanned apartment. <b>Press V.</b> Top left is the camera, top right the 'how TV-like is each pixel' heatmap, bottom the top-down map. It ended 'task complete' at step 436. But look closely: LLaVA said 'no' four steps earlier, then 'yes'; the TV is only at the edge of the frame, the agent is 4 to 5 metres away, and the heatmap is brightest on the sofa, not the TV. There were no labels yet, so we could only judge this by eye, and by eye it was luck. Also, for about 216 steps it just turned in place. We first blamed a hole in the 3D scan; Round 2's logs proved that wrong.">
+<section class="slide" data-time="0:40" data-notes="<b>[1:55–2:35]</b> Round 1 is the plain port. The agent first turns 360 degrees, then alternates: yellow stars explore the nearest unseen floor, a green star is ATLAS's relevant goal. When a TV-like pixel is within 2.5 metres it asks LLaVA, and one yes ends the run. <b>Press V.</b> It ended at step 436, but LLaVA said no four steps earlier, the TV is at the frame's edge 4 to 5 metres away, and the heatmap is brightest on the sofa. With no labels we judged by eye: luck. It also turned in place for 216 steps; we blamed a scan hole, wrongly.">
   <div class="strip"><span class="on">R1</span><span>R2</span><span>R3</span><span>R4</span><span>R5</span><span>R6</span><span>R7</span></div>
   <h2>Round 1: it runs end to end, and "finds" the TV by luck</h2>
-  <div class="cols" style="grid-template-columns: 1.25fr 0.75fr">
-    <div class="vid"><video src="video/r1_tv.mp4" poster="img/poster_r1_tv.jpg" data-rate="2" preload="auto" muted playsinline></video>
-      <div class="lab neutral"><span>Round 1 · apartment · "find tv"</span><span>plays at 2× (~19 s) · press V</span></div></div>
-    <div class="card bad">
-      <h3>Result</h3>
-      <div class="stat"><div><b>436</b>steps</div><div><b>14.5 m</b>walked</div><div><b>6.5 GB</b>GPU</div></div>
-      <h3>Problems</h3>
-      <ul>
-        <li>LLaVA said <b>no, then yes</b> 4 steps later; one "yes" ended it</li>
-        <li>Stopped <b>4–5 m</b> from the TV; heatmap brightest on the <b>sofa</b></li>
-        <li><b>No labels</b>: correctness judged by eye only</li>
-        <li>Turned in place for <b>~216 steps</b>. We blamed a scan hole; <b>wrong</b>, see Round 2</li>
-      </ul>
+  <div class="cols" style="grid-template-columns: 1.15fr 0.85fr">
+    <div class="vid"><video src="video/r1_tv.mp4" poster="img/r1_final.jpg" data-rate="2" preload="auto" muted playsinline></video>
+      <div class="lab neutral"><span>Round 1 · apartment · "find tv"</span><span>plays at 2× · press V</span></div></div>
+    <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
+      <div class="card new">
+        <h3>How Round 1 works (the paper's loop)</h3>
+        <ul class="tight">
+          <li>Turn 360° first (36 steps) to seed the map</li>
+          <li><i class="g y"></i> explore nearest unseen floor · <i class="g gr"></i> ATLAS planner's relevant goal</li>
+          <li>Relevant pixel within 2.5 m → ask LLaVA <b>"Is there a tv in this image?"</b> → <b>one "yes" stops</b></li>
+        </ul>
+      </div>
+      <div class="card bad" style="flex:1">
+        <div class="stat"><div><b>436</b>steps</div><div><b>14.5 m</b>walked</div><div><b>6.5 GB</b>GPU</div></div>
+        <h3>Problems</h3>
+        <ul class="tight">
+          <li>LLaVA said <b>no, then yes</b> 4 steps later; one "yes" ended it</li>
+          <li>Stopped <b>4–5 m</b> from the TV; heatmap brightest on the <b>sofa</b></li>
+          <li><b>No labels</b>: correctness judged by eye only</li>
+          <li>Turned in place <b>~216 steps</b>; we blamed a scan hole: <b>wrong</b> (Round 2)</li>
+        </ul>
+      </div>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat · A30–A33</span><span class="pg"></span></div>
+  <div class="footer"><span>ATLAS in Habitat · log entries A30–A33</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 5. Round 2 ============ -->
-<section class="slide" data-time="0:35" data-notes="<b>[2:55–3:30]</b> Round 2: same test, but the stop now needs two yeses in a row, and we log every LLaVA question with the image it saw. Result: not found in 450 steps. The logs explain why. CLIP scored this lampshade 0.998 'TV': a dark rectangle looks like a screen. LLaVA was asked three times and correctly said no every time. So Round 1's success hinged on a single unreliable yes. The logs also corrected our Round 1 mistake: the agent wasn't stuck at a scan hole, it had run out of goals and was spinning. We added stuck detection and a 'not found' ending. And the 'walking through walls' we thought we saw was the camera clipping through a lamp: zero collisions measured.">
+<section class="slide" data-time="0:35" data-notes="<b>[2:35–3:10]</b> Round 2 changes three things: stopping needs two yeses in a row; if the agent makes no progress for 20 steps it drops its goal; and every LLaVA question is logged with the image it saw. Result: it never stops. The logs show why: CLIP scored this lampshade 0.998 'TV', and LLaVA correctly said no every time. They also corrected Round 1: the agent wasn't stuck at a hole, it had run out of goals and spun. And the 'walking through walls' we thought we saw was the camera clipping a lamp: zero collisions.">
   <div class="strip"><span>R1</span><span class="on">R2</span><span>R3</span><span>R4</span><span>R5</span><span>R6</span><span>R7</span></div>
   <h2>Round 2: demand two "yes" answers → never stops. Why: CLIP's false alarms</h2>
-  <div class="cols" style="grid-template-rows: auto 1fr; grid-template-columns: 1fr">
-    <div class="figbox"><img class="fig" src="img/r2_lampshade.jpg" alt="Lampshade frame: CLIP tv-vs-background heatmap peaks at 0.98 on the lampshade; contrastive 0.90; LLaVA where-map max 0.24; why-map overall 0.83."><div class="cap">Step 68: CLIP scores a <b>lampshade</b> as "tv" (0.998 in the run); LLaVA said <b>no</b>. Panels: camera · CLIP · CLIP contrastive (Round 4) · LLaVA "where" · LLaVA "why".</div></div>
-    <div class="cols" style="grid-template-columns: 1fr 1fr">
-      <div class="card"><h3>Result</h3><ul><li><b>Not found</b>, 450 steps (the limit), 14.0 m</li><li>LLaVA asked 3×: sofa area, lampshade, painting: <b>all "no"</b>, all correct</li><li>0 collisions in 450 steps</li></ul></div>
-      <div class="card ok"><h3>Problems → fixes</h3><ul><li>Round 1's "stuck" = <b>ran out of goals</b> and spun → stuck detection + "not found" ending (A34)</li><li>"Through walls" = camera clipping a lamp, not the body (A36, A37)</li><li>CLIP flags dark rectangles → <b>open</b>, fixed in Round 4</li></ul></div>
-    </div>
+  <div class="figbox" style="flex:none"><img src="img/r2_lampshade.jpg" alt="Lampshade frame: CLIP tv-vs-background heatmap peaks on the lampshade; LLaVA where-map is low." style="width:100%;display:block"><div class="cap">Step 68: CLIP scores a <b>lampshade</b> as "tv" (0.998); LLaVA said <b>no</b>. Panels: camera · CLIP · (later rounds' views of the same frame).</div></div>
+  <div class="cols" style="grid-template-columns: 1fr 1fr 1fr">
+    <div class="card new"><h3>New this round</h3><ul class="tight">
+      <li>Stop needs <b>2 "yes" in a row</b></li>
+      <li><b>Stuck detection</b>: no progress for 20 steps → drop that goal</li>
+      <li><b>Log every LLaVA question</b> with the image it saw</li>
+      <li>Log Habitat's collision flag every step</li></ul></div>
+    <div class="card"><h3>Result</h3><ul class="tight"><li><b>Not found</b>, 450 steps (the limit), 14.0 m</li><li>LLaVA asked 3×: sofa area, lampshade, painting: <b>all "no"</b>, all correct</li><li>0 collisions in 450 steps</li></ul></div>
+    <div class="card bad"><h3>What the logs showed</h3><ul class="tight"><li>Round 1's "stuck" = <b>ran out of goals</b> and spun</li><li>"Through walls" = camera clipping a lamp, not the body</li><li>CLIP flags dark rectangles as "tv" → <b>open, fixed later</b></li></ul></div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat · A34–A37</span><span class="pg"></span></div>
+  <div class="footer"><span>ATLAS in Habitat · log entries A34–A37</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 6. Round 3 ============ -->
-<section class="slide" data-time="0:30" data-notes="<b>[3:30–4:00]</b> Round 3: walk up to the candidate, face it, and ask twice from two viewpoints. It stopped in 39 steps. But it walked to the sofa, and LLaVA was asked about the whole image, which contained a half-hidden dark rectangle far away. Was that a correct find? We honestly couldn't say. That's the real lesson of Rounds 1 to 3: without ground truth we can't score anything. So from Round 4 on, everything is measured against labelled object positions.">
+<section class="slide" data-time="0:40" data-notes="<b>[3:10–3:50]</b> Round 3 adds walk-up-and-check. TV-like pixels become a 3D spot, shown as a magenta star. The agent walks to 1.5 metres, turns to face it, and runs a two-factor check: LLaVA must say yes twice in a row, from two different viewpoints, so a single lucky answer can't end the run. A 'no' marks the spot with a red cross; if no goals are left it re-checks the best remaining spot or ends 'not found'. <b>Press V.</b> It confirmed in 39 steps, but at the sofa, and LLaVA was asked about the whole image. Right or wrong? Without ground truth we couldn't tell. And up to here we also couldn't see what LLaVA was basing its answers on. So next round we added both: object labels to score the result, and a map of LLaVA's evidence to show why it said yes.">
   <div class="strip"><span>R1</span><span>R2</span><span class="on">R3</span><span>R4</span><span>R5</span><span>R6</span><span>R7</span></div>
-  <h2>Round 3: walk up and check → stops fast, but we can't tell if it's right</h2>
-  <div class="cols" style="grid-template-columns: 1.15fr 0.85fr">
+  <h2>Round 3: walk up and check twice → stops fast, but we can't tell if it's right</h2>
+  <div class="cols" style="grid-template-columns: 1.05fr 0.95fr">
     <div class="vid"><video src="video/r3_tv.mp4" poster="img/poster_r3_tv.jpg" data-rate="1" preload="auto" muted playsinline></video>
       <div class="lab neutral"><span>Round 3 · walk up, face, ask twice</span><span>~5 s · press V</span></div></div>
-    <div class="card warn">
-      <h3>Result</h3>
-      <ul><li>"Confirmed" after <b>39 steps</b>, LLaVA yes at 1.5 m and 1.2 m</li><li>Candidate was the <b>sofa</b>; the question was about the <b>whole image</b>, which had a far, half-hidden dark rectangle</li></ul>
-      <h3>Problem</h3>
-      <ul><li>Right or wrong? <b>Unknowable without ground truth</b> (A39)</li><li>Asking about the whole image lets LLaVA answer from context, not from the candidate (A45)</li></ul>
-      <h3>Decision</h3>
-      <ul><li>Label the objects; score automatically from now on</li></ul>
+    <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
+      <div class="card new">
+        <h3>New this round</h3>
+        <ul class="tight">
+          <li>TV-like pixels → a <b>3D spot</b> from depth: <i class="g m"></i> <b>magenta star</b> = spot being checked</li>
+          <li>Walk to <b>1.5 m</b>, turn to face it (±15°)</li>
+          <li><b>Two-factor check:</b> LLaVA must say "yes" <b>twice in a row, from two viewpoints</b>, so one lucky answer can't stop it</li>
+          <li><span class="x">×</span> <b>red cross</b> = spot rejected after a "no"</li>
+          <li>No goals left → re-check the best remaining spot, else end <b>"not found"</b></li>
+        </ul>
+      </div>
+      <div class="card warn" style="flex:1">
+        <h3>Result and problems</h3>
+        <ul class="tight">
+          <li>"Confirmed" after <b>39 steps</b>, but the candidate was the <b>sofa</b>; LLaVA was asked about the <b>whole image</b></li>
+          <li>Right or wrong? <b>Unknowable without ground truth</b></li>
+          <li>We couldn't see <b>what LLaVA based its "yes" on</b></li>
+          <li>→ Next round adds <b>object labels</b> and <b>LLaVA evidence maps</b></li>
+        </ul>
+      </div>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat · A38, A39, A45</span><span class="pg"></span></div>
+  <div class="footer"><span>ATLAS in Habitat · log entries A38, A39, A45</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 7. Round 4 ============ -->
-<section class="slide" data-time="0:45" data-notes="<b>[4:00–4:45]</b> Round 4 is where our contribution starts: a reliable stop. Four parts. First, contrastive CLIP: score 'TV' against look-alikes like sofa, lamp, painting, not just background; the sofa's TV score dropped from 0.84 to 0.04. Second, walk to the candidate along the line it was seen from. Third, ask LLaVA about a crop around the candidate, not the whole image. This grid shows why the crop has to cover about 3 metres: a tight crop of a TV is a black rectangle, P(yes) 0.27; with 3 metres of context the real TV scores 0.8 and up, while the lamp and painting stay low. Fourth, two looks, average P(yes) above 0.5, then drive up. We hand-labelled the apartment: success means saying 'found' within 2 metres of a real object. The first numbers: paper 33%, ours 58%. But they were preliminary: we found scoring flaws, and our rule rejected the real TV when it looked from too close. Fixed in Round 5.">
+<section class="slide" data-time="0:55" data-notes="<b>[3:50–4:45]</b> Round 4 is our new stop rule: check the candidate itself, not the whole image. The video gains new elements. The CLIP heatmap is now contrastive: 'TV' is scored against sofa, lamp, painting, so the sofa's TV score drops from 0.84 to 0.04. The agent walks to the candidate along the line it was seen from. Then we crop: we project the candidate's 3D point into the image and cut a square covering about 3 metres of the scene around it, the magenta box, and ask LLaVA about that crop; its answer is a probability. This grid shows why 3 metres: a tight crop of a TV is just a black rectangle. Two looks, mean above 0.5. A new third panel shows what LLaVA's answer rests on, and cyan diamonds mark the real objects from our labels, for display only. First numbers: 33 versus 58 percent, but preliminary: our rule rejected the real TV when it looked from too close, and our scoring had flaws.">
   <div class="strip"><span>R1</span><span>R2</span><span>R3</span><span class="on">R4</span><span>R5</span><span>R6</span><span>R7</span></div>
-  <h2>Round 4: our stop rule + ground truth → first measured numbers</h2>
-  <div class="cols" style="grid-template-columns: 0.9fr 0.55fr 0.75fr">
-    <div class="card">
-      <h3>Our stop rule (vs paper: whole image, first "yes")</h3>
-      <ul>
-        <li><b>Contrastive CLIP</b>: "tv" vs sofa, lamp, painting… Sofa's "tv" score <b>0.84 → 0.04</b>; real TV keeps 0.98</li>
+  <h2>Round 4: our stop rule checks the candidate, not the whole image</h2>
+  <div class="cols" style="grid-template-columns: 1.05fr 0.5fr 0.75fr">
+    <div class="card new">
+      <h3>New this round</h3>
+      <ul class="tight">
+        <li><b>Contrastive CLIP:</b> "tv" scored against sofa, lamp, painting…; sofa's "tv" score <b>0.84 → 0.04</b>, real TV keeps 0.98</li>
         <li>Walk to the candidate <b>along its line of sight</b></li>
-        <li>Ask LLaVA about a <b>~3 m crop</b> around it, not the whole image</li>
-        <li><b>Two looks</b> 10° apart: accept if mean P(yes) &gt; 0.5; reject at once if the first &lt; 0.3. Then drive up</li>
+        <li><b>Crop:</b> project the candidate's 3D point into the image; cut a square covering <b>~3 m</b> of scene around it (<span style="color:#c23fc2;font-weight:700">magenta box</span>); ask LLaVA "Is there a tv in this image?" → <b>P(yes)</b></li>
+        <li><b>Two looks</b> 10° apart: accept if mean P(yes) &gt; 0.5; reject at once if the first &lt; 0.3</li>
+        <li><b>3rd video panel:</b> what LLaVA's answer rests on (evidence map)</li>
+        <li><i class="dia"></i> <b>cyan diamond</b> = real object from our labels (display only)</li>
+        <li><b>Hand labels</b> → success = says "found" and ends ≤ 2 m from a real object</li>
       </ul>
-      <h3>Scoring (hand labels, apartment)</h3>
-      <ul><li><b>Success</b> = says "found" and ends ≤ 2 m from a labelled object. <b>False stop</b> = "found" elsewhere. <b>Miss</b> = gives up. <b>SPL</b> = success × shortest/actual path</li></ul>
     </div>
-    <div class="figbox"><img class="fig" src="img/crop_context.jpg" alt="Grid of crops at 1.2, 2, 3 and 4 m of context for the TV, lamp, painting and plant with LLaVA P(yes); TV rows reach 0.81 to 0.86 at 3 m, a tight 1.2 m crop gives 0.27; lamp and painting rows fall to 0.23 and 0.06."><div class="cap">P(yes) vs crop size. Rows 1–3: the real TV (tight crop 0.27, 3 m ≥ 0.81). Rows 4–6: lamp, painting, plant (low at 3 m).</div></div>
+    <div class="figbox"><img class="fig" src="img/crop_context.jpg" alt="Grid of crops at 1.2, 2, 3 and 4 m of context for the TV, lamp, painting and plant with LLaVA P(yes); the TV scores 0.27 in a tight crop and above 0.8 at 3 m; lamp and painting stay low at 3 m."></div>
     <div class="card warn">
       <h3>Result (preliminary)</h3>
       <div class="stat"><div><b>33%</b>paper success</div><div><b>58%</b>ours</div></div>
-      <ul><li>False stops 67% → 25%</li></ul>
+      <ul class="tight"><li>False stops 67% → 25%</li></ul>
       <h3>Problems found</h3>
-      <ul>
-        <li>Ours <b>rejected the real TV</b> when it looked from too close (≤ 1.75 m: P 0.20) (A47)</li>
-        <li>Scoring used the object's centre and an unfair shortest path (A46)</li>
-        <li>Map-reuse bug ended a task after 1 step (A47)</li>
+      <ul class="tight">
+        <li>Ours <b>rejected the real TV</b> when it looked from too close (≤ 1.75 m: P 0.20)</li>
+        <li>Scoring used the object's centre and an unfair shortest path</li>
+        <li>Map-reuse bug ended a task after 1 step</li>
       </ul>
-      <p class="small muted">→ all fixed in Round 5</p>
+      <p class="small muted">→ fixed in Round 5</p>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat · A40–A47</span><span class="pg"></span></div>
+  <div class="footer"><span>ATLAS in Habitat · log entries A40–A47</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 8. Round 5 ============ -->
-<section class="slide" data-time="0:50" data-notes="<b>[4:45–5:35]</b> Round 5 fixed those: verify from 2.5 metres, two looks, then a final approach; distance measured to the object's footprint. <b>Press V</b>: same start, same task. Left, the paper's rule stops at a wrong spot 3.5 metres from the TV. Right, ours rejects candidates and stops 1.6 metres from it. Over 12 episodes per method in the apartment: paper 25%, ours 83%. The ablations show both parts matter: without contrastive CLIP 58%, without the crop 75%. With simulated depth and pose noise ours kept 83 and 92%. Honest problems this round: one crash killed 38 episodes, finished in Round 6; Habitat's MP3D object boxes were wrong, so our first unseen-house scores were wrong; seeds 0 and 1 gave the same start; and our labels missed a plant. All found, documented and re-scored. Remember the apartment is where we designed the rule, so it's not a fair test on its own.">
+<section class="slide" data-time="0:45" data-notes="<b>[4:45–5:30]</b> Round 5 fixes that: the agent verifies from 2.5 metres, takes two looks 10 degrees apart, then makes a final approach to 1.2 metres; and distance is measured to the object's footprint. Videos now carry a live graph strip: white is the distance to the real target, cyan CLIP's top score, green bands when the target is in view, magenta dots LLaVA's answers. <b>Press V.</b> Same start: the paper's rule stops 3.5 metres from the TV; ours rejects wrong candidates and stops at 1.6. Over 12 episodes in the apartment: 25 versus 83 percent.">
   <div class="strip"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span class="on">R5</span><span>R6</span><span>R7</span></div>
-  <h2>Round 5: fixed scoring → apartment 25% (paper) vs 83% (ours)</h2>
-  <div class="cols" style="grid-template-columns: 1fr 1fr 0.95fr">
+  <h2>Round 5: check from 2.5 m + live graphs → 25% (paper) vs 83% (ours)</h2>
+  <div class="cols" style="grid-template-columns: 0.85fr 0.85fr 1fr">
     <div class="vid"><video src="video/r5_tv_paper.mp4" poster="img/poster_r5_tv_paper.jpg" data-rate="2" preload="auto" muted playsinline></video>
       <div class="lab paper"><span>Paper's rule · "tv"</span><span>false stop, 3.5 m</span></div></div>
     <div class="vid"><video src="video/r5_tv_ours.mp4" poster="img/poster_r5_tv_ours.jpg" data-rate="1" preload="auto" muted playsinline></video>
       <div class="lab ours"><span>Ours · same start</span><span>success, 1.6 m</span></div></div>
+    <div class="card new">
+      <h3>New this round</h3>
+      <ul class="tight">
+        <li>Check from <b>2.5 m</b> (not closer), 2 looks 10° apart, then a <b>final approach to 1.2 m</b></li>
+        <li>Distance measured to the object's <b>footprint</b>, not its centre</li>
+        <li><b>Live graph strip</b> under the video:</li>
+      </ul>
+      <div class="legend">
+        <span><i class="sw" style="background:#fff;border:1px solid #999"></i></span><span>distance to the real target</span>
+        <span><i class="sw" style="background:#19c3d6"></i></span><span>CLIP's top score</span>
+        <span><i class="sw" style="background:#2f8f3a;height:12px"></i></span><span>target in view</span>
+        <span><i class="dot2"></i></span><span>LLaVA P(yes) at each question</span>
+      </div>
+      <ul class="tight"><li>Also run: 2 <b>ablations</b>, depth + pose <b>noise</b>, <b>map reuse</b>, a labelled <b>segmentation</b> test</li></ul>
+    </div>
+  </div>
+  <div class="footer"><span>ATLAS in Habitat · log entries A46–A48 · V = play both</span><span class="pg"></span></div>
+</section>
+
+<!-- ============ 9. Round 5 results ============ -->
+<section class="slide" data-time="0:40" data-notes="<b>[5:30–6:10]</b> The ablations show both parts matter: without contrastive CLIP 58 percent, without the crop 75. With simulated depth and pose noise ours keeps 83 and 92. Reusing one map for TV, plant, then table cuts later tasks' steps by 54 percent. And the paper's 24-number compression keeps only about a third of CLIP's segmentation quality. Four problems this round: a crash that killed 38 episodes, wrong MP3D object boxes from Habitat, two seeds sharing a start, and a plant missing from our labels. All fixed and re-scored. Remember: the apartment is where we designed the rule.">
+  <div class="strip"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span class="on">R5</span><span>R6</span><span>R7</span></div>
+  <h2>Round 5 results: both parts matter; map reuse saves steps; problems fixed</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px">
     <div class="card">
       <h3>Apartment, 12 episodes per method</h3>
       <table>
         <tr><th></th><th class="n">Success</th><th class="n">False stop</th><th class="n">SPL</th></tr>
         <tr><td>Paper's rule</td><td class="n">25%</td><td class="n">75%</td><td class="n">0.00</td></tr>
         <tr><td><b>Ours</b></td><td class="n"><b>83%</b></td><td class="n">17%</td><td class="n">0.65</td></tr>
-        <tr><td>w/o contrastive</td><td class="n">58%</td><td class="n">33%</td><td class="n">0.22</td></tr>
+        <tr><td>w/o contrastive CLIP</td><td class="n">58%</td><td class="n">33%</td><td class="n">0.22</td></tr>
         <tr><td>w/o crop check</td><td class="n">75%</td><td class="n">25%</td><td class="n">0.52</td></tr>
       </table>
       <p class="small">Depth + pose noise: ours <b>83%</b> (medium), <b>92%</b> (high)</p>
-      <h3>Problems found and fixed</h3>
-      <ul class="small" style="gap:4px">
-        <li>One crash killed 38 episodes → each episode isolated, resumable (A49)</li>
-        <li>Habitat's MP3D boxes wrong → rebuilt from geometry, re-scored (A50)</li>
-        <li>Seeds 0 and 1 = same start → distinct starts from Round 6 (A51)</li>
-        <li>Our labels missed a plant → added, re-scored (A52)</li>
-      </ul>
     </div>
-  </div>
-  <div class="footer"><span>ATLAS in Habitat · A46–A52 · V = play both</span><span class="pg"></span></div>
-</section>
-
-<!-- ============ 9. Round 5b: map reuse + segmentation ============ -->
-<section class="slide" data-time="0:30" data-notes="<b>[5:35–6:05]</b> Two more Round 5 results, quickly. Part two of our contribution: ATLAS keeps one map, so a second task should be cheaper. TV, then plant, then dining table on one growing map, versus each from scratch: same success, 83%, but later tasks took 54% fewer steps. Small sample, two starts. And we repeated the paper's labelled-data test, segmentation quality: the 24-number compression the paper uses to save memory keeps only about a third of full CLIP's mIoU; refitting it on indoor images recovers part of it.">
-  <div class="strip"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span class="on">R5</span><span>R6</span><span>R7</span></div>
-  <h2>Round 5: one map, many tasks; and what the compression costs</h2>
-  <div class="cols" style="grid-template-columns: 1.2fr 0.8fr">
-    <div class="figbox"><img class="fig" src="img/sequence.png" alt="Bar charts of steps and metres per task, from scratch vs reusing the map: tv 78 vs 74 steps; plant 57 vs 76; dining table 261 vs 72."><div class="cap">TV → plant → dining table on one map (blue) vs from scratch (grey). Same 83% success; later tasks <b>74 vs 159 steps (−54%)</b>. 2 starts × 3 tasks: small sample; the plant is an exception (5.5 m vs 1.0 m).</div></div>
+    <div class="figbox" style="grid-row: span 1"><img class="fig" src="img/sequence.png" alt="Steps and metres per task, from scratch vs reusing the map: tv 78 vs 74 steps; plant 57 vs 76; dining table 261 vs 72."><div class="cap">One map for TV → plant → table (blue) vs from scratch (grey): same 83% success, later tasks <b>74 vs 159 steps (−54%)</b>. 2 starts only.</div></div>
     <div class="card">
       <h3>Segmentation on labelled MP3D frames (the paper's map-quality test)</h3>
       <table>
         <tr><th>Language features</th><th class="n">mIoU</th><th class="n">Pixel acc.</th></tr>
         <tr><td>Full 512-number CLIP</td><td class="n">0.16</td><td class="n">43%</td></tr>
         <tr><td>Paper's 24-number PCA</td><td class="n">0.05</td><td class="n">17%</td></tr>
-        <tr><td>Our refit 24-number PCA</td><td class="n">0.07</td><td class="n">35%</td></tr>
-        <tr><td>Our 48-number PCA</td><td class="n">0.11</td><td class="n">38%</td></tr>
+        <tr><td>Our refit 24 / 48-number PCA</td><td class="n">0.07 / 0.11</td><td class="n">35% / 38%</td></tr>
       </table>
-      <p class="small muted">mIoU: per class, overlap ÷ union of predicted and true pixels, averaged over classes (1 = perfect).</p>
+    </div>
+    <div class="card bad">
+      <h3>Problems found and fixed</h3>
+      <ul class="tight">
+        <li>One crash killed 38 episodes → each episode isolated and resumable</li>
+        <li>Habitat's MP3D object boxes wrong → rebuilt from geometry, re-scored</li>
+        <li>Seeds 0 and 1 gave the same start → distinct starts from Round 6</li>
+        <li>Our labels missed a plant → added, re-scored</li>
+      </ul>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat</span><span class="pg"></span></div>
+  <div class="footer"><span>ATLAS in Habitat · log entries A49–A52</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 10. Round 6 ============ -->
-<section class="slide" data-time="0:45" data-notes="<b>[6:05–6:50]</b> Round 6, the first fair test: a Matterport house we never tuned on, with the dataset's own labels and three distinct starts. <b>Press V</b>: 'find the toilet'. The paper's rule stops after 37 steps at the wrong place; ours rejects that and finds the toilet. Over 18 episodes: paper 44%, ours 61%. We also asked: is the small 0.5-billion-parameter LLaVA the weak link? We re-asked all 410 logged questions to the 14-times-larger 7B model on the same images. On our crop question both separate right from wrong equally well, AUC 0.75 versus 0.76, and both say yes to about half the wrong candidates. The live 7B run ran out of GPU memory after 8 episodes, every decision identical. A replay over 54 episodes: 45 identical, only 2 clear flips, one better, one worse. So the errors come from what we ask about, not who answers.">
+<section class="slide" data-time="0:45" data-notes="<b>[6:10–6:55]</b> Round 6 changes no agent code; it changes the test: an unseen Matterport house with corrected labels, three distinct starts, and runs that survive a crash. <b>Press V</b>: find the toilet. The paper's rule stops at step 37 in the wrong place; ours finds it. Over 18 episodes: 44 versus 61 percent. Is the small LLaVA the weak link? We re-asked all 410 logged questions to the 14-times-larger 7B model on the same images: equally good, AUC 0.75 versus 0.76. The live 7B run ran out of GPU memory after 8 episodes, every decision identical. The errors come from what we ask, not who answers.">
   <div class="strip"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span>R5</span><span class="on">R6</span><span>R7</span></div>
   <h2>Round 6: unseen house 44% → 61%; a 14× bigger LLaVA doesn't help</h2>
   <div class="cols" style="grid-template-columns: 0.72fr 0.72fr 1fr">
@@ -333,20 +389,24 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="vid"><video src="video/r6_toilet_ours.mp4" poster="img/poster_r6_toilet_ours.jpg" data-rate="1.5" preload="auto" muted playsinline></video>
       <div class="lab ours"><span>Ours · same start</span><span>success, 1.5 m</span></div></div>
     <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
-      <div class="card">
-        <h3>MP3D house 17DRP5sb8fy, 18 episodes per method</h3>
-        <ul><li>Success <b>44% → 61%</b>; false stops 56% → 39%; SPL equal (0.23 / 0.22)</li>
-        <li>Ours wins sink, toilet (0 → 67%); ties TV, chair, bed; <b>loses sofa</b> (33 → 0%): explained in Round 7</li></ul>
+      <div class="card new">
+        <h3>New this round (the test, not the agent)</h3>
+        <ul class="tight"><li>Unseen <b>Matterport (MP3D) house</b>, corrected labels, <b>3 distinct starts</b>, crash-proof runs</li>
+        <li>All <b>410 logged LLaVA questions</b> re-asked to 0.5B and <b>7B</b> on identical images</li></ul>
       </div>
-      <div class="figbox" style="flex:1"><img class="fig" src="img/counterfactual_7b.png" alt="Bars over 54 episodes: same decisions 45; flip within 0.1 of threshold 6; 7B wants a 2nd look 1; clear flip 7B right 1; clear flip 7B wrong 1."></div>
-      <p class="small">0.5B vs 7B on 410 identical questions: crop AUC <b>0.75 vs 0.76</b>; both say "yes" to ~55% of wrong candidates. Live 7B: out of GPU memory after 8/18 episodes, all decisions identical (A53).</p>
+      <div class="card">
+        <ul class="tight"><li>Success <b>44% → 61%</b>; false stops 56% → 39%; SPL equal (0.23 / 0.22)</li>
+        <li>Ours wins sink, toilet (0 → 67%); ties TV, chair, bed; <b>loses sofa</b> (explained next)</li>
+        <li>Crop AUC <b>0.75 (0.5B) vs 0.76 (7B)</b>; both say "yes" to ~55% of wrong candidates</li>
+        <li>Live 7B: out of GPU memory after 8/18 episodes; all decisions identical. Replay over 54 episodes: 45 same, 2 clear flips</li></ul>
+      </div>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat · A50, A53 · V = play both</span><span class="pg"></span></div>
+  <div class="footer"><span>ATLAS in Habitat · log entries A49–A53 · V = play both</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 11. Round 7 ============ -->
-<section class="slide" data-time="0:55" data-notes="<b>[6:50–7:45]</b> Round 7 asked: is our gain real, or luck in one house? First the sofa. Looking at what the agent saw: in one start, both rules stopped next to this L-shaped sectional, which the dataset labels as a 'chair'. We relabelled it and re-scored both rules: 50 versus 67%. The other sofa failures are real: ours took a group of white armchairs for a sofa. Second, statistics: 17 points in one house is not significant on its own, p = 0.45. So, third, we added two more houses we never tuned on: ReplicaCAD, an apartment whose furniture are named objects with exact positions. We fixed the targets before running, including that a wall-mounted desk monitor does not count as a TV. <b>Press V</b>: 'find the sofa'. The paper's rule stops at a table-and-lamp corner; ours finds the sofa. Results: 44 versus 89% and 11 versus 56%. The monitor fooled both rules; counting it would add four successes to each, so the comparison doesn't change. The job hit its time limit at 71 of 72 episodes; we re-ran the last one.">
+<section class="slide" data-time="0:45" data-notes="<b>[6:55–7:40]</b> Round 7 asks if the gain is real. First the sofa: in one start both rules stopped at this sectional, which the dataset labels 'chair'; we relabelled it and re-scored both rules: 50 versus 67. Elsewhere ours took white armchairs for a sofa, a real error. Then two more houses: ReplicaCAD, an apartment whose furniture positions are exact; we rebuilt its walkable floor to include the furniture and fixed the targets before running. <b>Press V</b>: the paper's rule stops at a lamp corner, ours finds the sofa. 44 versus 89 percent, and 11 versus 56. A wall monitor fooled both rules equally.">
   <div class="strip"><span>R1</span><span>R2</span><span>R3</span><span>R4</span><span>R5</span><span>R6</span><span class="on">R7</span></div>
   <h2>Round 7: is the gain real? Sofa diagnosis + two more labelled houses</h2>
   <div class="cols" style="grid-template-columns: 0.78fr 0.78fr 1fr">
@@ -355,16 +415,17 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="vid"><video src="video/r7_sofa_ours.mp4" poster="img/poster_r7_sofa_ours.jpg" data-rate="1.5" preload="auto" muted playsinline></video>
       <div class="lab ours"><span>Ours · same start</span><span>success, 1.0 m</span></div></div>
     <div style="display:flex;flex-direction:column;gap:10px;min-height:0">
+      <div class="card new" style="gap:6px">
+        <h3>New this round</h3>
+        <ul class="tight"><li><b>Sofa diagnosis</b> from LLaVA's logged images</li>
+        <li><b>ReplicaCAD</b>: 2 furniture layouts, exact labels; walkable floor rebuilt with the furniture</li>
+        <li>Targets fixed <b>before</b> the run: tv, sofa, chair, plant, table, bike; desk monitor ≠ TV</li></ul>
+      </div>
       <div class="card" style="gap:6px">
-        <h3>1 · Why the sofa failed in MP3D</h3>
-        <ul class="small" style="gap:4px"><li>Start 1: an L-shaped <b>sectional labelled "chair"</b> by the dataset → relabelled, both rules re-scored: <b>50% vs 67%</b> (A54)</li>
-        <li>Starts 0, 2: ours took <b>white armchairs</b> for a sofa: a real error</li></ul>
-        <h3>2 · Statistics</h3>
-        <ul class="small" style="gap:4px"><li>Paired test on the same episodes; 95% intervals resample start positions. MP3D alone: +17 points, <b>p = 0.45, not significant</b></li></ul>
-        <h3>3 · ReplicaCAD: 2 furniture layouts, exact labels</h3>
-        <ul class="small" style="gap:4px"><li>Targets fixed <b>before</b> the run: tv, sofa, chair, plant, table, bike; desk monitor ≠ TV</li>
-        <li>Success: <b>44% → 89%</b> (layout A), <b>11% → 56%</b> (layout B)</li>
-        <li>Monitor fooled <b>both</b> rules; counting it adds 4 successes to each</li></ul>
+        <ul class="tight"><li>MP3D start 1: a <b>sectional labelled "chair"</b> → relabelled, both re-scored: <b>50% vs 67%</b></li>
+        <li>MP3D starts 0, 2: ours took <b>white armchairs</b> for a sofa: a real error</li>
+        <li>ReplicaCAD: <b>44% → 89%</b> (layout A), <b>11% → 56%</b> (layout B)</li>
+        <li>The desk monitor fooled <b>both</b> rules; counting it adds 4 successes to each</li></ul>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;flex:1;min-height:0">
         <div class="figbox"><img class="fig" src="img/mp3d_sectional_cam.jpg" alt="L-shaped sectional sofa with cushions under a large painting; the dataset labels it chair."><div class="cap">MP3D "chair" = sofa</div></div>
@@ -373,15 +434,15 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
       </div>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat · A54–A56 · V = play both</span><span class="pg"></span></div>
+  <div class="footer"><span>ATLAS in Habitat · log entries A54–A56 · V = play both</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 12. How sure ============ -->
-<section class="slide" data-time="0:35" data-notes="<b>[7:45–8:20]</b> Putting it together. Each row is ours minus the paper's rule on the same episodes, with a 95% interval. Our rule is ahead in every house. Across the three houses we never tuned on, it adds 35 points of success, interval 18 to 51. In the 25 episodes where the two rules disagreed, ours was right 22 times: by chance that happens about 2 times in 10,000. That's the claim we can defend: our stop rule beats the paper's stop rule. What it doesn't yet show is how good the whole system is compared with other published navigators.">
+<section class="slide" data-time="0:35" data-notes="<b>[7:40–8:15]</b> Putting it together. Each row is ours minus the paper's rule on the same episodes, with a 95% interval. Ours is ahead in every house. Over the three houses we never tuned on: plus 35 points, interval 18 to 51. Of 25 episodes where the two rules disagreed, ours was right in 22; by chance that happens about 2 times in 10,000. So our stop rule beats the paper's stop rule. It doesn't yet say how the whole system compares with published navigators.">
   <div class="kicker">Results · Rounds 5–7</div>
   <h2>Our stop rule beats the paper's in every house: +35 points on unseen houses</h2>
   <div class="cols" style="grid-template-columns: 1.35fr 0.65fr">
-    <div class="figbox"><img class="fig" src="img/effects.png" alt="Gain in success, ours minus paper, with 95% intervals: apartment +58% [+23, +92] p 0.016; MP3D +17% [-11, +44] p 0.453; ReplicaCAD A +44% [+22, +67] p 0.008; ReplicaCAD B +44% [+11, +74] p 0.021; all unseen +35% [+18, +51] p below 0.001; all houses +39% [+24, +54]."></div>
+    <div class="figbox"><img class="fig" src="img/effects.png" alt="Gain in success, ours minus paper, with 95% intervals: apartment +58%, MP3D +17%, ReplicaCAD A +44%, ReplicaCAD B +44%, all unseen +35% [+18, +51], all houses +39%."></div>
     <div class="card">
       <table>
         <tr><th>House</th><th class="n">Paper</th><th class="n">Ours</th></tr>
@@ -392,14 +453,13 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
       </table>
       <p class="small muted">* used to design the rule, so excluded from "unseen"</p>
       <div class="stat"><div><b>+35 pts</b>unseen houses [+18, +51]</div><div><b>22 / 25</b>disagreements ours</div><div><b>p = 0.0002</b>exact McNemar</div></div>
-      <p class="small">ReplicaCAD SPL also better: 0.42 vs 0.32, 0.25 vs 0.08. MP3D SPL equal.</p>
     </div>
   </div>
   <div class="footer"><span>ATLAS in Habitat · scripts/stats.py</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 13. Limitations ============ -->
-<section class="slide roomy" data-time="0:35" data-notes="<b>[8:20–8:55]</b> What we can't claim yet. Three unseen houses is a narrow sample: episodes in one house share the same furniture and the same traps, and two of our three are the same apartment rearranged. Our agent gets the walkable floor for free, which the real robot didn't. Our task and scoring are our own, 2 metres and 400 steps, not the standard benchmark, so our numbers aren't comparable to published ones. We tuned on the apartment. We fixed labels three times, always for both rules and documented. And look-alikes still fool both rules.">
+<section class="slide roomy" data-time="0:30" data-notes="<b>[8:15–8:45]</b> Limits. Three unseen houses, two of them the same apartment rearranged; each house brings its own traps, so we need many more. The agent gets the walkable floor for free. Our scoring is our own, 2 metres and 400 steps. We designed the rule on the apartment, corrected labels three times for both rules, and look-alikes still fool both.">
   <div class="kicker">Honest limitations</div>
   <h2>What these results do not show yet</h2>
   <div class="cols" style="grid-template-columns: 1fr 1fr">
@@ -413,7 +473,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="card warn">
       <ul>
         <li>Stop rule <b>designed on the apartment</b>: only the other houses are a fair test</li>
-        <li><b>Labels were wrong 3 times</b> (MP3D boxes, a missed plant, a sofa called "chair"); each fix applied to both rules and logged (A50, A52, A54)</li>
+        <li><b>Labels were wrong 3 times</b> (MP3D boxes, a missed plant, a sofa called "chair"); each fix applied to both rules and logged</li>
         <li><b>Look-alikes</b> still fool both rules: armchairs → "sofa", wall monitor → "TV"</li>
         <li>Perfect position from the simulator (noise only simulated); indoor only, not the paper's km-scale outdoors</li>
       </ul>
@@ -423,27 +483,21 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 </section>
 
 <!-- ============ 14. Now / next ============ -->
-<section class="slide" data-time="0:45" data-notes="<b>[8:55–9:40]</b> What we're doing now. One: standardizing. We're switching our scoring to the standard ObjectNav rules, a 1-metre success radius and 500 steps, and re-scoring every episode we have; our numbers will drop, but they'll mean the same as everyone else's. Two: moving to HM3D. We used the MP3D house because it's the only labelled Matterport house that's free without a licence, and ReplicaCAD because its labels are exact; but that's three houses, two of them the same apartment. HM3D has over a hundred labelled real houses and an official episode set covering 36 of them, so it fixes both the sample size and the comparability. It needs a free academic Matterport token, which we're requesting. Three: remove the walkable-floor privilege, so the agent builds its own obstacle map like the real robot. And four: attack the look-alike errors, testing ideas first offline on the 410 questions we already logged. Everything we did, every failure and fix, is in our engineering log and round notes. Thank you.">
-  <div class="kicker">Now and next</div>
-  <h2>Now: standardize the test, then move to HM3D</h2>
-  <div class="cols" style="grid-template-columns: 1fr 1fr">
+<section class="slide roomy" data-time="0:35" data-notes="<b>[8:45–9:20]</b> Next. First, standardizing: switch to the standard ObjectNav rules, 1 metre and 500 steps, and re-score everything, so our numbers mean the same as everyone else's. Second, HM3D: we used the MP3D house because it's the only free labelled Matterport house, and ReplicaCAD for exact labels; HM3D has over a hundred labelled houses and official episodes, so we get both more houses and comparable numbers. Third, let the agent build its own obstacle map instead of using Habitat's walkable floor. Thank you.">
+  <div class="kicker">Next steps</div>
+  <h2>Next: standardize the test, then move to HM3D</h2>
+  <div class="cols" style="grid-template-columns: 1.35fr 0.65fr">
     <div class="card ok">
-      <h3>1 · Standardizing (now)</h3>
+      <h3>1 · Standardize</h3>
       <ul><li>Adopt the <b>ObjectNav</b> rules: success within <b>1 m</b>, <b>500 steps</b>, agent calls stop; report Success, SPL, SoftSPL</li>
       <li>Re-score every past episode under them (no GPU needed). Numbers will drop; they become comparable</li></ul>
-      <h3>2 · HM3D (requesting access)</h3>
+      <h3>2 · HM3D</h3>
       <ul><li><b>Why MP3D so far:</b> the only free labelled Matterport house (no licence). <b>Why ReplicaCAD:</b> exact labels, free; but the same apartment twice</li>
-      <li><b>HM3D-Semantics:</b> 100+ labelled real houses; the official ObjectNav validation set alone spans 36 → many houses, published baselines</li>
-      <li>Needs a free academic Matterport token; budget ≈ 4–5 GPU-h of the 22 left this month</li></ul>
+      <li><b>HM3D-Semantics:</b> 100+ labelled real houses; the official ObjectNav validation set alone spans 36 → many houses, published baselines</li></ul>
     </div>
     <div class="card">
       <h3>3 · Remove the navigation privilege</h3>
       <ul><li>Plan on the agent's <b>own</b> obstacle map, not Habitat's navmesh, as the real robot does</li></ul>
-      <h3>4 · Look-alike errors</h3>
-      <ul><li>"Sofa or armchair?" questions, a size check from depth, a second look from a different spot</li>
-      <li>Score each idea <b>offline</b> on the 410 logged questions before spending GPU time</li></ul>
-      <h3>Where everything is recorded</h3>
-      <ul class="small"><li><code>docs/engineering_log.md</code>: 56 problems: evidence, cause, fix</li><li><code>docs/rounds.md</code>: each round's goal, change, result; per-episode logs, LLaVA images and videos in <code>outputs/</code></li></ul>
     </div>
   </div>
   <div class="footer"><span>ATLAS in Habitat · thank you</span><span class="pg"></span></div>

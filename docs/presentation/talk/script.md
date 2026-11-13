@@ -2,81 +2,96 @@
 
 Open `index.html` in Chrome or Edge (this folder, with `img/` and `video/` next to it). Keys: **→/←** slide, **V** play/pause the slide's videos (side-by-side videos start together), **R** restart them, **N** show this script on screen, **F** full screen.
 
-Recording tip: record the browser window at 1920×1080; on video slides press **V** as you start the line marked **Press V**. Long videos play faster automatically (Round 1 at 2×, others 1.5×). Target total: about 9:40 (slide timings add up to 9:40), under the 10:00 limit.
+Recording tip: record the browser window at 1920×1080; on video slides press **V** at the line marked **Press V**. Long videos play faster automatically (Round 1 and the paper's Round 5 run at 2×, others up to 1.5×).
 
 | # | Slide | Time |
 |---|---|---|
-| 1 | ATLAS Navigator in Habitat: measuring when a language-driven robot is really "done" | 0:45 |
-| 2 | The gap: the paper never measures how often it succeeds, or whether "found" is right | 0:50 |
-| 3 | ATLAS in Habitat-Sim: same mapping and planning code, one Python loop | 0:40 |
+| 1 | ATLAS Navigator in Habitat: measuring when a language-driven robot is really "done" | 0:40 |
+| 2 | The gap: the paper never measures how often it succeeds, or whether "found" is right | 0:40 |
+| 3 | ATLAS in Habitat-Sim: same mapping and planning code, one Python loop | 0:35 |
 | 4 | Round 1: it runs end to end, and "finds" the TV by luck | 0:40 |
 | 5 | Round 2: demand two "yes" answers → never stops. Why: CLIP's false alarms | 0:35 |
-| 6 | Round 3: walk up and check → stops fast, but we can't tell if it's right | 0:30 |
-| 7 | Round 4: our stop rule + ground truth → first measured numbers | 0:45 |
-| 8 | Round 5: fixed scoring → apartment 25% (paper) vs 83% (ours) | 0:50 |
-| 9 | Round 5: one map, many tasks; and what the compression costs | 0:30 |
+| 6 | Round 3: walk up and check twice → stops fast, but we can't tell if it's right | 0:40 |
+| 7 | Round 4: our stop rule checks the candidate, not the whole image | 0:55 |
+| 8 | Round 5: check from 2.5 m + live graphs → 25% (paper) vs 83% (ours) | 0:45 |
+| 9 | Round 5 results: both parts matter; map reuse saves steps; problems fixed | 0:40 |
 | 10 | Round 6: unseen house 44% → 61%; a 14× bigger LLaVA doesn't help | 0:45 |
-| 11 | Round 7: is the gain real? Sofa diagnosis + two more labelled houses | 0:55 |
+| 11 | Round 7: is the gain real? Sofa diagnosis + two more labelled houses | 0:45 |
 | 12 | Our stop rule beats the paper's in every house: +35 points on unseen houses | 0:35 |
-| 13 | What these results do not show yet | 0:35 |
-| 14 | Now: standardize the test, then move to HM3D | 0:45 |
+| 13 | What these results do not show yet | 0:30 |
+| 14 | Next: standardize the test, then move to HM3D | 0:35 |
+| | **Total** | **9:20** |
 
-## 1. ATLAS Navigator in Habitat: measuring when a language-driven robot is really "done"  (0:45)
+## 1. ATLAS Navigator in Habitat: measuring when a language-driven robot is really "done"  (0:40)
 
-**[0:00–0:45]** Hi, we're Jatin and Prasham. Our project takes a recent robotics paper, ATLAS Navigator from UPenn, and moves it into a simulator to test it properly. Quickly, what the paper does: a robot is dropped somewhere new and told in words what to find, like 'find cushions'. With just a camera it builds a 3D map where every point also stores a short language description, plans toward whatever matches the words, and asks a vision-language model, LLaVA, whether the target is in view to decide when it's done. They ran it on a real wheeled robot, indoors and outdoors, over 2 km. Their headline number: paths about 59% as efficient as the shortest possible path. Note the bottom line: six real runs, each done once, no success rate, and the authors themselves say they couldn't test it in simulation.
+**[0:00–0:40]** Hi, we're Jatin and Prasham. We took ATLAS Navigator, a 2026 robotics paper from UPenn, and moved it into a simulator to test it properly. The robot is told in words what to find. With only a camera it builds a 3D map in which every point also stores a language description, heads for whatever matches the words, and asks a vision-language model, LLaVA, whether the target is in view to decide it's done. They ran it on a real robot over 2 km, but each of six runs only once, and reported path efficiency, not how often it succeeds.
+*(101 words)*
 
-## 2. The gap: the paper never measures how often it succeeds, or whether "found" is right  (0:50)
+## 2. The gap: the paper never measures how often it succeeds, or whether "found" is right  (0:40)
 
-**[0:45–1:35]** So what's the gap? The paper shows ATLAS *can* work, but not *how often* it works, and never checks whether its 'found' is actually right. Path efficiency is only computed on runs that reached the goal, so a robot that stops at the wrong object isn't counted as a failure anywhere. Is that worth addressing? We think yes, for two reasons: for any finding task, stopping at the wrong thing is the whole failure; and our very first run in simulation showed the stop decision is exactly where it breaks. So our project does three things differently: repeat many episodes in a simulator with ground-truth object positions, measure success and wrong stops, and then improve the stop decision and measure that against the paper's rule. To be fair about scope: we test small indoor homes, not the paper's kilometre-scale outdoors, and our simulated robot gets some help the real one didn't, which I'll come back to.
+**[0:40–1:20]** That's the gap. The paper shows ATLAS can work, but not how often, and never checks whether its 'found' is right: path efficiency doesn't notice a robot that stops at the wrong object. So we run many episodes in a simulator where we know where every object is, measure success and wrong stops, then build a better stop rule and compare it with the paper's rule on exactly the same episodes, with the same metrics. In scope: indoor homes only, not the paper's outdoor kilometres.
+*(86 words)*
 
-## 3. ATLAS in Habitat-Sim: same mapping and planning code, one Python loop  (0:40)
+## 3. ATLAS in Habitat-Sim: same mapping and planning code, one Python loop  (0:35)
 
-**[1:35–2:15]** Our setup. We removed the robot software and wrapped ATLAS's own mapping and planning code in one Python loop around Habitat. Every step the agent gets a colour and depth image; every 4th step the map is updated with language features; the planner picks a goal; the agent moves 25 cm or turns 10 degrees. Three changes we had to make: the paper's 24-number compression erased small objects, so we refit it on indoor frames; the university GPU slices have no graphics support, so Habitat renders on the CPU; and in place of the paper's motion planner we use Habitat's built-in path follower. That last one matters: Habitat gives our agent the walkable floor of the whole house, its navmesh. The real robot never had that. What the agent does NOT know, in any round, is where the objects are. Labels are used only to score it.
+**[1:20–1:55]** Our setup: ATLAS's own mapping and planning code in one Python loop around Habitat. We refit the language compression for indoor images, render on the CPU because the cluster's GPU slices have no graphics, and use Habitat's path follower instead of the paper's motion planner. Important: in every round the agent knows the walkable floor of the whole house, which the real robot didn't, but never where objects are; labels only score it. And this is how to read our videos.
+*(82 words)*
 
 ## 4. Round 1: it runs end to end, and "finds" the TV by luck  (0:40)
 
-**[2:15–2:55]** Round 1, the first end-to-end run: find the TV in a scanned apartment. **Press V.** Top left is the camera, top right the 'how TV-like is each pixel' heatmap, bottom the top-down map. It ended 'task complete' at step 436. But look closely: LLaVA said 'no' four steps earlier, then 'yes'; the TV is only at the edge of the frame, the agent is 4 to 5 metres away, and the heatmap is brightest on the sofa, not the TV. There were no labels yet, so we could only judge this by eye, and by eye it was luck. Also, for about 216 steps it just turned in place. We first blamed a hole in the 3D scan; Round 2's logs proved that wrong.
+**[1:55–2:35]** Round 1 is the plain port. The agent first turns 360 degrees, then alternates: yellow stars explore the nearest unseen floor, a green star is ATLAS's relevant goal. When a TV-like pixel is within 2.5 metres it asks LLaVA, and one yes ends the run. **Press V.** It ended at step 436, but LLaVA said no four steps earlier, the TV is at the frame's edge 4 to 5 metres away, and the heatmap is brightest on the sofa. With no labels we judged by eye: luck. It also turned in place for 216 steps; we blamed a scan hole, wrongly.
+*(102 words)*
 
 ## 5. Round 2: demand two "yes" answers → never stops. Why: CLIP's false alarms  (0:35)
 
-**[2:55–3:30]** Round 2: same test, but the stop now needs two yeses in a row, and we log every LLaVA question with the image it saw. Result: not found in 450 steps. The logs explain why. CLIP scored this lampshade 0.998 'TV': a dark rectangle looks like a screen. LLaVA was asked three times and correctly said no every time. So Round 1's success hinged on a single unreliable yes. The logs also corrected our Round 1 mistake: the agent wasn't stuck at a scan hole, it had run out of goals and was spinning. We added stuck detection and a 'not found' ending. And the 'walking through walls' we thought we saw was the camera clipping through a lamp: zero collisions measured.
+**[2:35–3:10]** Round 2 changes three things: stopping needs two yeses in a row; if the agent makes no progress for 20 steps it drops its goal; and every LLaVA question is logged with the image it saw. Result: it never stops. The logs show why: CLIP scored this lampshade 0.998 'TV', and LLaVA correctly said no every time. They also corrected Round 1: the agent wasn't stuck at a hole, it had run out of goals and spun. And the 'walking through walls' we thought we saw was the camera clipping a lamp: zero collisions.
+*(95 words)*
 
-## 6. Round 3: walk up and check → stops fast, but we can't tell if it's right  (0:30)
+## 6. Round 3: walk up and check twice → stops fast, but we can't tell if it's right  (0:40)
 
-**[3:30–4:00]** Round 3: walk up to the candidate, face it, and ask twice from two viewpoints. It stopped in 39 steps. But it walked to the sofa, and LLaVA was asked about the whole image, which contained a half-hidden dark rectangle far away. Was that a correct find? We honestly couldn't say. That's the real lesson of Rounds 1 to 3: without ground truth we can't score anything. So from Round 4 on, everything is measured against labelled object positions.
+**[3:10–3:50]** Round 3 adds walk-up-and-check. TV-like pixels become a 3D spot, shown as a magenta star. The agent walks to 1.5 metres, turns to face it, and runs a two-factor check: LLaVA must say yes twice in a row, from two different viewpoints, so a single lucky answer can't end the run. A 'no' marks the spot with a red cross; if no goals are left it re-checks the best remaining spot or ends 'not found'. **Press V.** It confirmed in 39 steps, but at the sofa, and LLaVA was asked about the whole image. Right or wrong? Without ground truth we couldn't tell. And up to here we also couldn't see what LLaVA was basing its answers on. So next round we added both: object labels to score the result, and a map of LLaVA's evidence to show why it said yes.
+*(143 words)*
 
-## 7. Round 4: our stop rule + ground truth → first measured numbers  (0:45)
+## 7. Round 4: our stop rule checks the candidate, not the whole image  (0:55)
 
-**[4:00–4:45]** Round 4 is where our contribution starts: a reliable stop. Four parts. First, contrastive CLIP: score 'TV' against look-alikes like sofa, lamp, painting, not just background; the sofa's TV score dropped from 0.84 to 0.04. Second, walk to the candidate along the line it was seen from. Third, ask LLaVA about a crop around the candidate, not the whole image. This grid shows why the crop has to cover about 3 metres: a tight crop of a TV is a black rectangle, P(yes) 0.27; with 3 metres of context the real TV scores 0.8 and up, while the lamp and painting stay low. Fourth, two looks, average P(yes) above 0.5, then drive up. We hand-labelled the apartment: success means saying 'found' within 2 metres of a real object. The first numbers: paper 33%, ours 58%. But they were preliminary: we found scoring flaws, and our rule rejected the real TV when it looked from too close. Fixed in Round 5.
+**[3:50–4:45]** Round 4 is our new stop rule: check the candidate itself, not the whole image. The video gains new elements. The CLIP heatmap is now contrastive: 'TV' is scored against sofa, lamp, painting, so the sofa's TV score drops from 0.84 to 0.04. The agent walks to the candidate along the line it was seen from. Then we crop: we project the candidate's 3D point into the image and cut a square covering about 3 metres of the scene around it, the magenta box, and ask LLaVA about that crop; its answer is a probability. This grid shows why 3 metres: a tight crop of a TV is just a black rectangle. Two looks, mean above 0.5. A new third panel shows what LLaVA's answer rests on, and cyan diamonds mark the real objects from our labels, for display only. First numbers: 33 versus 58 percent, but preliminary: our rule rejected the real TV when it looked from too close, and our scoring had flaws.
+*(166 words)*
 
-## 8. Round 5: fixed scoring → apartment 25% (paper) vs 83% (ours)  (0:50)
+## 8. Round 5: check from 2.5 m + live graphs → 25% (paper) vs 83% (ours)  (0:45)
 
-**[4:45–5:35]** Round 5 fixed those: verify from 2.5 metres, two looks, then a final approach; distance measured to the object's footprint. **Press V**: same start, same task. Left, the paper's rule stops at a wrong spot 3.5 metres from the TV. Right, ours rejects candidates and stops 1.6 metres from it. Over 12 episodes per method in the apartment: paper 25%, ours 83%. The ablations show both parts matter: without contrastive CLIP 58%, without the crop 75%. With simulated depth and pose noise ours kept 83 and 92%. Honest problems this round: one crash killed 38 episodes, finished in Round 6; Habitat's MP3D object boxes were wrong, so our first unseen-house scores were wrong; seeds 0 and 1 gave the same start; and our labels missed a plant. All found, documented and re-scored. Remember the apartment is where we designed the rule, so it's not a fair test on its own.
+**[4:45–5:30]** Round 5 fixes that: the agent verifies from 2.5 metres, takes two looks 10 degrees apart, then makes a final approach to 1.2 metres; and distance is measured to the object's footprint. Videos now carry a live graph strip: white is the distance to the real target, cyan CLIP's top score, green bands when the target is in view, magenta dots LLaVA's answers. **Press V.** Same start: the paper's rule stops 3.5 metres from the TV; ours rejects wrong candidates and stops at 1.6. Over 12 episodes in the apartment: 25 versus 83 percent.
+*(95 words)*
 
-## 9. Round 5: one map, many tasks; and what the compression costs  (0:30)
+## 9. Round 5 results: both parts matter; map reuse saves steps; problems fixed  (0:40)
 
-**[5:35–6:05]** Two more Round 5 results, quickly. Part two of our contribution: ATLAS keeps one map, so a second task should be cheaper. TV, then plant, then dining table on one growing map, versus each from scratch: same success, 83%, but later tasks took 54% fewer steps. Small sample, two starts. And we repeated the paper's labelled-data test, segmentation quality: the 24-number compression the paper uses to save memory keeps only about a third of full CLIP's mIoU; refitting it on indoor images recovers part of it.
+**[5:30–6:10]** The ablations show both parts matter: without contrastive CLIP 58 percent, without the crop 75. With simulated depth and pose noise ours keeps 83 and 92. Reusing one map for TV, plant, then table cuts later tasks' steps by 54 percent. And the paper's 24-number compression keeps only about a third of CLIP's segmentation quality. Four problems this round: a crash that killed 38 episodes, wrong MP3D object boxes from Habitat, two seeds sharing a start, and a plant missing from our labels. All fixed and re-scored. Remember: the apartment is where we designed the rule.
+*(97 words)*
 
 ## 10. Round 6: unseen house 44% → 61%; a 14× bigger LLaVA doesn't help  (0:45)
 
-**[6:05–6:50]** Round 6, the first fair test: a Matterport house we never tuned on, with the dataset's own labels and three distinct starts. **Press V**: 'find the toilet'. The paper's rule stops after 37 steps at the wrong place; ours rejects that and finds the toilet. Over 18 episodes: paper 44%, ours 61%. We also asked: is the small 0.5-billion-parameter LLaVA the weak link? We re-asked all 410 logged questions to the 14-times-larger 7B model on the same images. On our crop question both separate right from wrong equally well, AUC 0.75 versus 0.76, and both say yes to about half the wrong candidates. The live 7B run ran out of GPU memory after 8 episodes, every decision identical. A replay over 54 episodes: 45 identical, only 2 clear flips, one better, one worse. So the errors come from what we ask about, not who answers.
+**[6:10–6:55]** Round 6 changes no agent code; it changes the test: an unseen Matterport house with corrected labels, three distinct starts, and runs that survive a crash. **Press V**: find the toilet. The paper's rule stops at step 37 in the wrong place; ours finds it. Over 18 episodes: 44 versus 61 percent. Is the small LLaVA the weak link? We re-asked all 410 logged questions to the 14-times-larger 7B model on the same images: equally good, AUC 0.75 versus 0.76. The live 7B run ran out of GPU memory after 8 episodes, every decision identical. The errors come from what we ask, not who answers.
+*(106 words)*
 
-## 11. Round 7: is the gain real? Sofa diagnosis + two more labelled houses  (0:55)
+## 11. Round 7: is the gain real? Sofa diagnosis + two more labelled houses  (0:45)
 
-**[6:50–7:45]** Round 7 asked: is our gain real, or luck in one house? First the sofa. Looking at what the agent saw: in one start, both rules stopped next to this L-shaped sectional, which the dataset labels as a 'chair'. We relabelled it and re-scored both rules: 50 versus 67%. The other sofa failures are real: ours took a group of white armchairs for a sofa. Second, statistics: 17 points in one house is not significant on its own, p = 0.45. So, third, we added two more houses we never tuned on: ReplicaCAD, an apartment whose furniture are named objects with exact positions. We fixed the targets before running, including that a wall-mounted desk monitor does not count as a TV. **Press V**: 'find the sofa'. The paper's rule stops at a table-and-lamp corner; ours finds the sofa. Results: 44 versus 89% and 11 versus 56%. The monitor fooled both rules; counting it would add four successes to each, so the comparison doesn't change. The job hit its time limit at 71 of 72 episodes; we re-ran the last one.
+**[6:55–7:40]** Round 7 asks if the gain is real. First the sofa: in one start both rules stopped at this sectional, which the dataset labels 'chair'; we relabelled it and re-scored both rules: 50 versus 67. Elsewhere ours took white armchairs for a sofa, a real error. Then two more houses: ReplicaCAD, an apartment whose furniture positions are exact; we rebuilt its walkable floor to include the furniture and fixed the targets before running. **Press V**: the paper's rule stops at a lamp corner, ours finds the sofa. 44 versus 89 percent, and 11 versus 56. A wall monitor fooled both rules equally.
+*(103 words)*
 
 ## 12. Our stop rule beats the paper's in every house: +35 points on unseen houses  (0:35)
 
-**[7:45–8:20]** Putting it together. Each row is ours minus the paper's rule on the same episodes, with a 95% interval. Our rule is ahead in every house. Across the three houses we never tuned on, it adds 35 points of success, interval 18 to 51. In the 25 episodes where the two rules disagreed, ours was right 22 times: by chance that happens about 2 times in 10,000. That's the claim we can defend: our stop rule beats the paper's stop rule. What it doesn't yet show is how good the whole system is compared with other published navigators.
+**[7:40–8:15]** Putting it together. Each row is ours minus the paper's rule on the same episodes, with a 95% interval. Ours is ahead in every house. Over the three houses we never tuned on: plus 35 points, interval 18 to 51. Of 25 episodes where the two rules disagreed, ours was right in 22; by chance that happens about 2 times in 10,000. So our stop rule beats the paper's stop rule. It doesn't yet say how the whole system compares with published navigators.
+*(84 words)*
 
-## 13. What these results do not show yet  (0:35)
+## 13. What these results do not show yet  (0:30)
 
-**[8:20–8:55]** What we can't claim yet. Three unseen houses is a narrow sample: episodes in one house share the same furniture and the same traps, and two of our three are the same apartment rearranged. Our agent gets the walkable floor for free, which the real robot didn't. Our task and scoring are our own, 2 metres and 400 steps, not the standard benchmark, so our numbers aren't comparable to published ones. We tuned on the apartment. We fixed labels three times, always for both rules and documented. And look-alikes still fool both rules.
+**[8:15–8:45]** Limits. Three unseen houses, two of them the same apartment rearranged; each house brings its own traps, so we need many more. The agent gets the walkable floor for free. Our scoring is our own, 2 metres and 400 steps. We designed the rule on the apartment, corrected labels three times for both rules, and look-alikes still fool both.
+*(60 words)*
 
-## 14. Now: standardize the test, then move to HM3D  (0:45)
+## 14. Next: standardize the test, then move to HM3D  (0:35)
 
-**[8:55–9:40]** What we're doing now. One: standardizing. We're switching our scoring to the standard ObjectNav rules, a 1-metre success radius and 500 steps, and re-scoring every episode we have; our numbers will drop, but they'll mean the same as everyone else's. Two: moving to HM3D. We used the MP3D house because it's the only labelled Matterport house that's free without a licence, and ReplicaCAD because its labels are exact; but that's three houses, two of them the same apartment. HM3D has over a hundred labelled real houses and an official episode set covering 36 of them, so it fixes both the sample size and the comparability. It needs a free academic Matterport token, which we're requesting. Three: remove the walkable-floor privilege, so the agent builds its own obstacle map like the real robot. And four: attack the look-alike errors, testing ideas first offline on the 410 questions we already logged. Everything we did, every failure and fix, is in our engineering log and round notes. Thank you.
+**[8:45–9:20]** Next. First, standardizing: switch to the standard ObjectNav rules, 1 metre and 500 steps, and re-score everything, so our numbers mean the same as everyone else's. Second, HM3D: we used the MP3D house because it's the only free labelled Matterport house, and ReplicaCAD for exact labels; HM3D has over a hundred labelled houses and official episodes, so we get both more houses and comparable numbers. Third, let the agent build its own obstacle map instead of using Habitat's walkable floor. Thank you.
+*(83 words)*
 
 ---
 
-Sources for every number: `docs/engineering_log.md` (A1–A56 and the results table), `docs/rounds.md`, `outputs/stats/stats.md`.
+Log entry numbers (A30, A47, …) refer to `docs/engineering_log.md`: one row per problem with evidence, cause, fix and status. Other sources: `docs/rounds.md`, `outputs/stats/stats.md`.
