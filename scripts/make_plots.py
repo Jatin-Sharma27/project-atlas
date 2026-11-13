@@ -86,7 +86,14 @@ def fig_outcomes(scenes):
         n = len([r for r in rows if r["variant"] == vs[0]])
         ax.set_title(f"{title} ({n} episodes per method)", loc="left")
         ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
-    axes[0][-1].legend(loc="upper right")
+    handles = {}
+    for ax in axes[0]:
+        ax.set_ylim(0, 1.08)
+        for h, l in zip(*ax.get_legend_handles_labels()):
+            handles.setdefault(l, h)
+    fig.legend(handles.values(), handles.keys(), loc="lower center", ncol=len(handles), frameon=False,
+               bbox_to_anchor=(0.5, -0.01))
+    fig.subplots_adjust(bottom=0.2)
     save(fig, "outcomes.png")
 
 
@@ -97,7 +104,8 @@ def fig_per_target(rows, title, name):
     vals = {v: [rate([r for r in rows if r["variant"] == v and r["task"] == t], "success") for t in targets] for v in vs}
     fig, ax = plt.subplots(figsize=(1.6 * len(targets) + 3, 4))
     bars(ax, targets, vs, vals)
-    ax.set_title(f"{title}: success rate per target", loc="left")
+    ax.set_ylim(0, 1.1)
+    ax.set_title(f"{title}: success rate per target", loc="left", pad=14)
     ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
     ax.legend(loc="upper left", bbox_to_anchor=(1, 1))
     save(fig, name)
@@ -218,7 +226,7 @@ def fig_noise(levels):
     ax.set_ylim(0, 1)
     ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
     ax.set_title("Our rule under realistic depth + pose noise (apartment)", loc="left")
-    ax.legend(loc="upper left", bbox_to_anchor=(1, 1))
+    ax.legend(loc="center left", bbox_to_anchor=(1.06, 0.5))
     save(fig, "noise.png")
 
 
@@ -312,7 +320,8 @@ def fig_replay(path="outputs/round6/vlm_replay.csv"):
         ax.legend(loc="lower right", fontsize=8.5)
     axes[0].set_ylabel("true-positive rate")
     ax = axes[-1]                                     # accuracy at the 0.5 threshold, per form and model
-    labels = [t.split("\n")[0] for _, t in forms]
+    short = {"asked-crop": "Crop\n(ours)", "whole": "Whole image\n(same moment)", "asked-whole": "Whole image\n(paper)"}
+    labels = [short[f] for f, _ in forms]
     w = 0.38
     for i, m in enumerate(models):
         ys = [stats.get((m, f), {}).get("acc@0.5", np.nan) for f, _ in forms]
@@ -323,12 +332,37 @@ def fig_replay(path="outputs/round6/vlm_replay.csv"):
                 ax.text(x, y + 0.015, f"{y:.0%}", ha="center", va="bottom", fontsize=8.5, color=INK2)
     ax.set_xticks(np.arange(len(forms)))
     ax.set_xticklabels(labels, fontsize=8.5)
-    ax.set_ylim(0, 1.1)
+    ax.set_ylim(0, 1.25)
+    ax.set_yticks(np.arange(0, 1.01, 0.2))
     ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
     ax.set_title("Correct answers at the 0.5 threshold", loc="left", fontsize=11)
-    ax.legend(loc="lower right", fontsize=8.5)
+    ax.legend(loc="upper left", fontsize=8.5, ncol=2, frameon=False)
     save(fig, "vlm_replay.png")
     return stats
+
+
+def fig_counterfactual(path="outputs/round6/counterfactual_7b.json"):
+    """Would 7B have changed any stop decision? Counts over every logged 'ours' episode (A53)."""
+    if not os.path.exists(path):
+        return
+    eps = json.load(open(path))["episodes"]
+    order = [("same", "Same decisions throughout"), ("same (then 1 turn shift)", "Same decisions (1 look fewer)"),
+             ("borderline", "Flip within 0.1 of a threshold"), ("unknown (7B looks twice)", "7B wants a 2nd look (unseen)"),
+             ("7B better", "Clear flip: 7B right"), ("7B worse", "Clear flip: 7B wrong")]
+    order = [(k, l) for k, l in order if any(e["verdict"] == k for e in eps)]
+    ys = [sum(e["verdict"] == k for e in eps) for k, _ in order]
+    fig, ax = plt.subplots(figsize=(7.5, 0.5 * len(order) + 1.2))
+    pos = np.arange(len(order))[::-1]
+    ax.barh(pos, ys, height=0.6, color=COL["ours-7b"], edgecolor=SURFACE, linewidth=2, zorder=3)
+    for p, y in zip(pos, ys):
+        ax.text(y + 0.4, p, str(y), va="center", fontsize=10, color=INK2)
+    ax.set_yticks(pos)
+    ax.set_yticklabels([l for _, l in order])
+    ax.set_xlim(0, max(ys) * 1.12)
+    ax.set_xlabel("episodes")
+    ax.set_title(f"Swapping LLaVA 0.5B for 7B: first decision that changes ({len(eps)} episodes)", loc="left",
+                 fontsize=11)
+    save(fig, "counterfactual_7b.png")
 
 
 # --- 8. Timelines: distance to the real target over an episode ------------------------------------------------
@@ -362,14 +396,16 @@ if __name__ == "__main__":
     mp3d_7b = load("outputs/round6/mp3d_7b")
     for r in mp3d_7b:
         r["variant"] = "ours-7b"
-    scenes = [(t, r) for t, r in (("Apartment (hand labels)", apt), ("Unseen MP3D house (dataset labels)", mp3d + mp3d_7b)) if r]
+    # the live 7B run only finished 8/18 episodes (GPU memory, A53), all on the hardest targets: it is compared on
+    # matched episodes in the text and through the counterfactual figure, not as a bar next to 18-episode averages
+    scenes = [(t, r) for t, r in (("Apartment (hand labels)", apt), ("Unseen MP3D house (dataset labels)", mp3d)) if r]
     if scenes:
         fig_outcomes(scenes)
     if apt:
         fig_per_target(apt, "Apartment", "per_target_apartment.png")
         fig_timelines(apt, "tv")
     if mp3d:
-        fig_per_target(mp3d + mp3d_7b, "Unseen MP3D house", "per_target_mp3d.png")
+        fig_per_target(mp3d, "Unseen MP3D house", "per_target_mp3d.png")
     allrows = apt + mp3d
     if allrows:
         fig_llava(allrows)
@@ -378,6 +414,7 @@ if __name__ == "__main__":
     fig_noise([("no noise", [r for r in apt if r["variant"] == "ours"]),
                ("medium", load("outputs/round5/noise_medium")), ("high", load("outputs/round5/noise_high"))])
     fig_sequence("outputs/round5/sequence")
+    fig_counterfactual()
     stats = fig_replay()
     if stats:
         for k, v in stats.items():
