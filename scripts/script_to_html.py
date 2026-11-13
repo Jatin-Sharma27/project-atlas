@@ -1,6 +1,7 @@
 """Convert the talk script (docs/presentation/talk/script.md) to a readable, printable HTML page.
 
-Handles only what the script uses: # / ## headings, pipe tables, paragraphs, **bold**, *italic*, `code`, ---.
+Handles only what the script uses: # / ## / ### headings, pipe tables, paragraphs, "- " bullet lists, **bold**,
+*italic*, `code`, ---. A "### Understand it" section becomes a collapsible box (open by default).
 
   python scripts/script_to_html.py      -> docs/presentation/talk/script.html
 """
@@ -26,6 +27,23 @@ def convert(md):
         ln = lines[i].rstrip()
         if not ln:
             i += 1
+        elif ln.startswith("### Understand it"):
+            i += 1
+            inner = []
+            while i < len(lines) and not lines[i].startswith(("## ", "---")):
+                inner.append(lines[i])
+                i += 1
+            out.append('<details open class="explain"><summary>Understand it</summary>' + convert("\n".join(inner))
+                       + "</details>")
+        elif ln.startswith("### "):
+            out.append(f'<h3 class="{ln[4:].strip().lower().replace(" ", "-")}">{inline(ln[4:])}</h3>')
+            i += 1
+        elif ln.startswith("- "):
+            items = []
+            while i < len(lines) and lines[i].startswith("- "):
+                items.append(lines[i][2:].strip())
+                i += 1
+            out.append("<ul>" + "".join(f"<li>{inline(t)}</li>" for t in items) + "</ul>")
         elif ln.startswith("## "):
             out.append(f"<h2>{inline(ln[3:])}</h2>")
             i += 1
@@ -46,7 +64,7 @@ def convert(md):
                        + "</tbody></table>")
         else:
             para = []
-            while i < len(lines) and lines[i].strip() and not lines[i].startswith(("#", "|", "---")):
+            while i < len(lines) and lines[i].strip() and not lines[i].startswith(("#", "|", "---", "- ")):
                 if para and re.fullmatch(r"\*\(\d+ words\)\*", lines[i].strip()):
                     break                                   # word count gets its own small line
                 para.append(lines[i].strip())
@@ -77,9 +95,17 @@ th { color: var(--muted); font-weight: 600; }
 td:first-child, th:first-child { width: 2.5em; color: var(--muted); }
 td:last-child, th:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 strong { font-weight: 650; }
+h3 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 14px 0 2px; }
+h3.say + p { font-size: 20px; }
+details.explain { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+  border-radius: 8px; padding: 6px 16px 10px; margin: 14px 0 6px; }
+details.explain summary { cursor: pointer; font: 600 13px/2 "Segoe UI", system-ui, sans-serif; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--accent); }
+details.explain ul { margin: 4px 0 0; padding-left: 20px; }
+details.explain li { font-size: 16.5px; line-height: 1.55; margin: 5px 0; }
 hr { border: 0; border-top: 1px solid var(--line); margin: 36px 0 16px; }
 @media print { :root { --bg:#fff; --card:#fff; --ink:#000; --accent:#1a3d8f; } body { font-size: 12.5pt; }
-  h2 { break-after: avoid; } p { orphans: 3; widows: 3; } }
+  h2 { break-after: avoid; } details.explain { break-inside: avoid-page; } p { orphans: 3; widows: 3; } }
 """
 
 if __name__ == "__main__":
