@@ -132,9 +132,8 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
       <h3>What the paper leaves open</h3>
       <ul>
         <li><b>How often does it work?</b> Each run done once; no success rate</li>
-        <li><b>Is the stop correct?</b> Labels were used to score the <b>map</b>, never the <b>navigation</b>: "found" is never checked</li>
+        <li><b>Is the stop correct?</b> Labels scored the <b>map</b>, never the <b>navigation</b>: no labelled check of "found"</li>
         <li>Competitive ratio only scores the path, so <b>stopping at the wrong object is invisible</b></li>
-        <li>No repeatable test bed: the authors say simulation was missing</li>
       </ul>
     </div>
     <div class="card ok">
@@ -142,7 +141,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
       <table>
         <tr><th></th><th>Paper</th><th>Us</th></tr>
         <tr><td>Where</td><td>Real robot, once per task</td><td>Habitat-Sim, <b>many episodes</b></td></tr>
-        <tr><td>Labelled data: map quality</td><td>Indoor: ScanNet labels (mIoU). Outdoor: own recorded scene</td><td>Indoor: labelled MP3D frames (mIoU), same kind of test</td></tr>
+        <tr><td>Labelled data: map quality</td><td>Indoor: ScanNet labels (mIoU). Outdoor: own recorded scene, masks from Grounded SAM 2</td><td>Indoor: labelled MP3D frames (mIoU), same kind of test</td></tr>
         <tr><td>Ground truth: navigation</td><td>Shortest path only. Indoor: rangefinder. Outdoor: Google Earth GPS</td><td><b>Labelled object positions</b> → success or wrong stop</td></tr>
         <tr><td>Metrics</td><td>Competitive ratio</td><td>Success, false stop, miss, SPL, <b>95% intervals</b></td></tr>
         <tr><td>Stop rule</td><td>LLaVA on whole image, first yes</td><td>Paper's rule <b>and our new rule</b>, same episodes</td></tr>
@@ -203,7 +202,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
   <h2>Round 1: it runs end to end, and "finds" the TV by luck</h2>
   <div class="cols" style="grid-template-columns: 1.15fr 0.85fr">
     <div class="vid"><video src="video/r1_tv.mp4" poster="img/r1_final.jpg" data-rate="2" preload="auto" muted playsinline></video>
-      <div class="lab neutral"><span>Round 1 · apartment · "find tv"</span><span>plays at 2× · press V</span></div></div>
+      <div class="lab neutral"><span>Round 1 · apartment · "find tv"</span><span>2× speed</span></div></div>
     <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
       <div class="card new">
         <h3>How Round 1 works (the paper's loop)</h3>
@@ -214,7 +213,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
         </ul>
       </div>
       <div class="card bad" style="flex:1">
-        <div class="stat"><div><b>436</b>steps</div><div><b>14.5 m</b>walked</div><div><b>6.5 GB</b>GPU</div></div>
+        <div class="stat"><div><b>436</b>steps</div><div><b>14.5 m</b>walked</div></div>
         <h3>Problems</h3>
         <ul class="tight">
           <li>LLaVA said <b>no, then yes</b> 4 steps later; one "yes" ended it</li>
@@ -232,7 +231,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 <section class="slide" data-time="0:40" data-notes="<b>[2:50–3:30]</b> So in Round 2 we got stricter. Two yeses in a row to stop, drop a goal if you're not making progress, and log every question we ask LLaVA along with the picture. Result: it never stops at all. And the logs told us why. CLIP thinks this lampshade is a TV, 0.998. LLaVA keeps saying no, and it's right. The logs also caught our Round 1 mistake: it wasn't stuck on a hole, it had simply run out of places to go. And the 'walking through walls'? Just the camera clipping a lamp. Zero collisions.">
   <div class="strip"><span>R1</span><span class="on">R2</span><span>R3</span><span>R4</span><span>R5</span><span>R6</span><span>R7</span></div>
   <h2>Round 2: demand two "yes" answers → never stops. Why: CLIP's false alarms</h2>
-  <div class="figbox" style="flex:none"><img src="img/r2_lampshade.jpg" alt="Lampshade frame: CLIP tv-vs-background heatmap peaks on the lampshade; LLaVA where-map is low." style="width:100%;display:block"><div class="cap">Step 68: CLIP scores a <b>lampshade</b> as "tv" (0.998); LLaVA said <b>no</b>. Panels: camera · CLIP · (later rounds' views of the same frame).</div></div>
+  <div class="figbox" style="flex:none"><img src="img/r2_lampshade.jpg" alt="Lampshade frame: CLIP tv-vs-background heatmap peaks on the lampshade; LLaVA where-map is low." style="width:100%;display:block"><div class="cap">Step 68: CLIP scores a <b>lampshade</b> as "tv" (0.998); LLaVA said <b>no</b>.</div></div>
   <div class="cols" style="grid-template-columns: 1fr 1fr 1fr">
     <div class="card new"><h3>New this round</h3><ul class="tight">
       <li>Stop needs <b>2 "yes" in a row</b></li>
@@ -251,7 +250,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
   <h2>Round 3: walk up and check twice → stops fast, but we can't tell if it's right</h2>
   <div class="cols" style="grid-template-columns: 1.05fr 0.95fr">
     <div class="vid"><video src="video/r3_tv.mp4" poster="img/poster_r3_tv.jpg" data-rate="1" preload="auto" muted playsinline></video>
-      <div class="lab neutral"><span>Round 3 · walk up, face, ask twice</span><span>~5 s · press V</span></div></div>
+      <div class="lab neutral"><span>Round 3 · walk up, face, ask twice</span></div></div>
     <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
       <div class="card new">
         <h3>New this round</h3>
@@ -260,7 +259,6 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
           <li>Walk to <b>1.5 m</b>, turn to face it (±15°)</li>
           <li><b>Two-factor check:</b> LLaVA must say "yes" <b>twice in a row, from two viewpoints</b>, so one lucky answer can't stop it</li>
           <li><span class="x">×</span> <b>red cross</b> = spot rejected after a "no"</li>
-          <li>No goals left → re-check the best remaining spot, else end <b>"not found"</b></li>
         </ul>
       </div>
       <div class="card warn" style="flex:1">
@@ -269,7 +267,6 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
           <li>"Confirmed" after <b>39 steps</b>, but the candidate was the <b>sofa</b>; LLaVA was asked about the <b>whole image</b></li>
           <li>Right or wrong? <b>Unknowable without ground truth</b></li>
           <li>We couldn't see <b>what LLaVA based its "yes" on</b></li>
-          <li>→ Next round adds <b>object labels</b> and <b>LLaVA evidence maps</b></li>
         </ul>
       </div>
     </div>
@@ -333,10 +330,9 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
         <span><i class="sw" style="background:#2f8f3a;height:12px"></i></span><span>target in view</span>
         <span><i class="dot2"></i></span><span>LLaVA P(yes) at each question</span>
       </div>
-      <ul class="tight"><li>Also run: 2 <b>ablations</b>, depth + pose <b>noise</b>, <b>map reuse</b>, a labelled <b>segmentation</b> test</li></ul>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat · log entries A46–A48 · V = play both</span><span class="pg"></span></div>
+  <div class="footer"><span>ATLAS in Habitat · log entries A46–A48</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 9. Round 5 results ============ -->
@@ -390,18 +386,18 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
     <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
       <div class="card new">
         <h3>New this round (the test, not the agent)</h3>
-        <ul class="tight"><li>Unseen <b>Matterport (MP3D) house</b>, corrected labels, <b>3 distinct starts</b>, crash-proof runs</li>
+        <ul class="tight"><li>Unseen <b>Matterport (MP3D) house</b>, corrected labels, <b>3 distinct starts</b></li>
         <li>All <b>410 logged LLaVA questions</b> re-asked to 0.5B and <b>7B</b> on identical images</li></ul>
       </div>
       <div class="card">
         <ul class="tight"><li>Success <b>44% → 61%</b>; false stops 56% → 39%; SPL equal (0.23 / 0.22)</li>
         <li>Ours wins sink, toilet (0 → 67%); ties TV, chair, bed; <b>loses sofa</b> (explained next)</li>
         <li>Crop AUC <b>0.75 (0.5B) vs 0.76 (7B)</b>; both say "yes" to ~55% of wrong candidates</li>
-        <li>Live 7B: out of GPU memory after 8/18 episodes; all decisions identical. Replay over 54 episodes: 45 same, 2 clear flips</li></ul>
+        <li>Live 7B (8 episodes, then out of memory): identical decisions; replay: 45 / 54 episodes the same</li></ul>
       </div>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat · log entries A49–A53 · V = play both</span><span class="pg"></span></div>
+  <div class="footer"><span>ATLAS in Habitat · log entries A49–A53</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 11. Round 7 ============ -->
@@ -417,7 +413,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
       <div class="card new" style="gap:6px">
         <h3>New this round</h3>
         <ul class="tight"><li><b>Sofa diagnosis</b> from LLaVA's logged images</li>
-        <li><b>ReplicaCAD</b>: 2 furniture layouts, exact labels; walkable floor rebuilt with the furniture</li>
+        <li><b>ReplicaCAD</b>: 2 furniture layouts, exact labels</li>
         <li>Targets fixed <b>before</b> the run: tv, sofa, chair, plant, table, bike; desk monitor ≠ TV</li></ul>
       </div>
       <div class="card" style="gap:6px">
@@ -433,7 +429,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
       </div>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat · log entries A54–A56 · V = play both</span><span class="pg"></span></div>
+  <div class="footer"><span>ATLAS in Habitat · log entries A54–A56</span><span class="pg"></span></div>
 </section>
 
 <!-- ============ 12. How sure ============ -->
@@ -459,12 +455,12 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 
 <!-- ============ 13. Limitations ============ -->
 <section class="slide roomy" data-time="0:25" data-notes="<b>[8:55–9:20]</b> Now the honest part. Three new houses isn't many, and two of them are the same apartment with the furniture moved. Every house has its own traps, so we need a lot more. Our agent gets the floor plan for free. Our scoring is our own, not the standard benchmark. And look-alikes still fool both rules.">
-  <div class="kicker">Honest limitations</div>
+  <div class="kicker">Limitations</div>
   <h2>What these results do not show yet</h2>
   <div class="cols" style="grid-template-columns: 1fr 1fr">
     <div class="card bad">
       <ul>
-        <li><b>Few houses.</b> Episodes in one house share the same furniture and traps (monitor only in ReplicaCAD, armchairs only in MP3D). 3 unseen houses, <b>2 of them the same apartment</b> rearranged</li>
+        <li><b>Few houses.</b> 3 unseen houses, <b>2 of them the same apartment</b> rearranged; each house has its own traps</li>
         <li><b>Privileged navigation.</b> The agent knows the walkable floor (navmesh) from the start; the paper's robot didn't</li>
         <li><b>Our own task and scoring</b> (2 m, 400 steps, our targets), not the standard benchmark, so no comparison with published navigators</li>
       </ul>
@@ -489,10 +485,10 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
     <div class="card ok">
       <h3>1 · Standardize</h3>
       <ul><li>Adopt the <b>ObjectNav</b> rules: success within <b>1 m</b>, <b>500 steps</b>, agent calls stop; report Success, SPL, SoftSPL</li>
-      <li>Re-score every past episode under them (no GPU needed). Numbers will drop; they become comparable</li></ul>
+      <li>Re-score every past episode under them. Numbers will drop; they become comparable</li></ul>
       <h3>2 · HM3D</h3>
       <ul><li><b>Why MP3D so far:</b> the only free labelled Matterport house (no licence). <b>Why ReplicaCAD:</b> exact labels, free; but the same apartment twice</li>
-      <li><b>HM3D-Semantics:</b> 100+ labelled real houses; the official ObjectNav validation set alone spans 36 → many houses, published baselines</li></ul>
+      <li><b>HM3D-Semantics:</b> 100+ labelled real houses; official ObjectNav validation set spans 36 houses, with published baselines</li></ul>
     </div>
     <div class="card">
       <h3>3 · Remove the navigation privilege</h3>
