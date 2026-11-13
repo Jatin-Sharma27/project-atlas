@@ -42,6 +42,17 @@ def load(folder):
             continue
         r["variant"] = r.get("variant") or r.get("stop_rule")
         rows.append(r)
+    # outcomes re-scored after a label fix (scripts/rescore.py: A50, A52, A54) replace the ones saved at run time
+    path = os.path.join(folder, "rescored.csv")
+    if os.path.exists(path):
+        import csv
+        fixed = {x["episode"]: x for x in csv.DictReader(open(path))}
+        conv = lambda v: None if v == "" else (v == "True") if v in ("True", "False") else float(v)
+        for r in rows:
+            x = fixed.get(r.get("episode"))
+            if x:
+                r.update({k: conv(x[k]) for k in ("success", "false_stop", "miss", "spl", "path_ratio",
+                                                  "end_dist_to_target_m")})
     return rows
 
 
@@ -76,25 +87,80 @@ def bars(ax, groups, variants, values, fmt="{:.0%}", ylim=(0, 1), label_all=True
 
 # --- 1. Outcomes per method (success / false stop / miss / SPL), per scene ---------------------------------
 def fig_outcomes(scenes):
-    fig, axes = plt.subplots(1, len(scenes), figsize=(6.2 * len(scenes), 4.2), squeeze=False)
-    for ax, (title, rows) in zip(axes[0], scenes):
+    cols = min(2, len(scenes))
+    nrow = (len(scenes) + cols - 1) // cols
+    fig, axes = plt.subplots(nrow, cols, figsize=(6.4 * cols, 4.2 * nrow), squeeze=False)
+    for ax in axes.flat[len(scenes):]:
+        ax.set_visible(False)
+    for ax, (title, rows) in zip(axes.flat, scenes):
         vs = [v for v in ORDER if any(r["variant"] == v for r in rows)]
         groups = ["Success", "False stop", "Miss", "SPL"]
         vals = {v: [rate([r for r in rows if r["variant"] == v], k) for k in ("success", "false_stop", "miss", "spl")]
                 for v in vs}
         bars(ax, groups, vs, vals)
         n = len([r for r in rows if r["variant"] == vs[0]])
+        for i, v in enumerate(vs):                     # Wilson 95% interval on the success bars
+            ok = [r["success"] for r in rows if r["variant"] == v]
+            lo, hi = wilson(sum(ok), len(ok))
+            x = (i - (len(vs) - 1) / 2) * 0.8 / len(vs)
+            ax.plot([x, x], [lo, hi], color=INK, linewidth=1.2, zorder=4, solid_capstyle="butt")
+            ax.texts[i * len(groups)].set_y(hi + 0.015)      # move the success value label above the interval
         ax.set_title(f"{title} ({n} episodes per method)", loc="left")
         ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
     handles = {}
-    for ax in axes[0]:
+    for ax in axes.flat[:len(scenes)]:
         ax.set_ylim(0, 1.08)
         for h, l in zip(*ax.get_legend_handles_labels()):
             handles.setdefault(l, h)
     fig.legend(handles.values(), handles.keys(), loc="lower center", ncol=len(handles), frameon=False,
                bbox_to_anchor=(0.5, -0.01))
-    fig.subplots_adjust(bottom=0.2)
+    fig.subplots_adjust(bottom=0.2 / nrow, hspace=0.45)
+    fig.text(0.01, 0.005 if nrow == 1 else 0.0, "black line on the Success bars: 95% interval (Wilson)", fontsize=8.5,
+             color=INK2)
     save(fig, "outcomes.png")
+
+
+def wilson(k, n, z=1.96):
+    if n == 0:
+        return (np.nan, np.nan)
+    p = k / n
+    c = (p + z * z / (2 * n)) / (1 + z * z / n)
+    h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return max(0.0, c - h), min(1.0, c + h)
+
+
+# --- 1b. How sure are we? Paired difference in success, ours minus the paper's rule, per house -------------------
+def fig_effects(path="outputs/stats/stats.json"):
+    if not os.path.exists(path):
+        return
+    st = json.load(open(path))
+    label = {"apartment": "Apartment (used to design the rule)", "mp3d_17DRP": "MP3D house (unseen)",
+             "replicacad_apt_0": "ReplicaCAD layout A (unseen)", "replicacad_apt_3": "ReplicaCAD layout B (unseen)"}
+    rows = [(label.get(k, k), v["paired"]["ours_vs_paper"], False) for k, v in st.items()
+            if k not in ("pooled", "pooled_unseen") and "ours_vs_paper" in v["paired"]]
+    for key, name in (("pooled_unseen", "All unseen houses"), ("pooled", "All houses")):
+        if "ours_vs_paper" in st.get(key, {}):
+            rows.append((name, st[key]["ours_vs_paper"], True))
+    fig, ax = plt.subplots(figsize=(8.5, 0.62 * len(rows) + 1.3))
+    ys = np.arange(len(rows))[::-1]
+    for y, (name, c, pooled) in zip(ys, rows):
+        ax.plot(c["ci95"], [y, y], color=COL["ours"], linewidth=2.5 if pooled else 1.6, zorder=3,
+                solid_capstyle="round")
+        ax.plot(c["diff"], y, "D" if pooled else "o", color=COL["ours"], markersize=10 if pooled else 8, zorder=4,
+                markeredgecolor=SURFACE, markeredgewidth=2)
+        ax.text(1.02, y, f"{c['diff']:+.0%}  [{c['ci95'][0]:+.0%}, {c['ci95'][1]:+.0%}]   p = {c['mcnemar_p']:.3f}"
+                f"   n = {c['n_pairs']}", va="center", fontsize=9, color=INK2, transform=ax.get_yaxis_transform())
+    ax.axvline(0, color=INK2, linewidth=1, zorder=2)
+    ax.set_yticks(ys)
+    ax.set_yticklabels([r[0] for r in rows])
+    for t, (_, _, pooled) in zip(ax.get_yticklabels(), rows):
+        t.set_fontweight("bold" if pooled else "normal")
+    ax.set_xlim(-0.5, 1.0)
+    ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
+    ax.set_xlabel("success: ours minus paper's rule (same episodes); line = 95% interval, cluster bootstrap")
+    ax.grid(axis="y", visible=False)
+    ax.set_title("How sure are we? Gain in success from our stop rule", loc="left")
+    save(fig, "effects.png")
 
 
 # --- 2. Success per target ---------------------------------------------------------------------------------
@@ -398,7 +464,9 @@ if __name__ == "__main__":
         r["variant"] = "ours-7b"
     # the live 7B run only finished 8/18 episodes (GPU memory, A53), all on the hardest targets: it is compared on
     # matched episodes in the text and through the counterfactual figure, not as a bar next to 18-episode averages
-    scenes = [(t, r) for t, r in (("Apartment (hand labels)", apt), ("Unseen MP3D house (dataset labels)", mp3d)) if r]
+    r7 = [(f"ReplicaCAD layout {n} (exact labels)", load(f"outputs/round7/{d}")) for n, d in (("A", "apt_0"), ("B", "apt_3"))]
+    scenes = [(t, r) for t, r in [("Apartment (hand labels)", apt), ("Unseen MP3D house (dataset labels)", mp3d)] + r7
+              if r]
     if scenes:
         fig_outcomes(scenes)
     if apt:
@@ -406,6 +474,10 @@ if __name__ == "__main__":
         fig_timelines(apt, "tv")
     if mp3d:
         fig_per_target(mp3d, "Unseen MP3D house", "per_target_mp3d.png")
+    r7rows = [r for _, rs in r7 for r in rs]
+    if r7rows:
+        fig_per_target(r7rows, "ReplicaCAD (both layouts)", "per_target_replicacad.png")
+    fig_effects()
     allrows = apt + mp3d
     if allrows:
         fig_llava(allrows)

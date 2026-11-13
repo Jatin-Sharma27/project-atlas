@@ -53,10 +53,13 @@ SD = os.path.join(os.environ["ATLAS_DATA"], "scene_datasets")
 if args.scene == "17DRP5sb8fy":   # Matterport3D example house with semantic labels (Round 5)
     scene = os.path.join(SD, "mp3d_example", "17DRP5sb8fy", "17DRP5sb8fy.glb")
     config = os.path.join(SD, "mp3d_example", "mp3d.scene_dataset_config.json")
+elif args.scene.startswith("apt_"):  # ReplicaCAD apartment layouts (Round 7): furniture are objects with exact poses
+    scene = args.scene
+    config = os.path.join(os.environ["ATLAS_DATA"], "replica_cad", "replicaCAD.scene_dataset_config.json")
 else:
     scene, config = os.path.join(SD, "habitat-test-scenes", f"{args.scene}.glb"), None
 labels = os.path.join("data", "targets", f"{args.scene}.json")
-env = HabitatEnv(scene, seed=0, dataset_config=config)
+env = HabitatEnv(scene, seed=0, dataset_config=config, navmesh="static_objects" if args.scene.startswith("apt_") else None)
 lfm = LanguageFeaturesManager(feature_mode="pca", clip_dim=512, pca_dim=24, data_path=args.pca, region_rel_th=0.3)
 verifier = TaskVerifier(args.vlm_model) if args.vlm_model else TaskVerifier()
 rows = []

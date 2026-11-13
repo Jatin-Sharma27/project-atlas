@@ -10,7 +10,10 @@ from atlas_sim.frames import atlas_to_habitat, habitat_sensor_to_cam2world, habi
 
 class HabitatEnv:
     def __init__(self, scene, width=320, height=240, hfov=90.0, sensor_height=1.25,
-                 forward_step=0.25, turn_deg=10.0, goal_radius=0.5, seed=0, dataset_config=None, semantic=False):
+                 forward_step=0.25, turn_deg=10.0, goal_radius=0.5, seed=0, dataset_config=None, semantic=False,
+                 navmesh=None):
+        """navmesh: None = the scene's own; a .navmesh path; or "static_objects" = recompute from the stage + all
+        furniture objects (ReplicaCAD ships a navmesh of the empty stage, so the agent would walk through sofas)."""
         self.width, self.height, self.hfov = width, height, hfov
         self.rng = np.random.default_rng(seed)
 
@@ -37,6 +40,16 @@ class HabitatEnv:
             "turn_right": habitat_sim.agent.ActionSpec("turn_right", habitat_sim.agent.ActuationSpec(amount=turn_deg)),
         }
         self.sim = habitat_sim.Simulator(habitat_sim.Configuration(sim_cfg, [agent_cfg]))
+        if navmesh == "static_objects":
+            rom = self.sim.get_rigid_object_manager()
+            for h in rom.get_object_handles():
+                rom.get_object_by_handle(h).motion_type = habitat_sim.physics.MotionType.STATIC
+            ns = habitat_sim.NavMeshSettings()
+            ns.set_defaults()
+            ns.include_static_objects = True
+            self.sim.recompute_navmesh(self.sim.pathfinder, ns)
+        elif navmesh:
+            self.sim.pathfinder.load_nav_mesh(navmesh)
         assert self.sim.pathfinder.is_loaded, f"no navmesh for {scene}"
         self.sim.pathfinder.seed(seed)
         self.agent = self.sim.get_agent(0)

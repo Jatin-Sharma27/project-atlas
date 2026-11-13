@@ -4105,7 +4105,7 @@
  },
  {
   "id": 152,
-  "category": "chair",
+  "category": "sofa",
   "obb_center": [
    -10.03,
    -1.804,
@@ -4128,7 +4128,8 @@
    0.446,
    1.621
   ],
-  "center_check_m": 0.05
+  "center_check_m": 0.05,
+  "relabel": "A54: MP3D says 'chair'; it is a 2.3 m L-shaped sectional with 3 cushions (ids 165,167,168) and a painting (161) above"
  },
  {
   "id": 153,

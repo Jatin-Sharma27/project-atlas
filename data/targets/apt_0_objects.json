@@ -1,0 +1,1810 @@
+[
+ {
+  "id": 0,
+  "handle": "frl_apartment_basket_:0000",
+  "category": "misc",
+  "center": [
+   -1.996,
+   -0.058,
+   1.106
+  ],
+  "size": [
+   0.35899999737739563,
+   0.3089999854564667,
+   0.37599998712539673
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 1,
+  "handle": "frl_apartment_beanbag_:0000",
+  "category": "beanbag",
+  "center": [
+   3.797,
+   -1.563,
+   0.38
+  ],
+  "size": [
+   1.5099999904632568,
+   0.8230000138282776,
+   1.531000018119812
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 2,
+  "handle": "frl_apartment_beanbag_:0001",
+  "category": "beanbag",
+  "center": [
+   3.891,
+   -3.154,
+   0.38
+  ],
+  "size": [
+   1.4390000104904175,
+   0.8230000138282776,
+   1.4520000219345093
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 3,
+  "handle": "frl_apartment_bike_01_:0000",
+  "category": "bike",
+  "center": [
+   4.112,
+   0.934,
+   0.496
+  ],
+  "size": [
+   1.1540000438690186,
+   1.0479999780654907,
+   1.8020000457763672
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 4,
+  "handle": "frl_apartment_bike_02_:0000",
+  "category": "bike",
+  "center": [
+   -0.532,
+   0.982,
+   0.495
+  ],
+  "size": [
+   0.7540000081062317,
+   1.0540000200271606,
+   1.6979999542236328
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 5,
+  "handle": "frl_apartment_bin_01_:0000",
+  "category": "bin",
+  "center": [
+   -2.284,
+   0.745,
+   0.312
+  ],
+  "size": [
+   0.37400001287460327,
+   0.6179999709129333,
+   0.2680000066757202
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 6,
+  "handle": "frl_apartment_bin_02_:0000",
+  "category": "bin",
+  "center": [
+   -2.217,
+   0.469,
+   0.378
+  ],
+  "size": [
+   0.5640000104904175,
+   0.7250000238418579,
+   0.32600000500679016
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 7,
+  "handle": "frl_apartment_bin_03_:0000",
+  "category": "bin",
+  "center": [
+   4.182,
+   -7.111,
+   0.321
+  ],
+  "size": [
+   0.33399999141693115,
+   0.6110000014305115,
+   0.4659999907016754
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 8,
+  "handle": "frl_apartment_book_01_:0000",
+  "category": "misc",
+  "center": [
+   0.545,
+   -5.071,
+   1.217
+  ],
+  "size": [
+   0.1469999998807907,
+   0.17900000512599945,
+   0.02800000086426735
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 9,
+  "handle": "frl_apartment_book_01_:0001",
+  "category": "misc",
+  "center": [
+   0.544,
+   -5.042,
+   1.217
+  ],
+  "size": [
+   0.1469999998807907,
+   0.17900000512599945,
+   0.027000000700354576
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 10,
+  "handle": "frl_apartment_book_01_:0002",
+  "category": "misc",
+  "center": [
+   0.545,
+   -5.105,
+   1.217
+  ],
+  "size": [
+   0.1469999998807907,
+   0.17900000512599945,
+   0.027000000700354576
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 11,
+  "handle": "frl_apartment_book_01_:0003",
+  "category": "misc",
+  "center": [
+   0.544,
+   -5.302,
+   0.591
+  ],
+  "size": [
+   0.210999995470047,
+   0.10000000149011612,
+   0.22200000286102295
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 12,
+  "handle": "frl_apartment_book_01_:0004",
+  "category": "misc",
+  "center": [
+   4.199,
+   -3.863,
+   1.423
+  ],
+  "size": [
+   0.1469999998807907,
+   0.09000000357627869,
+   0.1770000010728836
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 13,
+  "handle": "frl_apartment_book_01_:0005",
+  "category": "misc",
+  "center": [
+   4.199,
+   -4.014,
+   1.421
+  ],
+  "size": [
+   0.1469999998807907,
+   0.03200000151991844,
+   0.18000000715255737
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 14,
+  "handle": "frl_apartment_book_01_:0006",
+  "category": "misc",
+  "center": [
+   4.199,
+   -4.015,
+   1.394
+  ],
+  "size": [
+   0.1469999998807907,
+   0.03200000151991844,
+   0.18000000715255737
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 15,
+  "handle": "frl_apartment_book_02_:0000",
+  "category": "misc",
+  "center": [
+   0.526,
+   -5.217,
+   1.236
+  ],
+  "size": [
+   0.13500000536441803,
+   0.2199999988079071,
+   0.0560000017285347
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 16,
+  "handle": "frl_apartment_book_02_:0001",
+  "category": "misc",
+  "center": [
+   0.531,
+   -5.153,
+   0.569
+  ],
+  "size": [
+   0.25699999928474426,
+   0.0560000017285347,
+   0.23499999940395355
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 17,
+  "handle": "frl_apartment_book_03_:0000",
+  "category": "misc",
+  "center": [
+   0.552,
+   -5.138,
+   1.209
+  ],
+  "size": [
+   0.10899999737739563,
+   0.16500000655651093,
+   0.017999999225139618
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 18,
+  "handle": "frl_apartment_book_03_:0001",
+  "category": "misc",
+  "center": [
+   0.552,
+   -5.568,
+   0.213
+  ],
+  "size": [
+   0.10899999737739563,
+   0.01600000075995922,
+   0.16500000655651093
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 19,
+  "handle": "frl_apartment_book_03_:0002",
+  "category": "misc",
+  "center": [
+   0.491,
+   -5.718,
+   1.188
+  ],
+  "size": [
+   0.10999999940395355,
+   0.12099999934434891,
+   0.13500000536441803
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 20,
+  "handle": "frl_apartment_book_04_:0000",
+  "category": "misc",
+  "center": [
+   0.49,
+   -5.742,
+   1.184
+  ],
+  "size": [
+   0.10599999874830246,
+   0.11699999868869781,
+   0.12200000137090683
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 21,
+  "handle": "frl_apartment_book_04_:0001",
+  "category": "misc",
+  "center": [
+   0.482,
+   -5.685,
+   0.197
+  ],
+  "size": [
+   0.10599999874830246,
+   0.014999999664723873,
+   0.15299999713897705
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 22,
+  "handle": "frl_apartment_book_04_:0002",
+  "category": "misc",
+  "center": [
+   0.53,
+   -5.512,
+   0.197
+  ],
+  "size": [
+   0.1860000044107437,
+   0.014999999664723873,
+   0.17100000381469727
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 23,
+  "handle": "frl_apartment_book_05_:0000",
+  "category": "misc",
+  "center": [
+   0.576,
+   -5.6,
+   1.459
+  ],
+  "size": [
+   0.16899999976158142,
+   0.10400000214576721,
+   0.16500000655651093
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 24,
+  "handle": "frl_apartment_book_05_:0001",
+  "category": "misc",
+  "center": [
+   0.517,
+   -5.168,
+   1.213
+  ],
+  "size": [
+   0.1679999977350235,
+   0.17499999701976776,
+   0.023000000044703484
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 25,
+  "handle": "frl_apartment_book_05_:0002",
+  "category": "misc",
+  "center": [
+   0.44,
+   -5.58,
+   0.553
+  ],
+  "size": [
+   0.17499999701976776,
+   0.023000000044703484,
+   0.1679999977350235
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 26,
+  "handle": "frl_apartment_book_06_:0000",
+  "category": "misc",
+  "center": [
+   0.578,
+   -5.391,
+   1.448
+  ],
+  "size": [
+   0.19200000166893005,
+   0.07900000363588333,
+   0.2680000066757202
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 27,
+  "handle": "frl_apartment_book_06_:0001",
+  "category": "misc",
+  "center": [
+   0.578,
+   -5.086,
+   0.324
+  ],
+  "size": [
+   0.1899999976158142,
+   0.26600000262260437,
+   0.07900000363588333
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 28,
+  "handle": "frl_apartment_bowl_06_:0000",
+  "category": "misc",
+  "center": [
+   -2.021,
+   -1.962,
+   0.987
+  ],
+  "size": [
+   0.1599999964237213,
+   0.07500000298023224,
+   0.16099999845027924
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 29,
+  "handle": "frl_apartment_bowl_07_:0000",
+  "category": "misc",
+  "center": [
+   0.524,
+   -2.3,
+   0.647
+  ],
+  "size": [
+   0.32899999618530273,
+   0.1289999932050705,
+   0.32899999618530273
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 30,
+  "handle": "frl_apartment_box_:0000",
+  "category": "misc",
+  "center": [
+   4.181,
+   -3.957,
+   1.757
+  ],
+  "size": [
+   0.2669999897480011,
+   0.1770000010728836,
+   0.34599998593330383
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 31,
+  "handle": "frl_apartment_box_:0001",
+  "category": "misc",
+  "center": [
+   0.537,
+   -5.649,
+   0.91
+  ],
+  "size": [
+   0.3440000116825104,
+   0.17000000178813934,
+   0.2669999897480011
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 32,
+  "handle": "frl_apartment_camera_02_:0000",
+  "category": "misc",
+  "center": [
+   0.463,
+   0.59,
+   1.787
+  ],
+  "size": [
+   0.1860000044107437,
+   0.1420000046491623,
+   0.11100000143051147
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 33,
+  "handle": "frl_apartment_chair_01_:0000",
+  "category": "chair",
+  "center": [
+   1.971,
+   -7.541,
+   0.395
+  ],
+  "size": [
+   0.8259999752044678,
+   0.7549999952316284,
+   0.7390000224113464
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 34,
+  "handle": "frl_apartment_chair_01_:0001",
+  "category": "chair",
+  "center": [
+   1.158,
+   -7.585,
+   0.395
+  ],
+  "size": [
+   0.800000011920929,
+   0.7549999952316284,
+   0.7089999914169312
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 35,
+  "handle": "frl_apartment_chair_04_:0000",
+  "category": "chair",
+  "center": [
+   -2.207,
+   -3.851,
+   0.442
+  ],
+  "size": [
+   0.527999997138977,
+   0.8579999804496765,
+   0.49000000953674316
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 36,
+  "handle": "frl_apartment_chair_04_:0001",
+  "category": "chair",
+  "center": [
+   -2.238,
+   2.082,
+   0.444
+  ],
+  "size": [
+   0.6389999985694885,
+   0.8610000014305115,
+   0.609000027179718
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 37,
+  "handle": "frl_apartment_chair_05_:0000",
+  "category": "chair",
+  "center": [
+   4.044,
+   -0.735,
+   0.464
+  ],
+  "size": [
+   0.5130000114440918,
+   0.8999999761581421,
+   0.41200000047683716
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 38,
+  "handle": "frl_apartment_chair_05_:0001",
+  "category": "chair",
+  "center": [
+   4.088,
+   -0.086,
+   0.464
+  ],
+  "size": [
+   0.5139999985694885,
+   0.8999999761581421,
+   0.4129999876022339
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 39,
+  "handle": "frl_apartment_choppingboard_02_:0000",
+  "category": "misc",
+  "center": [
+   1.051,
+   -2.681,
+   0.241
+  ],
+  "size": [
+   0.44699999690055847,
+   0.014000000432133675,
+   0.4300000071525574
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 40,
+  "handle": "frl_apartment_choppingboard_02_:0001",
+  "category": "misc",
+  "center": [
+   -2.463,
+   -0.318,
+   1.08
+  ],
+  "size": [
+   0.09600000083446503,
+   0.2630000114440918,
+   0.35499998927116394
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 41,
+  "handle": "frl_apartment_clock_:0000",
+  "category": "misc",
+  "center": [
+   4.172,
+   -3.946,
+   0.608
+  ],
+  "size": [
+   0.06800000369548798,
+   0.16599999368190765,
+   0.2619999945163727
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 42,
+  "handle": "frl_apartment_cloth_01_:0000",
+  "category": "misc",
+  "center": [
+   -2.237,
+   1.885,
+   1.146
+  ],
+  "size": [
+   0.7590000033378601,
+   1.0089999437332153,
+   0.1979999989271164
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 43,
+  "handle": "frl_apartment_cloth_02_:0000",
+  "category": "misc",
+  "center": [
+   -2.247,
+   2.337,
+   1.036
+  ],
+  "size": [
+   0.546999990940094,
+   1.2350000143051147,
+   0.09399999678134918
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 44,
+  "handle": "frl_apartment_cloth_03_:0000",
+  "category": "misc",
+  "center": [
+   -2.243,
+   2.125,
+   1.257
+  ],
+  "size": [
+   0.5370000004768372,
+   0.7850000262260437,
+   0.17100000381469727
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 45,
+  "handle": "frl_apartment_cup_01_:0000",
+  "category": "misc",
+  "center": [
+   -2.244,
+   -2.572,
+   0.989
+  ],
+  "size": [
+   0.1420000046491623,
+   0.07900000363588333,
+   0.15800000727176666
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 46,
+  "handle": "frl_apartment_cup_02_:0000",
+  "category": "misc",
+  "center": [
+   -2.213,
+   -2.027,
+   1.001
+  ],
+  "size": [
+   0.12200000137090683,
+   0.10199999809265137,
+   0.14100000262260437
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 47,
+  "handle": "frl_apartment_cup_03_:0000",
+  "category": "misc",
+  "center": [
+   -2.035,
+   -2.65,
+   0.996
+  ],
+  "size": [
+   0.1679999977350235,
+   0.09399999678134918,
+   0.1979999989271164
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 48,
+  "handle": "frl_apartment_cushion_01_:0000",
+  "category": "cushion",
+  "center": [
+   2.033,
+   -7.441,
+   0.549
+  ],
+  "size": [
+   0.6449999809265137,
+   0.4580000042915344,
+   0.6159999966621399
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 49,
+  "handle": "frl_apartment_cushion_03_:0000",
+  "category": "cushion",
+  "center": [
+   3.793,
+   -4.77,
+   0.516
+  ],
+  "size": [
+   0.5180000066757202,
+   0.25999999046325684,
+   0.5320000052452087
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 50,
+  "handle": "frl_apartment_cushion_03_:0001",
+  "category": "cushion",
+  "center": [
+   3.74,
+   -5.29,
+   0.517
+  ],
+  "size": [
+   0.4569999873638153,
+   0.26899999380111694,
+   0.4320000112056732
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 51,
+  "handle": "frl_apartment_cushion_03_:0002",
+  "category": "cushion",
+  "center": [
+   3.764,
+   -5.84,
+   0.516
+  ],
+  "size": [
+   0.4790000021457672,
+   0.26100000739097595,
+   0.45899999141693115
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 52,
+  "handle": "frl_apartment_handbag_:0000",
+  "category": "misc",
+  "center": [
+   -2.335,
+   2.069,
+   1.941
+  ],
+  "size": [
+   0.2840000092983246,
+   0.44600000977516174,
+   0.3630000054836273
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 53,
+  "handle": "frl_apartment_indoor_plant_01_:0000",
+  "category": "plant",
+  "center": [
+   3.422,
+   4.132,
+   1.929
+  ],
+  "size": [
+   0.5189999938011169,
+   1.4910000562667847,
+   0.492000013589859
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 54,
+  "handle": "frl_apartment_indoor_plant_02_:0000",
+  "category": "plant",
+  "center": [
+   4.054,
+   -7.61,
+   0.909
+  ],
+  "size": [
+   0.6700000166893005,
+   1.7899999618530273,
+   0.7120000123977661
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 55,
+  "handle": "frl_apartment_indoor_plant_02_:0001",
+  "category": "plant",
+  "center": [
+   0.733,
+   -4.473,
+   0.909
+  ],
+  "size": [
+   0.6819999814033508,
+   1.7910000085830688,
+   0.7210000157356262
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 56,
+  "handle": "frl_apartment_kitchen_utensil_01_:0000",
+  "category": "misc",
+  "center": [
+   1.057,
+   -2.677,
+   0.332
+  ],
+  "size": [
+   0.44600000977516174,
+   0.16200000047683716,
+   0.4320000112056732
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 57,
+  "handle": "frl_apartment_kitchen_utensil_02_:0000",
+  "category": "misc",
+  "center": [
+   -2.394,
+   -1.915,
+   1.041
+  ],
+  "size": [
+   0.09200000017881393,
+   0.18199999630451202,
+   0.09600000083446503
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 58,
+  "handle": "frl_apartment_kitchen_utensil_03_:0000",
+  "category": "misc",
+  "center": [
+   -2.444,
+   -0.825,
+   1.076
+  ],
+  "size": [
+   0.050999999046325684,
+   0.10700000077486038,
+   0.05400000140070915
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 59,
+  "handle": "frl_apartment_kitchen_utensil_03_:0001",
+  "category": "misc",
+  "center": [
+   -2.444,
+   -0.77,
+   1.076
+  ],
+  "size": [
+   0.050999999046325684,
+   0.10700000077486038,
+   0.05400000140070915
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 60,
+  "handle": "frl_apartment_kitchen_utensil_03_:0002",
+  "category": "misc",
+  "center": [
+   -2.444,
+   -0.715,
+   1.076
+  ],
+  "size": [
+   0.050999999046325684,
+   0.10700000077486038,
+   0.05400000140070915
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 61,
+  "handle": "frl_apartment_kitchen_utensil_03_:0003",
+  "category": "misc",
+  "center": [
+   -2.44,
+   -0.661,
+   1.076
+  ],
+  "size": [
+   0.050999999046325684,
+   0.10700000077486038,
+   0.05400000140070915
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 62,
+  "handle": "frl_apartment_kitchen_utensil_03_:0004",
+  "category": "misc",
+  "center": [
+   -2.376,
+   -0.819,
+   1.048
+  ],
+  "size": [
+   0.050999999046325684,
+   0.10700000077486038,
+   0.05400000140070915
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 63,
+  "handle": "frl_apartment_kitchen_utensil_03_:0005",
+  "category": "misc",
+  "center": [
+   -2.375,
+   -0.761,
+   1.048
+  ],
+  "size": [
+   0.052000001072883606,
+   0.10700000077486038,
+   0.054999999701976776
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 64,
+  "handle": "frl_apartment_kitchen_utensil_03_:0006",
+  "category": "misc",
+  "center": [
+   -2.375,
+   -0.707,
+   1.048
+  ],
+  "size": [
+   0.052000001072883606,
+   0.10700000077486038,
+   0.054999999701976776
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 65,
+  "handle": "frl_apartment_kitchen_utensil_03_:0007",
+  "category": "misc",
+  "center": [
+   -2.375,
+   -0.651,
+   1.048
+  ],
+  "size": [
+   0.052000001072883606,
+   0.10700000077486038,
+   0.05400000140070915
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 66,
+  "handle": "frl_apartment_kitchen_utensil_04_:0000",
+  "category": "misc",
+  "center": [
+   -2.383,
+   -0.74,
+   1.0
+  ],
+  "size": [
+   0.1979999989271164,
+   0.10300000011920929,
+   0.3160000145435333
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 67,
+  "handle": "frl_apartment_kitchen_utensil_05_:0000",
+  "category": "misc",
+  "center": [
+   0.977,
+   -2.645,
+   0.647
+  ],
+  "size": [
+   0.7300000190734863,
+   0.13600000739097595,
+   0.6510000228881836
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 68,
+  "handle": "frl_apartment_kitchen_utensil_06_:0000",
+  "category": "misc",
+  "center": [
+   -2.376,
+   -0.517,
+   1.014
+  ],
+  "size": [
+   0.10100000351667404,
+   0.12399999797344208,
+   0.10000000149011612
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 69,
+  "handle": "frl_apartment_kitchen_utensil_08_:0000",
+  "category": "misc",
+  "center": [
+   -2.192,
+   -0.31,
+   1.025
+  ],
+  "size": [
+   0.15700000524520874,
+   0.15000000596046448,
+   0.15700000524520874
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 70,
+  "handle": "frl_apartment_kitchen_utensil_09_:0000",
+  "category": "misc",
+  "center": [
+   -2.238,
+   -0.203,
+   1.052
+  ],
+  "size": [
+   0.0989999994635582,
+   0.20399999618530273,
+   0.10400000214576721
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 71,
+  "handle": "frl_apartment_knifeblock_:0000",
+  "category": "misc",
+  "center": [
+   -2.351,
+   -0.329,
+   1.1
+  ],
+  "size": [
+   0.09700000286102295,
+   0.30000001192092896,
+   0.15000000596046448
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 72,
+  "handle": "frl_apartment_lamp_01_:0000",
+  "category": "lamp",
+  "center": [
+   0.537,
+   -7.701,
+   0.743
+  ],
+  "size": [
+   0.5569999814033508,
+   0.621999979019165,
+   0.574999988079071
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 73,
+  "handle": "frl_apartment_lamp_02_:0000",
+  "category": "lamp",
+  "center": [
+   0.65,
+   -2.178,
+   1.122
+  ],
+  "size": [
+   0.23999999463558197,
+   0.34599998593330383,
+   0.23399999737739563
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 74,
+  "handle": "frl_apartment_lamp_02_:0001",
+  "category": "lamp",
+  "center": [
+   1.144,
+   -2.578,
+   1.122
+  ],
+  "size": [
+   0.23999999463558197,
+   0.34599998593330383,
+   0.23399999737739563
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 75,
+  "handle": "frl_apartment_mat_:0000",
+  "category": "rug",
+  "center": [
+   -1.551,
+   -1.534,
+   0.004
+  ],
+  "size": [
+   0.5879999995231628,
+   0.017999999225139618,
+   0.9430000185966492
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 76,
+  "handle": "frl_apartment_monitor_:0000",
+  "category": "monitor",
+  "center": [
+   0.437,
+   0.546,
+   1.429
+  ],
+  "size": [
+   0.6919999718666077,
+   0.656000018119812,
+   0.17399999499320984
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 77,
+  "handle": "frl_apartment_monitor_stand_:0000",
+  "category": "misc",
+  "center": [
+   0.442,
+   0.618,
+   1.383
+  ],
+  "size": [
+   0.5770000219345093,
+   0.7400000095367432,
+   0.13300000131130219
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 78,
+  "handle": "frl_apartment_pan_01_:0000",
+  "category": "misc",
+  "center": [
+   0.507,
+   -2.36,
+   0.291
+  ],
+  "size": [
+   0.18199999630451202,
+   0.11100000143051147,
+   0.32100000977516174
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 79,
+  "handle": "frl_apartment_picture_01_:0000",
+  "category": "picture",
+  "center": [
+   -0.367,
+   2.976,
+   1.381
+  ],
+  "size": [
+   0.04899999871850014,
+   0.546999990940094,
+   0.4309999942779541
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 80,
+  "handle": "frl_apartment_picture_02_:0000",
+  "category": "picture",
+  "center": [
+   -2.422,
+   1.548,
+   1.531
+  ],
+  "size": [
+   0.1770000010728836,
+   0.5,
+   0.4009999930858612
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 81,
+  "handle": "frl_apartment_picture_03_:0000",
+  "category": "picture",
+  "center": [
+   -2.233,
+   -0.399,
+   1.055
+  ],
+  "size": [
+   0.2930000126361847,
+   0.2150000035762787,
+   0.1469999998807907
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 82,
+  "handle": "frl_apartment_picture_04_:0000",
+  "category": "picture",
+  "center": [
+   0.603,
+   -5.39,
+   1.233
+  ],
+  "size": [
+   0.03799999877810478,
+   0.21299999952316284,
+   0.16899999976158142
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 83,
+  "handle": "frl_apartment_plate_01_:0000",
+  "category": "misc",
+  "center": [
+   -2.03,
+   -2.633,
+   0.963
+  ],
+  "size": [
+   0.34299999475479126,
+   0.027000000700354576,
+   0.3490000069141388
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 84,
+  "handle": "frl_apartment_plate_02_:0000",
+  "category": "misc",
+  "center": [
+   -2.083,
+   -2.254,
+   0.993
+  ],
+  "size": [
+   0.3799999952316284,
+   0.08500000089406967,
+   0.3610000014305115
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 85,
+  "handle": "frl_apartment_rack_01_:0000",
+  "category": "misc",
+  "center": [
+   -2.076,
+   2.538,
+   0.328
+  ],
+  "size": [
+   0.8399999737739563,
+   0.6259999871253967,
+   0.3149999976158142
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 86,
+  "handle": "frl_apartment_remote-control_01_:0000",
+  "category": "misc",
+  "center": [
+   2.975,
+   -7.612,
+   0.632
+  ],
+  "size": [
+   0.10100000351667404,
+   0.013000000268220901,
+   0.18299999833106995
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 87,
+  "handle": "frl_apartment_remote-control_01_:0001",
+  "category": "misc",
+  "center": [
+   2.82,
+   -7.663,
+   0.632
+  ],
+  "size": [
+   0.04699999839067459,
+   0.013000000268220901,
+   0.1770000010728836
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 88,
+  "handle": "frl_apartment_rug_01_:0000",
+  "category": "rug",
+  "center": [
+   1.296,
+   -2.318,
+   -0.001
+  ],
+  "size": [
+   3.0220000743865967,
+   0.017999999225139618,
+   2.8440001010894775
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 89,
+  "handle": "frl_apartment_rug_02_:0000",
+  "category": "rug",
+  "center": [
+   2.478,
+   -5.639,
+   -0.001
+  ],
+  "size": [
+   2.7880001068115234,
+   0.017999999225139618,
+   2.5139999389648438
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 90,
+  "handle": "frl_apartment_setupbox_:0000",
+  "category": "misc",
+  "center": [
+   0.443,
+   0.574,
+   1.045
+  ],
+  "size": [
+   0.16599999368190765,
+   0.07400000095367432,
+   0.15299999713897705
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 91,
+  "handle": "frl_apartment_shoe_01_:0000",
+  "category": "misc",
+  "center": [
+   -1.82,
+   2.545,
+   0.376
+  ],
+  "size": [
+   0.2680000066757202,
+   0.13300000131130219,
+   0.3370000123977661
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 92,
+  "handle": "frl_apartment_shoe_02_:0000",
+  "category": "misc",
+  "center": [
+   -2.094,
+   2.546,
+   0.376
+  ],
+  "size": [
+   0.2630000114440918,
+   0.13300000131130219,
+   0.3310000002384186
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 93,
+  "handle": "frl_apartment_shoe_03_:0000",
+  "category": "misc",
+  "center": [
+   -2.333,
+   2.51,
+   0.364
+  ],
+  "size": [
+   0.23499999940395355,
+   0.11800000071525574,
+   0.2930000126361847
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 94,
+  "handle": "frl_apartment_shoe_04_:0000",
+  "category": "misc",
+  "center": [
+   -1.864,
+   2.536,
+   0.179
+  ],
+  "size": [
+   0.2800000011920929,
+   0.1550000011920929,
+   0.3019999861717224
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 95,
+  "handle": "frl_apartment_shoebox_01_:0000",
+  "category": "misc",
+  "center": [
+   -2.302,
+   1.084,
+   1.359
+  ],
+  "size": [
+   0.29899999499320984,
+   0.1550000011920929,
+   0.29899999499320984
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 96,
+  "handle": "frl_apartment_small_appliance_01_:0000",
+  "category": "misc",
+  "center": [
+   -2.188,
+   -1.132,
+   1.131
+  ],
+  "size": [
+   0.38100001215934753,
+   0.3580000102519989,
+   0.22200000286102295
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 97,
+  "handle": "frl_apartment_small_appliance_02_:0000",
+  "category": "misc",
+  "center": [
+   -2.305,
+   0.0,
+   1.1
+  ],
+  "size": [
+   0.28700000047683716,
+   0.2980000078678131,
+   0.17800000309944153
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 98,
+  "handle": "frl_apartment_sofa_:0000",
+  "category": "sofa",
+  "center": [
+   3.85,
+   -5.273,
+   0.41
+  ],
+  "size": [
+   0.9629999995231628,
+   0.8009999990463257,
+   2.1410000324249268
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 99,
+  "handle": "frl_apartment_sponge_dish_:0000",
+  "category": "misc",
+  "center": [
+   -2.374,
+   -2.044,
+   1.007
+  ],
+  "size": [
+   0.1899999976158142,
+   0.11400000005960464,
+   0.19300000369548798
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 100,
+  "handle": "frl_apartment_stool_02_:0000",
+  "category": "stool",
+  "center": [
+   4.036,
+   -2.371,
+   0.219
+  ],
+  "size": [
+   0.42800000309944153,
+   0.4099999964237213,
+   0.42500001192092896
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 101,
+  "handle": "frl_apartment_stool_02_:0001",
+  "category": "stool",
+  "center": [
+   0.556,
+   -7.778,
+   0.219
+  ],
+  "size": [
+   0.4020000100135803,
+   0.4099999964237213,
+   0.39899998903274536
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 102,
+  "handle": "frl_apartment_table_01_:0000",
+  "category": "table",
+  "center": [
+   0.414,
+   0.175,
+   0.387
+  ],
+  "size": [
+   1.3990000486373901,
+   0.7419999837875366,
+   0.8519999980926514
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 103,
+  "handle": "frl_apartment_table_02_:0000",
+  "category": "table",
+  "center": [
+   0.921,
+   -2.378,
+   0.48
+  ],
+  "size": [
+   1.5119999647140503,
+   0.9179999828338623,
+   1.4040000438690186
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 104,
+  "handle": "frl_apartment_table_03_:0000",
+  "category": "table",
+  "center": [
+   1.99,
+   -5.821,
+   0.215
+  ],
+  "size": [
+   1.3930000066757202,
+   0.3970000147819519,
+   1.2869999408721924
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 105,
+  "handle": "frl_apartment_table_04_:0000",
+  "category": "table",
+  "center": [
+   4.2,
+   -6.624,
+   0.258
+  ],
+  "size": [
+   0.47099998593330383,
+   0.4909999966621399,
+   0.47099998593330383
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 106,
+  "handle": "frl_apartment_towel_:0000",
+  "category": "misc",
+  "center": [
+   1.169,
+   -7.385,
+   0.501
+  ],
+  "size": [
+   0.4970000088214874,
+   0.2540000081062317,
+   0.6449999809265137
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 107,
+  "handle": "frl_apartment_tv_object_:0000",
+  "category": "media box",
+  "center": [
+   3.577,
+   -7.655,
+   0.659
+  ],
+  "size": [
+   0.29100000858306885,
+   0.06599999964237213,
+   0.2409999966621399
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 108,
+  "handle": "frl_apartment_tv_screen_:0000",
+  "category": "tv",
+  "center": [
+   2.614,
+   -7.899,
+   1.356
+  ],
+  "size": [
+   1.7929999828338623,
+   0.8629999756813049,
+   0.22100000083446503
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 109,
+  "handle": "frl_apartment_tvstand_:0000",
+  "category": "tv stand",
+  "center": [
+   3.152,
+   -7.682,
+   0.322
+  ],
+  "size": [
+   1.5160000324249268,
+   0.6010000109672546,
+   0.5040000081062317
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 110,
+  "handle": "frl_apartment_umbrella_:0000",
+  "category": "misc",
+  "center": [
+   -2.28,
+   2.767,
+   0.486
+  ],
+  "size": [
+   0.5040000081062317,
+   1.00600004196167,
+   0.1469999998807907
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 111,
+  "handle": "frl_apartment_wall_cabinet_01_:0000",
+  "category": "cabinet",
+  "center": [
+   4.168,
+   -3.947,
+   0.996
+  ],
+  "size": [
+   0.39899998903274536,
+   1.9609999656677246,
+   0.5049999952316284
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ },
+ {
+  "id": 112,
+  "handle": "frl_apartment_wall_cabinet_02_:0000",
+  "category": "cabinet",
+  "center": [
+   0.545,
+   -5.408,
+   1.007
+  ],
+  "size": [
+   0.38100001215934753,
+   1.9819999933242798,
+   0.9409999847412109
+  ],
+  "source": "ReplicaCAD scene instance (exact)"
+ }
+]
