@@ -97,7 +97,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 <div id="stage">
 
 <!-- ============ 1. Title + the paper ============ -->
-<section class="slide roomy" data-time="0:40" data-notes="<b>[0:00–0:40]</b> Hi, we're Jatin and Prasham. We took ATLAS Navigator, a 2026 robotics paper from UPenn, and moved it into a simulator to test it properly. The robot is told in words what to find. With only a camera it builds a 3D map in which every point also stores a language description, heads for whatever matches the words, and asks a vision-language model, LLaVA, whether the target is in view to decide it's done. They ran it on a real robot over 2 km, but each of six runs only once, and reported path efficiency, not how often it succeeds.">
+<section class="slide roomy" data-time="0:40" data-notes="<b>[0:00–0:40]</b> Hi, we're Jatin and Prasham. We took ATLAS Navigator, a 2026 robotics paper from UPenn, and moved it into a simulator to test it properly. The robot is told in words what to find. With only a camera it builds a 3D map in which every point also stores a language description, heads for whatever matches the words, and asks a vision-language model, LLaVA, whether the target is in view to decide it's done. They ran it on a real robot over 2 km, but each of six runs only once, and reported path efficiency, not how often it succeeds. Map quality they did check against labelled data.">
   <div class="kicker">Course project · Jatin Sharma · Prasham Sheth</div>
   <h1>ATLAS Navigator in Habitat: measuring when a language-driven robot is really "done"</h1>
   <div class="cols" style="grid-template-columns: 1.1fr 0.9fr">
@@ -116,7 +116,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
       <ul>
         <li><b>6 real runs</b> (2 indoor, 4 outdoor), <b>each run once</b></li>
         <li>Metric: <b>competitive ratio</b> = shortest path ÷ path driven ≈ <b>0.59</b></li>
-        <li>Map quality on labelled datasets: segmentation mIoU vs ConceptGraphs, HOV-SG, ConceptFusion</li>
+        <li><b>Labelled data for map quality:</b> indoor = 5 labelled <b>ScanNet</b> scenes (segmentation mIoU); outdoor = a scene they recorded (500 images, rendered vs ground-truth images). Compared with ConceptGraphs, HOV-SG, ConceptFusion</li>
         <li><b>Not reported:</b> success rate, repeated trials, whether a "found" was correct, any navigation baseline</li>
         <li>Authors: closed-loop simulation was "challenging"; they name HM3D as the indoor benchmark</li>
       </ul>
@@ -126,7 +126,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 </section>
 
 <!-- ============ 2. The gap ============ -->
-<section class="slide roomy" data-time="0:40" data-notes="<b>[0:40–1:20]</b> That's the gap. The paper shows ATLAS can work, but not how often, and never checks whether its 'found' is right: path efficiency doesn't notice a robot that stops at the wrong object. So we run many episodes in a simulator where we know where every object is, measure success and wrong stops, then build a better stop rule and compare it with the paper's rule on exactly the same episodes, with the same metrics. In scope: indoor homes only, not the paper's outdoor kilometres.">
+<section class="slide roomy" data-time="0:40" data-notes="<b>[0:40–1:20]</b> That's the gap. The paper does use labelled data, but only to score the map: labelled ScanNet scenes indoors, and a scene they recorded outdoors. For navigation, its only ground truth is the length of the shortest path, measured with a rangefinder indoors and from Google Earth outdoors. So it shows ATLAS can work, but not how often, and never checks whether its 'found' is right. So we run many episodes in a simulator where we know where every object is, measure success and wrong stops, then build a better stop rule and compare it with the paper's rule on exactly the same episodes, with the same metrics. In scope: indoor homes only, not the paper's outdoor kilometres.">
   <div class="kicker">Why this project</div>
   <h2>The gap: the paper never measures how often it succeeds, or whether "found" is right</h2>
   <div class="cols" style="grid-template-columns: 0.85fr 1.15fr">
@@ -134,7 +134,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
       <h3>What the paper leaves open</h3>
       <ul>
         <li><b>How often does it work?</b> Each run done once; no success rate</li>
-        <li><b>Is the stop correct?</b> "Found" is never checked against ground truth</li>
+        <li><b>Is the stop correct?</b> Labels were used to score the <b>map</b>, never the <b>navigation</b>: "found" is never checked</li>
         <li>Competitive ratio only scores the path, so <b>stopping at the wrong object is invisible</b></li>
         <li>No repeatable test bed: the authors say simulation was missing</li>
       </ul>
@@ -144,7 +144,8 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
       <table>
         <tr><th></th><th>Paper</th><th>Us</th></tr>
         <tr><td>Where</td><td>Real robot, once per task</td><td>Habitat-Sim, <b>many episodes</b></td></tr>
-        <tr><td>Ground truth</td><td>Hand-measured path length</td><td><b>Labelled object positions</b></td></tr>
+        <tr><td>Labelled data: map quality</td><td>Indoor: ScanNet labels (mIoU). Outdoor: own recorded scene</td><td>Indoor: labelled MP3D frames (mIoU), same kind of test</td></tr>
+        <tr><td>Ground truth: navigation</td><td>Shortest path only. Indoor: rangefinder. Outdoor: Google Earth GPS</td><td><b>Labelled object positions</b> → success or wrong stop</td></tr>
         <tr><td>Metrics</td><td>Competitive ratio</td><td>Success, false stop, miss, SPL, <b>95% intervals</b></td></tr>
         <tr><td>Stop rule</td><td>LLaVA on whole image, first yes</td><td>Paper's rule <b>and our new rule</b>, same episodes</td></tr>
         <tr><td>Scale</td><td>Indoor + km outdoor</td><td>Indoor homes only</td></tr>

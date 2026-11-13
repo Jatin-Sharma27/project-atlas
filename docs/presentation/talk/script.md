@@ -24,13 +24,13 @@ Recording tip: record the browser window at 1920×1080; on video slides press **
 
 ## 1. ATLAS Navigator in Habitat: measuring when a language-driven robot is really "done"  (0:40)
 
-**[0:00–0:40]** Hi, we're Jatin and Prasham. We took ATLAS Navigator, a 2026 robotics paper from UPenn, and moved it into a simulator to test it properly. The robot is told in words what to find. With only a camera it builds a 3D map in which every point also stores a language description, heads for whatever matches the words, and asks a vision-language model, LLaVA, whether the target is in view to decide it's done. They ran it on a real robot over 2 km, but each of six runs only once, and reported path efficiency, not how often it succeeds.
-*(101 words)*
+**[0:00–0:40]** Hi, we're Jatin and Prasham. We took ATLAS Navigator, a 2026 robotics paper from UPenn, and moved it into a simulator to test it properly. The robot is told in words what to find. With only a camera it builds a 3D map in which every point also stores a language description, heads for whatever matches the words, and asks a vision-language model, LLaVA, whether the target is in view to decide it's done. They ran it on a real robot over 2 km, but each of six runs only once, and reported path efficiency, not how often it succeeds. Map quality they did check against labelled data.
+*(109 words)*
 
 ## 2. The gap: the paper never measures how often it succeeds, or whether "found" is right  (0:40)
 
-**[0:40–1:20]** That's the gap. The paper shows ATLAS can work, but not how often, and never checks whether its 'found' is right: path efficiency doesn't notice a robot that stops at the wrong object. So we run many episodes in a simulator where we know where every object is, measure success and wrong stops, then build a better stop rule and compare it with the paper's rule on exactly the same episodes, with the same metrics. In scope: indoor homes only, not the paper's outdoor kilometres.
-*(86 words)*
+**[0:40–1:20]** That's the gap. The paper does use labelled data, but only to score the map: labelled ScanNet scenes indoors, and a scene they recorded outdoors. For navigation, its only ground truth is the length of the shortest path, measured with a rangefinder indoors and from Google Earth outdoors. So it shows ATLAS can work, but not how often, and never checks whether its 'found' is right. So we run many episodes in a simulator where we know where every object is, measure success and wrong stops, then build a better stop rule and compare it with the paper's rule on exactly the same episodes, with the same metrics. In scope: indoor homes only, not the paper's outdoor kilometres.
+*(119 words)*
 
 ## 3. ATLAS in Habitat-Sim: same mapping and planning code, one Python loop  (0:35)
 
