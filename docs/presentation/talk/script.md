@@ -2,7 +2,7 @@
 
 Open `index.html` in Chrome or Edge (this folder, with `img/` and `video/` next to it). Keys: **→/←** slide, **V** play/pause the slide's videos (side-by-side videos start together), **R** restart them, **N** show this script on screen, **F** full screen.
 
-Recording tip: record the browser window at 1920×1080; on video slides press **V** as you start the line marked **Press V**. Long videos play faster automatically (Round 1 at 2×, others 1.5×). Target total: about 9:20, leaving buffer under 10:00.
+Recording tip: record the browser window at 1920×1080; on video slides press **V** as you start the line marked **Press V**. Long videos play faster automatically (Round 1 at 2×, others 1.5×). Target total: about 9:40 (slide timings add up to 9:40), under the 10:00 limit.
 
 | # | Slide | Time |
 |---|---|---|
