@@ -22,22 +22,36 @@ class GroundTruth:
         # Footprints. Hand labels: each point is its own (zero-size) footprint; several points per object sample its
         # extent. Dataset labels: the bounding box (Habitat size order x, y-up, z -> ATLAS x, y, z = sx, sz, sy).
         self.half = np.zeros((len(self.pts), 2))
+        self.ids = []                                              # dataset object ids (for exact visibility)
         objects = label_file.replace(".json", "_objects.json")
         if os.path.exists(objects):
             boxes = [o for o in json.load(open(objects)) if o["category"] == key]
             self.pts = np.asarray([o["center"] for o in boxes], dtype=float)
             self.half = np.asarray([[o["size"][0] / 2, o["size"][2] / 2] for o in boxes], dtype=float)
+            self.ids = [int(o["id"]) for o in boxes if "id" in o]
 
     def dist_xy(self, pos_xy):
         """Distance on the floor plane from a position to the nearest object footprint (0 inside it)."""
         gap = np.maximum(np.abs(self.pts[:, :2] - np.asarray(pos_xy)[None]) - self.half, 0)
         return float(np.min(np.linalg.norm(gap, axis=1)))
 
-    def project(self, c2w, depth, intrinsics, occlusion_tol=0.10):
+    def project(self, c2w, depth, intrinsics, occlusion_tol=0.10, sem=None, min_px=30):
         """Pixels (u, v) of labelled points that are in view and not hidden behind something.
+        With a semantic frame and dataset ids (HM3D, Part 2): exact. A target counts as in view when >= `min_px` of its
+        own pixels are on screen; its pixel is the one of them nearest their median. The depth test below checks a
+        single centre point, which for a box measured from geometry sits inside the object, so a sofa's own front
+        hid it (Part 2 Step 1, A62).
         The rendered surface at that pixel must not be more than `occlusion_tol` in front of the point: a wall-mounted
         TV seen from the other side of its wall is only ~0.1-0.2 m behind the wall surface, so 0.35 m (first version)
         counted it as visible (docs/engineering_log.md, A42)."""
+        if sem is not None and self.ids:
+            out = []
+            for oid in self.ids:
+                v, u = np.nonzero(sem == oid)
+                if len(u) >= min_px:
+                    k = np.argmin((u - np.median(u)) ** 2 + (v - np.median(v)) ** 2)
+                    out.append((int(u[k]), int(v[k])))
+            return out
         fx, fy, cx, cy = intrinsics
         h, w = depth.shape
         w2c = np.linalg.inv(c2w)

@@ -66,7 +66,9 @@ elif args.scene.startswith("apt_"):  # ReplicaCAD apartment layouts (Round 7): f
 else:
     scene, config = os.path.join(SD, "habitat-test-scenes", f"{args.scene}.glb"), None
 labels = os.path.join("data", "targets", f"{args.scene}.json")
-env = HabitatEnv(scene, seed=0, dataset_config=config, navmesh="static_objects" if args.scene.startswith("apt_") else None)
+hm3d = bool(re.match(r"^\d{5}-\w+$", args.scene))   # semantic camera = exact "target in view" (evaluation only; A62)
+env = HabitatEnv(scene, seed=0, dataset_config=config, semantic=hm3d,
+                 navmesh="static_objects" if args.scene.startswith("apt_") else None)
 lfm = LanguageFeaturesManager(feature_mode="pca", clip_dim=512, pca_dim=24, data_path=args.pca, region_rel_th=0.3)
 verifier = TaskVerifier(args.vlm_model) if args.vlm_model else TaskVerifier()
 rows = []

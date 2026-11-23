@@ -93,10 +93,13 @@ class HabitatEnv:
 
     def semantic_frame(self):
         """Per-pixel object ids of the current view (evaluation only)."""
+        if getattr(self, "_last_sem", None) is not None:          # rendered with the last observe(): no second render
+            return self._last_sem
         return self.sim.get_sensor_observations()["semantic"].astype(np.int64)
 
     def observe(self):
         obs = self.sim.get_sensor_observations()
+        self._last_sem = obs["semantic"].astype(np.int64) if self.semantic else None
         s = self.agent.get_state().sensor_states["rgb"]
         cam2world = habitat_sensor_to_cam2world(s.position, quat_to_coeffs(s.rotation))
         return obs["rgb"][..., :3].copy(), obs["depth"].astype(np.float32), cam2world

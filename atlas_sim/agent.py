@@ -102,7 +102,8 @@ class AtlasAgent:
             pos = (T @ np.append(self.env.position_atlas(), 1.0))[:2]
             heading = math.atan2(c2w_b[1, 2], c2w_b[0, 2])        # camera forward (+z) projected on the ground
             self._belief_pos = pos
-            uvs = self.gt.project(c2w, depth, self.env.intrinsics) if self.gt else []   # ground truth: true pose
+            sem = self.env.semantic_frame() if (self.gt and getattr(self.env, "semantic", False)) else None
+            uvs = self.gt.project(c2w, depth, self.env.intrinsics, sem=sem) if self.gt else []   # ground truth only
             if uvs and first_seen is None:
                 first_seen = step
 
