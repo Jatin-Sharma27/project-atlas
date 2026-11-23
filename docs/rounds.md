@@ -240,3 +240,55 @@ label-check pipeline, the paired statistics, the competitive ratio, and the logg
 **Frozen state:** git tag `part1-final`; outputs in `outputs/round4`–`round7`, `outputs/stats`, `outputs/part1`,
 figures in `outputs/plots`.
 
+
+---
+
+# Part 2: abstract tasks on HM3D
+
+Plan (agreed 23 Nov): Step 0 HM3D + label check → Step 1 unchanged port on concrete targets → Step 2 freeze the
+abstract task list → Step 3 measure where original ATLAS fails → Steps 4–5 the new parts (only on go-ahead).
+
+## Step 0: HM3D on the cluster, ground truth for the paper's scene (23 Nov 2026)
+
+HM3D v0.2 (minival + val, 5.9 GB) downloaded in the browser (the links need a Matterport login, A60) and streamed
+into `/scratch` through short CPU jobs (the login node had lost the shared file system, A59). `scripts/label_hm3d.py`
+measures every object from rendered pixels, because habitat-sim's per-object boxes are unusable here, the same defect
+as MP3D in Round 6 (A61). **00824** (the scene of the paper's Table 6): 393 objects, 386 seen from the walkable area,
+72 categories, 1 floor, 78.7 m²; spot check 17 of 18 markers on the right object, 1 never visible.
+Pictures: `outputs/part2/step0/00824-Dd4bFSTQ8gi_{boxcheck,semantic}.jpg`.
+
+## Step 1: the unchanged Part 1 port on HM3D 00824 (23 Nov 2026)
+
+**Question:** does the port behave sanely on the paper's own HM3D scene before anything new is added?
+**Design (fixed before running):** targets sofa, bed, toilet, sink, refrigerator, dining table (each present);
+3 distinct starts; paper's stop rule vs ours; no tuning on HM3D. Job 15915 (46 min). A first run (15906) was redone:
+two seeds shared a start and the "target in view" check was wrong on HM3D (A62); its headline was 7/18 vs 13/18.
+
+| | Paper's rule | Ours | source |
+|---|---|---|---|
+| success (2 m) | 3/18 = 17% [6–39%] | **11/18 = 61% [39–80%]** | Anderson 2018; Wilson 1927 |
+| wrong stops | 14 | 4 | Part 1 |
+| out of steps | 1 | 3 | Part 1 |
+| SPL | 0.02 | 0.39 | Anderson 2018 |
+| competitive ratio SP/PL (successes) | 0.26 (1 of 3) | 0.73 (8 of 11) | ATLAS Table 3: 0.59 (real robot) |
+| peak GPU memory | 13.9 GB | 14.4 GB | ATLAS Table 6, this scene: 9.68 GB (mapping only; ours also holds CLIP + LLaVA) |
+| target ever in view | 14/18 | 15/18 | Part 1 diagnostic |
+
+**Ours − paper: +44 points [+22, +67]**, 8 episodes only ours got right vs 0 only the paper's, exact McNemar
+p = 0.008 (18 clusters).
+
+**How episodes ended** (`outputs/plots/part2_step1_outcomes.png`): the paper's rule mostly **stops short**: in 8 of
+its 15 failures the target was on screen but the robot said "found" from 2–6 m away and never drove up to it; 6 more
+were stops at the wrong thing. Ours fails differently: 3 wrong objects (kitchen counter taken for a dining table or a
+sink; a podium step for a refrigerator), 3 out of steps (toilets in the far bathrooms), and 1 stop behind the kitchen
+counter with the sink in view but out of reach (3.85 m).
+
+**Per target** (`part2_step1_per_target.png`): ours 100% on bed and sofa, 67% dining table, 33% on refrigerator, sink
+and toilet; the paper's rule 0–33% everywhere.
+
+**Takeaway:** on the paper's own scene the Part 1 result holds and is larger (+44 vs +35 points on Part 1's unseen
+houses), and our successful paths are more direct than the paper reports for its robot (0.73 vs 0.59). What is left
+for ours is mostly small targets in far rooms and kitchen look-alikes. This is the baseline Step 3 will break down.
+
+Files: `outputs/part2/step1/report.{md,json}`, `episodes.csv`, videos `*_s0_*.mp4` (3 panels: camera, CLIP
+heatmap, LLaVA evidence + map + timeline); `python scripts/part2_step1_report.py`.
