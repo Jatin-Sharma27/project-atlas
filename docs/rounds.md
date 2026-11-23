@@ -1,5 +1,28 @@
 # Test rounds
 
+## The project in one page (how the rounds link up)
+
+**Part 1: reproduce ATLAS, find where it breaks, make it stop reliably (Rounds 1–7, closed 23 Nov 2026).**
+Each round answered one question, and its answer raised the next question:
+
+| round | question | answer | which led to |
+|---|---|---|---|
+| 1 | Does ATLAS run without ROS, in Habitat? | Yes: "found" the TV, but 4–5 m away, on one LLaVA "yes" | Is that stop trustworthy? |
+| 2 | Is the stop reliable? | No: the same run now ends "not found"; CLIP flags dark rectangles as "tv" | Walk up and check before stopping |
+| 3 | Does approach-and-verify fix it? | The mechanics work, but a whole-image question confirms the sofa | We need ground truth to score anything |
+| 4 | Our stop rule vs the paper's, scored against ground truth | Ours better (58% vs 33%), but our own scoring had flaws | Fix the scoring, then ablate |
+| 5 | Fixed scoring, ablations, noise, map reuse | Apartment 83% vs 25%; both parts of the rule matter; robust to noise; reuse saves 54% of steps | But the rule was designed in this house |
+| 6 | Does it hold in an unseen house? Would a bigger checker help? | 67% vs 50% (after a label fix); LLaVA 7B is no better than 0.5B | Is the gain real or chance? |
+| 7 | Statistics + two more unseen houses | +35 points over all unseen houses, p = 0.0002 | Remaining errors: look-alike objects |
+| wrap-up | How do our runs score on ATLAS's *own* metric? | Competitive ratio 0.44–0.91 vs the paper's 0.59 (real robot) | Part 1 closed; see "Part 1 summary" below |
+
+**Part 2: give ATLAS a capability its authors say it lacks (Round 8 on).** The paper's limitations (Sec. VI.C) say
+abstract tasks such as *"find a place to rest"* fail because the compressed CLIP features cannot represent them, and
+that rendering views of relevant places for the user was *"not investigated"* (p. 13). Part 2 tests both on HM3D, the
+dataset the paper itself uses (scene 00824, Table 6). Part 1's reliable stop rule becomes the verifier for Part 2.
+
+---
+
 Each round = a fixed code version (git tag `roundN`) + its outputs in `outputs/roundN/`. Rounds re-run the same
 reference test (apartment_1, task "tv", seed 0) so results are comparable, plus any new tests.
 
@@ -148,3 +171,72 @@ on average, and the difference is very unlikely to be chance (p = 0.0002). The r
 
 **Figures:** `outputs/plots/effects.png` (gain per house with intervals), `outcomes.png` (4 houses, Wilson intervals),
 `per_target_replicacad.png`; label checks in `outputs/round7/labels/`; videos `outputs/round7/apt_*/*_s0_*.mp4`.
+
+---
+
+## Part 1 summary (closed 23 Nov 2026)
+
+**Question:** ATLAS decides a task is done when one LLaVA answer says "yes" (paper Sec. III.C, "Task termination
+criteria"). The paper never measures how often that stop is right: each real-robot task ran once (paper p. 14). How
+reliable is it, and can it be made reliable?
+
+**Answer:** not reliable (the paper's rule succeeds 11–50% in the unseen houses, mostly by stopping at the wrong
+object). Our stop rule (contrastive CLIP + a 3 m crop check from two viewpoints + final approach) raises success by
+**+35 points [+18, +51] over three unseen houses, p = 0.0002**.
+
+**Final table** (`python scripts/part1_summary.py` → `outputs/part1/summary.md`; figure `outputs/plots/competitive_ratio.png`):
+
+| house | method | episodes | success | false stop | SPL | competitive ratio SP/PL (mean; successes with a defined ratio) |
+|---|---|---|---|---|---|---|
+| Apartment (design house) | paper | 12 | 25% | 75% | 0.00 | – (0 of 3) |
+| | ours | 12 | **83%** | 17% | 0.65 | 0.91 (5 of 10) |
+| MP3D 17DRP5sb8fy (unseen) | paper | 18 | 50% | 50% | 0.25 | 0.75 (3 of 9) |
+| | ours | 18 | **67%** | 33% | 0.24 | 0.44 (7 of 12) |
+| ReplicaCAD apt_0 (unseen) | paper | 18 | 44% | 56% | 0.32 | 0.67 (6 of 8) |
+| | ours | 18 | **89%** | 11% | 0.42 | 0.48 (14 of 16) |
+| ReplicaCAD apt_3 (unseen) | paper | 18 | 11% | 89% | 0.08 | 0.69 (2 of 2) |
+| | ours | 18 | **56%** | 28% | 0.25 | 0.46 (10 of 10) |
+| ATLAS paper, real robot (Table 3) | | 6 runs | – | – | – | 0.59 |
+
+**Reading the competitive ratio (ATLAS's own metric, added at the wrap-up).**
+- Our successful runs drive 0.44–0.48 of the ideal path in the unseen houses, a bit below the paper's 0.59 on a real
+  robot. That is expected: our rule *keeps searching* after rejecting a wrong candidate, and every rejection costs
+  path.
+- The paper's rule has a higher ratio on its successes, but only on few, easy ones. Half of its 22 successes
+  (11) started with the target already within reach, so they have no ratio at all; in the apartment all 3 did. It
+  succeeds when the first thing it sees is right, and otherwise stops at the wrong object (false stops 50–89%).
+- So the two metrics measure different things: the ratio says how direct a *successful* path was; success says how
+  often the robot stopped at the right thing. ATLAS reports only the first; Part 1 shows the second is where it breaks.
+- Caveat (A57): our shortest path is an approximation that is sometimes too long, so 9 of 47 ratios hit the 1.0 cap.
+
+**Open threads, each with a final verdict:**
+
+| thread | verdict | evidence |
+|---|---|---|
+| Look-alike objects (armchair → sofa, desk monitor → TV) | **Known limitation, measured** | Sofa 50%, TV 17% in ReplicaCAD; ~55% of wrong candidates still get "yes" from LLaVA; a 14× bigger LLaVA doesn't separate them better (AUC 0.75 vs 0.76, Round 6) |
+| Navmesh = free floor plan (A31) | **Known limitation** | Both rules use it equally, so the comparison is fair; it makes the absolute numbers optimistic. Future work |
+| LLaVA 7B ran out of memory live (A53) | **Closed** | Counterfactual over all 54 logged episodes: 45 identical decisions, 1 better, 1 worse |
+| Full Matterport3D | **Closed: not pursued** | ATLAS doesn't use MP3D; HM3D (which it does use) replaces it in Part 2 |
+| HM3D | **Moved to Part 2** | Downloads verified available (23 Nov); first scene = 00824, the one the paper used |
+| Shortest-path approximation (A57) | **Moved to Part 2** | Fixed properly for HM3D; Part 1 ratios reported with the caveat |
+
+**Metrics used in Part 1, where each comes from, and why:**
+
+| metric | source | why we used it |
+|---|---|---|
+| Competitive ratio SP/PL | ATLAS paper, Sec. IV and Table 3 | The paper's own navigation metric, so our numbers sit next to theirs |
+| Success (said "found" and within 2 m of a real instance) | Anderson et al. 2018, *On Evaluation of Embodied Navigation Agents* (success radius) | ATLAS never measures whether a stop is right; this is the gap we tested |
+| SPL (success weighted by path length) | Anderson et al. 2018 | Standard way to combine success and path efficiency in one number |
+| False stop (said "found" but no real object within 2 m) | Ours | Counts exactly the failure the paper's rule shows |
+| CLIP / LLaVA AUC | Standard ROC analysis (e.g. Fawcett 2006) | Separates "is the checker discriminative" from "where is the threshold" |
+| mIoU, pixel accuracy | ATLAS Table 4 (following HOV-SG, their ref. [9]) | The paper's own map test; showed what the 24-number compression costs |
+| Wilson 95% interval | Wilson 1927 | Honest intervals at small n and at 0% / 100% |
+| Cluster bootstrap of the paired difference | Efron & Tibshirani 1993; clusters = start positions (A51) | Same episodes for both rules; starts closer than 1 m are not independent |
+| Exact McNemar test | McNemar 1947 | Paired yes/no outcomes on identical episodes |
+
+**What Part 2 inherits from Part 1:** the stop rule (as the verifier of whatever the robot finds), the ground-truth and
+label-check pipeline, the paired statistics, the competitive ratio, and the logging / 3-panel video tooling.
+
+**Frozen state:** git tag `part1-final`; outputs in `outputs/round4`–`round7`, `outputs/stats`, `outputs/part1`,
+figures in `outputs/plots`.
+

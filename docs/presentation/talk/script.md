@@ -18,9 +18,11 @@ Each slide below has **Say** (the spoken script, timed) and **Understand it** (w
 | 10 | Round 6: unseen house 44% → 61%; a 14× bigger LLaVA doesn't help | 0:45 |
 | 11 | Round 7: is the gain real? Sofa diagnosis + two more labelled houses | 0:45 |
 | 12 | Our stop rule beats the paper's in every house: +35 points on unseen houses | 0:35 |
-| 13 | What these results do not show yet | 0:25 |
-| 14 | Next: standardize the test, then move to HM3D | 0:35 |
-| | **Total** | **9:55** |
+| 13 | On ATLAS's own metric: less direct successes, but far more of them | 0:35 |
+| 14 | What these results do not show yet | 0:25 |
+| 15 | Part 1 as a journey: each round's answer raised the next question | 0:35 |
+| 16 | From fixing ATLAS to extending it: tasks its authors say it can't do | 0:35 |
+| | **Total** | **11:05** |
 
 ## 1. ATLAS Navigator in a Habitat simulation  (0:45)
 
@@ -469,11 +471,32 @@ The catch: this wall-mounted monitor fooled both rules into calling it a TV. If 
 
 **The table:** the plain success rates behind each dot; the dot is "Ours" minus "Paper".
 
-## 13. What these results do not show yet  (0:25)
+## 13. On ATLAS's own metric: less direct successes, but far more of them  (0:35)
 
 ### Say
 
-**[8:55–9:20]** Now the honest part. Three new houses isn't many, and two of them are the same apartment with the furniture moved. Every house has its own traps, so we need a lot more. Our agent gets the floor plan for free. Our scoring is our own, not the standard benchmark. And look-alikes still fool both rules.
+**[8:55–9:30]** One more check, on the paper's own terms. ATLAS reports a competitive ratio: the shortest path divided by the path the robot drove. On their robot it's 0.59. In the unseen houses, our successful runs score about 0.45. That's lower because ours keeps searching after it rejects a wrong candidate, and every rejection costs path. The paper's rule scores higher, but count the dots: half its wins started right next to the target. The ratio says how direct a success was. It can't say whether the robot stopped at the right thing, and that's exactly where the paper's rule breaks.
+*(101 words)*
+
+### Understand it
+
+**The one point:** on the paper's own navigation metric our successful runs are a bit less direct than ATLAS's robot, but that metric can't see wrong stops, which is where the paper's rule fails.
+
+**What the metric is:** the *competitive ratio* is ATLAS's headline number (paper Table 3): the shortest possible path to the goal divided by the path the robot actually drove. 1.0 means it drove straight there; 0.5 means it drove twice as far as needed. Their real robot averages about 0.59 over six runs. We computed it from the logged paths of every Part 1 episode, no new runs (`scripts/part1_summary.py`). Like the paper, we average it only over successful runs.
+
+**Walk through the figure:** one dot per successful episode, orange = paper's rule, blue = ours, black bar = mean, dashed line = the paper's 0.59. Under each group, "k of n": k successful runs have a ratio, the other n − k started already within reach of the target, so there was no path to measure.
+
+**Numbers:** unseen houses, ours 0.44 (MP3D), 0.48 and 0.46 (ReplicaCAD); paper's rule 0.75, 0.67, 0.69, but on only 3, 6 and 2 runs. Half of the paper's rule's 22 successes (11) needed no driving at all; in the apartment, all 3 (log A58).
+
+**Why ours is lower:** our rule rejects wrong candidates and keeps searching; every rejection adds path. The paper's rule wins only when the first thing it sees is right, which makes the few wins look direct.
+
+**Likely question:** "So is the paper's rule more efficient?" Only on the runs it gets right. Counting all runs, SPL (which charges 0 for a failure) is about equal in MP3D (ours 0.24, paper 0.25) and better for ours in both ReplicaCAD layouts (0.42 vs 0.32, 0.25 vs 0.08).
+
+## 14. What these results do not show yet  (0:25)
+
+### Say
+
+**[9:30–9:55]** Now the honest part. Three new houses isn't many, and two of them are the same apartment with the furniture moved. Every house has its own traps, so we need a lot more. Our agent gets the floor plan for free. Our scoring is our own, not the standard benchmark. And look-alikes still fool both rules.
 *(57 words)*
 
 ### Understand it
@@ -490,26 +513,45 @@ The catch: this wall-mounted monitor fooled both rules into calling it a TV. If 
 
 **Right card, quickly:** the rule was designed in the apartment, so only the other houses are a fair test. Labels were corrected three times, always for both rules and all logged. Look-alikes still fool both rules: armchairs as a sofa, the monitor as a TV. Positions come straight from the simulator (noise was only simulated), and we only test indoors, not the paper's kilometre-scale outdoor runs.
 
-## 14. Next: standardize the test, then move to HM3D  (0:35)
+**New at the wrap-up:** our shortest path is an approximation (log A57): when the 2 m zone around an object can be entered from another side, it comes out too long, so 9 of 47 competitive ratios hit the 1.0 cap. It affects both rules; Part 2 computes it exactly.
+
+## 15. Part 1 as a journey: each round's answer raised the next question  (0:35)
 
 ### Say
 
-**[9:20–9:55]** So what's next? First, switch to the standard scoring everyone uses, one metre and 500 steps, and re-score everything, so our numbers mean the same as everyone else's. Second, more houses. We used this Matterport house because it's the only free labelled one, and ReplicaCAD for exact labels. HM3D has over a hundred labelled houses and official test episodes, so we'd get scale and comparability. Third, take away the free floor plan and let the agent build its own map, like the real robot. Thanks for watching.
-*(88 words)*
+**[9:55–10:30]** So here's the whole journey. Each round answered one question, and its answer raised the next one. We ported it, and the first find was luck. Demanding more made it never stop. Checking up close worked, but we couldn't score it without ground truth. With ground truth, our rule won at home, held in an unseen house, and across three unseen houses the gain is real. What's left, look-alikes and the free floor plan, we've written down as limits, not loose ends. That closes Part 1.
+*(87 words)*
 
 ### Understand it
 
-**The one point:** next, make the test standard, then scale it up on HM3D, then take away the free floor plan.
+**The one point:** Part 1 is closed: every round answered one question, and every loose end has a verdict.
 
-**Walk through it:**
+**Walk through it:** read the right-hand column top to bottom; it's the story. Each answer created the next question: the lucky first find made us test the stop; testing it showed CLIP's false alarms; checking up close needed ground truth; ground truth let us compare rules; the design house needed an unseen house; one unseen house needed statistics and more houses; and the paper's own metric closed it.
 
-**1. Standardize.** Adopt the ObjectNav rules everyone uses for "find an object of this type": success within 1 m, 500 steps maximum, and the agent must say stop itself. Report Success, SPL and SoftSPL. We can re-score every past episode under these rules from the logs, no new runs needed. Our numbers will drop, because 1 m is stricter than 2 m, but they become comparable with published work.
+**Verdicts:** look-alikes and the free floor plan are measured limitations, not open questions. The 7B crash was answered by the counterfactual (45 of 54 decisions identical). Full Matterport3D isn't needed because the paper doesn't use it; HM3D, which it does use, replaces it.
 
-**2. HM3D.** Why we used what we used: the Matterport house is the only labelled one that's free without a licence, and ReplicaCAD has exact labels but it's one apartment, used twice. HM3D-Semantics has over 100 labelled real houses, and the official ObjectNav validation set alone covers 36 of them, with published baselines. That gives us both scale and comparability. It needs a free academic Matterport account.
+**Where it's written down:** `docs/rounds.md`, "Part 1 summary", has the final table, the verdicts and where every metric comes from. Git tag `part1-final` freezes the code and numbers.
 
-**3. Remove the navigation privilege.** Plan on the agent's own obstacle map, built from its depth camera, instead of Habitat's floor plan, like the real robot does.
+## 16. From fixing ATLAS to extending it: tasks its authors say it can't do  (0:35)
 
-Close: thank them. Every problem and fix is a numbered entry (A1–A56) in `docs/engineering_log.md` if anyone wants the details.
+### Say
+
+**[10:30–11:05]** Part 1 made ATLAS's stop reliable, but that's still fixing the paper. Part 2 asks it to do something it can't. The authors say it themselves: find a bench works, find a place to rest doesn't, because the compressed features can't hold abstract ideas. And they never tried showing the user rendered views of candidate places before driving. We'll test both on HM3D, the dataset the paper itself uses, starting with the same scene, measured with the paper's own metric, and with Part 1's stop rule as the checker. Thanks for watching.
+*(93 words)*
+
+### Understand it
+
+**The one point:** Part 1 fixed ATLAS; Part 2 extends it to tasks its authors say it can't do.
+
+**Why this is the next step, not another fix:** the paper's own limitations section (VI.C) says concrete tasks like "find a bench" work, but abstract ones like "find a place to rest" don't, because ATLAS squeezes CLIP's features into 24 numbers that can't hold abstract ideas. The authors propose breaking tasks down with an LLM as future work. On p. 13 they also say rendering views of relevant places from the map, to clarify a task with the user, was "not investigated". Both are capabilities, not fixes.
+
+**How it links to Part 1:** Part 1's stop rule becomes the checker of whatever the robot finds; the ground-truth pipeline, statistics, the competitive ratio and the 3-panel videos carry over.
+
+**Why HM3D:** it is the dataset the paper itself uses in simulation (scene 00824, Table 6), it has object labels for many real houses, and the downloads are available. We start with the paper's scene.
+
+**Rules we set ourselves:** the abstract tasks and which objects count as valid are fixed before any run; the paper's metrics come first, and every metric's source is written down.
+
+Close: thank them. Every problem and fix is a numbered entry (A1–A58) in `docs/engineering_log.md`.
 
 ---
 
