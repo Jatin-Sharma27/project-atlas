@@ -9,7 +9,9 @@ Models are loaded once and shared across episodes.
 import argparse
 import csv
 import json
+import glob
 import os
+import re
 import sys
 import time
 import traceback
@@ -53,6 +55,11 @@ SD = os.path.join(os.environ["ATLAS_DATA"], "scene_datasets")
 if args.scene == "17DRP5sb8fy":   # Matterport3D example house with semantic labels (Round 5)
     scene = os.path.join(SD, "mp3d_example", "17DRP5sb8fy", "17DRP5sb8fy.glb")
     config = os.path.join(SD, "mp3d_example", "mp3d.scene_dataset_config.json")
+elif re.match(r"^\d{5}-\w+$", args.scene):  # HM3D v0.2 (Part 2): e.g. 00824-Dd4bFSTQ8gi, in val or minival
+    split = next(sp for sp in ("val", "minival", "train")
+                 if os.path.isdir(os.path.join(SD, "hm3d", sp, args.scene)))
+    scene = glob.glob(os.path.join(SD, "hm3d", split, args.scene, "*.basis.glb"))[0]
+    config = glob.glob(os.path.join(SD, "hm3d", split, f"hm3d_annotated_{split}_basis.scene_dataset_config.json"))[0]
 elif args.scene.startswith("apt_"):  # ReplicaCAD apartment layouts (Round 7): furniture are objects with exact poses
     scene = args.scene
     config = os.path.join(os.environ["ATLAS_DATA"], "replica_cad", "replicaCAD.scene_dataset_config.json")
