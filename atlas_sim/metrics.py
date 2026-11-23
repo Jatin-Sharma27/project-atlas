@@ -7,7 +7,8 @@ import os
 import numpy as np
 
 SUCCESS_RADIUS = 2.0   # m, distance from the agent to the object's FOOTPRINT on the floor plane counted as "found it"
-ALIASES = {"tv": ["tv", "tv_monitor"], "chest of drawers": ["chest_of_drawers"]}   # task word -> dataset category
+ALIASES = {"tv": ["tv", "tv_monitor"], "chest of drawers": ["chest_of_drawers"],   # task word -> dataset category
+           "sofa": ["sofa", "couch"]}                                               # HM3D says "couch" (Part 2)
 
 
 class GroundTruth:
