@@ -11,3 +11,7 @@ __pycache__/
 *.pyc
 docs/presentation/talk/video/
 docs/presentation/demo_videos/*.mp4
+
+# HM3D tars downloaded in the browser (Matterport licence, never commit)
+*.tar
+*.crdownload
