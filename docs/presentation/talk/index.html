@@ -453,8 +453,27 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
   <div class="footer"><span>ATLAS in Habitat · scripts/stats.py</span><span class="pg"></span></div>
 </section>
 
-<!-- ============ 13. Limitations ============ -->
-<section class="slide roomy" data-time="0:25" data-notes="<b>[8:55–9:20]</b> Now the honest part. Three new houses isn't many, and two of them are the same apartment with the furniture moved. Every house has its own traps, so we need a lot more. Our agent gets the floor plan for free. Our scoring is our own, not the standard benchmark. And look-alikes still fool both rules.">
+<!-- ============ 13. ATLAS's own metric ============ -->
+<section class="slide" data-time="0:35" data-notes="<b>[8:55–9:30]</b> One more check, on the paper's own terms. ATLAS reports a competitive ratio: the shortest path divided by the path the robot drove. On their robot it's 0.59. In the unseen houses, our successful runs score about 0.45. That's lower because ours keeps searching after it rejects a wrong candidate, and every rejection costs path. The paper's rule scores higher, but count the dots: half its wins started right next to the target. The ratio says how direct a success was. It can't say whether the robot stopped at the right thing, and that's exactly where the paper's rule breaks.">
+  <div class="kicker">Wrap-up · the paper's own metric</div>
+  <h2>On ATLAS's own metric: less direct successes, but far more of them</h2>
+  <div class="cols" style="grid-template-columns: 1.45fr 0.55fr">
+    <div class="figbox"><img class="fig" src="img/competitive_ratio.png" alt="Competitive ratio SP/PL per successful episode in four houses, paper's rule vs ours, with the ATLAS paper's real-robot 0.59 as a dashed line. Unseen houses: ours means 0.44, 0.48, 0.46 on 7, 14 and 10 successes; paper's rule 0.75, 0.67, 0.69 on 3, 6 and 2."></div>
+    <div class="card">
+      <p><b>Competitive ratio</b> = shortest path ÷ path driven <span class="muted">(ATLAS Table 3)</span></p>
+      <div class="stat"><div><b>0.59</b>ATLAS, real robot</div><div><b>0.44–0.48</b>ours, unseen houses</div></div>
+      <ul class="tight">
+        <li>Ours is lower: it <b>keeps searching</b> after rejecting a wrong candidate</li>
+        <li>Paper's rule: higher, but on few wins, and <b>11 of its 22 wins</b> started next to the target</li>
+        <li>The ratio can't see a <b>wrong stop</b>; success can</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer"><span>ATLAS in Habitat · scripts/part1_summary.py · log A57, A58</span><span class="pg"></span></div>
+</section>
+
+<!-- ============ 14. Limitations ============ -->
+<section class="slide roomy" data-time="0:25" data-notes="<b>[9:30–9:55]</b> Now the honest part. Three new houses isn't many, and two of them are the same apartment with the furniture moved. Every house has its own traps, so we need a lot more. Our agent gets the floor plan for free. Our scoring is our own, not the standard benchmark. And look-alikes still fool both rules.">
   <div class="kicker">Limitations</div>
   <h2>What these results do not show yet</h2>
   <div class="cols" style="grid-template-columns: 1fr 1fr">
@@ -471,28 +490,54 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
         <li><b>Labels were wrong 3 times</b> (MP3D boxes, a missed plant, a sofa called "chair"); each fix applied to both rules and logged</li>
         <li><b>Look-alikes</b> still fool both rules: armchairs → "sofa", wall monitor → "TV"</li>
         <li>Perfect position from the simulator (noise only simulated); indoor only, not the paper's km-scale outdoors</li>
+        <li>Our shortest path is an approximation: <b>9 of 47</b> competitive ratios hit the 1.0 cap (A57)</li>
       </ul>
     </div>
   </div>
   <div class="footer"><span>ATLAS in Habitat</span><span class="pg"></span></div>
 </section>
 
-<!-- ============ 14. Now / next ============ -->
-<section class="slide roomy" data-time="0:35" data-notes="<b>[9:20–9:55]</b> So what's next? First, switch to the standard scoring everyone uses, one metre and 500 steps, and re-score everything, so our numbers mean the same as everyone else's. Second, more houses. We used this Matterport house because it's the only free labelled one, and ReplicaCAD for exact labels. HM3D has over a hundred labelled houses and official test episodes, so we'd get scale and comparability. Third, take away the free floor plan and let the agent build its own map, like the real robot. Thanks for watching.">
-  <div class="kicker">Next steps</div>
-  <h2>Next: standardize the test, then move to HM3D</h2>
-  <div class="cols" style="grid-template-columns: 1.35fr 0.65fr">
+<!-- ============ 15. The journey ============ -->
+<section class="slide" data-time="0:35" data-notes="<b>[9:55–10:30]</b> So here's the whole journey. Each round answered one question, and its answer raised the next one. We ported it, and the first find was luck. Demanding more made it never stop. Checking up close worked, but we couldn't score it without ground truth. With ground truth, our rule won at home, held in an unseen house, and across three unseen houses the gain is real. What's left, look-alikes and the free floor plan, we've written down as limits, not loose ends. That closes Part 1.">
+  <div class="kicker">Part 1 · closed</div>
+  <h2>Part 1 as a journey: each round's answer raised the next question</h2>
+  <table>
+    <tr><th>Round</th><th>Question</th><th>Answer</th><th>Which led to</th></tr>
+    <tr><td>1</td><td>Does ATLAS run without ROS?</td><td>Yes; "found" the TV 4–5 m away on one "yes"</td><td>Is that stop trustworthy?</td></tr>
+    <tr><td>2</td><td>Is the stop reliable?</td><td>No: CLIP flags dark rectangles; never stops</td><td>Walk up and check</td></tr>
+    <tr><td>3</td><td>Does approach-and-verify fix it?</td><td>Mechanics work; whole-image question confirms the sofa</td><td>Need ground truth</td></tr>
+    <tr><td>4</td><td>Our stop rule vs the paper's, scored</td><td>Ours better; our own scoring had flaws</td><td>Fix scoring, ablate</td></tr>
+    <tr><td>5</td><td>Ablations, noise, map reuse</td><td><b>83% vs 25%</b>; both parts matter; reuse −54% steps</td><td>But designed in this house</td></tr>
+    <tr><td>6</td><td>Unseen house? Bigger checker?</td><td><b>67% vs 50%</b>; 7B no better than 0.5B</td><td>Real or chance?</td></tr>
+    <tr><td>7</td><td>Statistics + 2 more houses</td><td><b>+35 pts, p = 0.0002</b></td><td>Left: look-alikes</td></tr>
+    <tr><td>Wrap-up</td><td>On ATLAS's own metric?</td><td>Ratio 0.44–0.48 vs 0.59; far more successes</td><td>Part 2</td></tr>
+  </table>
+  <div class="cols" style="grid-template-columns: 1fr 1fr; flex: 0 0 auto">
+    <div class="card warn"><p><b>Known limits (measured):</b> look-alikes (armchair → sofa, monitor → TV); free floor plan (navmesh, same for both rules)</p></div>
+    <div class="card ok"><p><b>Closed:</b> 7B memory crash (counterfactual over 54 episodes); full MP3D not needed, HM3D replaces it</p></div>
+  </div>
+  <div class="footer"><span>ATLAS in Habitat · docs/rounds.md, "Part 1 summary"</span><span class="pg"></span></div>
+</section>
+
+<!-- ============ 16. Part 2 ============ -->
+<section class="slide roomy" data-time="0:35" data-notes="<b>[10:30–11:05]</b> Part 1 made ATLAS's stop reliable, but that's still fixing the paper. Part 2 asks it to do something it can't. The authors say it themselves: find a bench works, find a place to rest doesn't, because the compressed features can't hold abstract ideas. And they never tried showing the user rendered views of candidate places before driving. We'll test both on HM3D, the dataset the paper itself uses, starting with the same scene, measured with the paper's own metric, and with Part 1's stop rule as the checker. Thanks for watching.">
+  <div class="kicker">Part 2 · next</div>
+  <h2>From fixing ATLAS to extending it: tasks its authors say it can't do</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1fr">
     <div class="card ok">
-      <h3>1 · Standardize</h3>
-      <ul><li>Adopt the <b>ObjectNav</b> rules: success within <b>1 m</b>, <b>500 steps</b>, agent calls stop; report Success, SPL, SoftSPL</li>
-      <li>Re-score every past episode under them. Numbers will drop; they become comparable</li></ul>
-      <h3>2 · HM3D</h3>
-      <ul><li><b>Why MP3D so far:</b> the only free labelled Matterport house (no licence). <b>Why ReplicaCAD:</b> exact labels, free; but the same apartment twice</li>
-      <li><b>HM3D-Semantics:</b> 100+ labelled real houses; official ObjectNav validation set spans 36 houses, with published baselines</li></ul>
+      <h3>The gap, in the paper's words</h3>
+      <ul><li>"Find a bench" works; <b>"find a place to rest"</b> doesn't: the 24-number features can't hold abstract ideas <span class="muted">(Sec. VI.C)</span></li>
+      <li>Rendering views of relevant places for the user: <b>"not investigated in this work"</b> <span class="muted">(p. 13)</span></li></ul>
+      <h3>What we'll build</h3>
+      <ul><li>Break an abstract task into concrete queries on ATLAS's own map hierarchy</li>
+      <li>Render candidate views from the map and choose <b>before</b> driving</li></ul>
     </div>
     <div class="card">
-      <h3>3 · Remove the navigation privilege</h3>
-      <ul><li>Plan on the agent's <b>own</b> obstacle map, not Habitat's navmesh, as the real robot does</li></ul>
+      <h3>How we'll test it</h3>
+      <ul><li><b>HM3D</b>, the dataset the paper uses; first scene <b>00824</b>, the paper's own (Table 6)</li>
+      <li>Abstract tasks and their valid objects <b>fixed before any run</b></li>
+      <li>The paper's metrics first: <b>competitive ratio</b>, <b>mIoU</b>, time and memory; every metric's source logged</li>
+      <li>Part 1's stop rule checks what the robot finds</li></ul>
     </div>
   </div>
   <div class="footer"><span>ATLAS in Habitat · thank you</span><span class="pg"></span></div>

@@ -459,7 +459,45 @@ def fig_timelines(rows, target="tv"):
     save(fig, f"timeline_{target}.png")
 
 
+# --- 9. ATLAS's own navigation metric: competitive ratio SP/PL (paper Table 3) ---------------------------------
+def fig_competitive_ratio(path="outputs/part1/summary.json"):
+    """One dot per successful episode whose start was > 0.5 m (path) from the 2 m goal zone; the ratio is undefined
+    when the robot starts already next to the target (SP ~ 0), so those successes are counted under the dots."""
+    if not os.path.exists(path):
+        return
+    s = json.load(open(path))
+    houses = list(dict.fromkeys(e["house"] for e in s["episodes"]))
+    rng = np.random.default_rng(0)
+    fig, ax = plt.subplots(figsize=(10, 4.6))
+    for i, h in enumerate(houses):
+        for j, v in enumerate(("paper", "ours")):
+            eps = [e for e in s["episodes"] if e["house"] == h and e["variant"] == v and e["success"]]
+            rs = [e["ratio"] for e in eps if e["ratio"] is not None]
+            x = i + (j - 0.5) * 0.34
+            ax.scatter(x + rng.uniform(-0.06, 0.06, len(rs)), rs, s=46, color=COL[v], edgecolor=SURFACE,
+                       linewidth=1.5, zorder=3, label=NAME[v] if i == 0 else None)
+            if rs:
+                ax.plot([x - 0.12, x + 0.12], [np.mean(rs)] * 2, color=INK, linewidth=2.2, zorder=4)
+            ax.text(x, 0.02, f"{len(rs)} of {len(eps)}", ha="center", va="bottom", fontsize=8.5, color=INK2)
+    ax.axhline(s["atlas_sp_ratio"], color=INK2, linestyle="--", linewidth=1, zorder=2)
+    ax.text(len(houses) - 0.5, s["atlas_sp_ratio"] + 0.02, "ATLAS paper, real robot (Table 3): 0.59",
+            ha="right", va="bottom", fontsize=8.5, color=INK2)
+    ax.set_xticks(range(len(houses)))
+    ax.set_xticklabels([h.replace(" (", "\n(") for h in houses], fontsize=9)
+    ax.set_xlim(-0.6, len(houses) - 0.4)
+    ax.set_ylim(0, 1.05)
+    ax.set_ylabel("competitive ratio SP / PL\n(1 = drove the shortest path)")
+    ax.set_title("ATLAS's own metric on our runs: how direct was the path in each successful episode?", loc="left",
+                 pad=28)
+    ax.legend(loc="lower left", fontsize=9, ncol=2, bbox_to_anchor=(0, 1.0))
+    fig.text(0.01, -0.06, "Dots = successful episodes (2 m rule); bar = mean. 'k of n' under each group: k successes "
+             "had a defined ratio (shown at the bottom), the rest began already within reach of the target (shortest path < 0.5 m).",
+             fontsize=8.5, color=INK2)
+    save(fig, "competitive_ratio.png")
+
+
 if __name__ == "__main__":
+    fig_competitive_ratio()
     apt = load("outputs/round5/apartment") or load("outputs/round4/eval")
     # MP3D: the Round 6 re-run with corrected ground truth (Round 5 MP3D labels were wrong, A50)
     mp3d = load("outputs/round6/mp3d")
