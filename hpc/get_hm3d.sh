@@ -2,7 +2,7 @@
 # Part 2, Step 0: download HM3D v0.2 (Habitat-Matterport 3D, academic non-commercial terms:
 # https://matterport.com/matterport-end-user-license-agreement-academic-use-model-data). It is the dataset the ATLAS
 # paper itself uses in simulation (scene 00824, its Table 6). Direct links from
-# https://github.com/matterport/habitat-matterport-3dresearch (no login needed, checked 23 Nov 2026).
+# https://github.com/matterport/habitat-matterport-3dresearch (NOTE: they need a Matterport login, A60; this script only works where curl has that login. In practice: download in the browser and stream into /scratch with srun tar -x).
 #
 #   bash hpc/bg.sh start hm3d_minival bash hpc/get_hm3d.sh minival      (~630 MB, smoke test)
 #   bash hpc/bg.sh start hm3d_val     bash hpc/get_hm3d.sh val          (~5.3 GB)
