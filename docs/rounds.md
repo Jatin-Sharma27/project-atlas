@@ -431,3 +431,52 @@ couch lights up and both rules succeed. That start is within reach of a couch, s
 **Comparison (fixed now):** paper+LLM and ours+LLM, the 8 tasks × the same 3 starts (48 episodes,
 `hpc/part2_step4.sbatch`). Paired with Step 3 (same rule given the phrase: what the decomposition adds) and with
 Step 1 (concrete twin: how much of the gap it closes). Starts within reach of an answer reported separately (A58).
+
+### Step 4 results (job 16458, 48 episodes, 64 min; full report `outputs/part2/step4/report.md`)
+
+![](../outputs/plots/part2_step4_gain.png)
+![](../outputs/plots/part2_step4_tasks.png)
+![](../outputs/plots/part2_step4_outcomes.png)
+
+| | Paper's rule, phrase | Paper + LLM words | Ours, phrase | **Ours + LLM words** | source |
+|---|---|---|---|---|---|
+| success | 4/24 = 17% [7–36%] | 4/24 = 17% [7–36%] | 4/24 = 17% [7–36%] | **9/24 = 38% [21–57%]** | 2 m, Anderson 2018; Wilson 1927 |
+| success, starts not within reach | 0/19 | 0/19 | 2/19 | **5/19** | A58 |
+| SPL | 0.00 | 0.00 | 0.07 | **0.25** | Anderson 2018 |
+| competitive ratio SP/PL | – | – | 0.62 (2) | **0.95 (5)** | ATLAS Table 3: 0.59 |
+| CLIP at visible answers | 0.53 | 0.75 | 0.32 | 0.60 | Part 1 diagnostic; A63 |
+| peak GPU memory (GB) | 15.3 | 16.4 | 14.7 | 15.5 | ATLAS Table 6: 9.68 (mapping only) |
+
+Paired (clusters = task × start, cluster bootstrap; exact McNemar):
+- **ours + words vs ours + phrase: +21 pts [−4, +46], 7 episodes won vs 2 lost, p = 0.18.** Direction clear, 24 pairs too few to call it.
+- ours + words vs paper + words: +21 pts [0, +42], 6 vs 1, p = 0.13.
+- paper + words vs paper + phrase: **identical** (0 vs 0). The same 4 episodes, all from starts within reach of an answer.
+- **Gap closed (tasks with a concrete twin): ours 11% (phrase) → 56% (words) vs 61% (concrete word) = 0.89 of the gap.**
+  Per start, ours + words ends exactly like ours on the concrete word for wash, cold and meal (`✗✗✓`, `·✓✗`, `✓✓✗`), and
+  matches it on rest (`✓✓✓`). For the paper's rule the ratio is undefined: its concrete twin (17%) is *below* its phrase (28%).
+
+**What it means.**
+1. **Decomposition + our stop rule turns abstract tasks back into concrete ones.** Rest went 0/3 → 3/3 (couch ×2,
+   sofa chair); cook 1/3 → 2/3 (stove, oven, both from far starts); wash and cold gained the one start the concrete
+   word wins. The A63 blind spot is gone: CLIP at the answers went 0.32 → 0.60.
+2. **The paper's rule gets nothing from better words.** CLIP improves just as much (0.53 → 0.75), yet the successes
+   do not change: its stop is "the first LLaVA yes", and LLaVA already said yes too early (Step 3). Better
+   perception does not fix the stop, so the stop is the bottleneck for the paper's agent and the Round 4 fix is a
+   prerequisite for the LLM to help.
+3. **The new failure is the LLM's own list.** 6 of ours + words' 13 wrong stops (and 2 of paper + words) are beside an
+   object the LLM proposed that the frozen list does not accept: a couch for "warm up" (×2, LLaVA P(yes) 0.93/0.95:
+   it is a couch, so the check is right and the word is wrong), chairs for "work on a laptop" (×3), a microwave for
+   "family meal". The stop rule faithfully checks the words; the words decide which objects are "right". Toilet, work
+   and warm are still 0/3 (toilet: still never seen from 2 starts, as in Step 3).
+4. Cost: one 7B text call per task (offline here), +0.8 GB peak GPU vs ours (more text classes); map update ≈ 0.28 s.
+
+**Checked against the episode files:** warm s0 final frame shows the agent at the living-room couch with CLIP lit on
+it; rest successes are couch/sofa chair by `nearest_answer`; paper's 4 successes are rest s0, s2, meal s1, cook s2,
+all within reach (A58 list). The report's "beside a proposed non-answer" class first missed these (it looked only at
+the 2 nearest object centres; a fan's centre is nearer than a couch's), then over-matched (towel ~ paper towel
+dispenser); final rule: any object centre within 2.5 m whose head noun equals a proposed word's.
+
+**Takeaway → Step 5 candidate.** The words are a guess made blind. The remaining errors are "right check, wrong
+object" (couch for warm-up) and "never saw it" (toilet). Both point to choosing among candidates *before* driving
+(render-before-drive, Step 5), or ranking the words by how well they fit the request instead of treating all four
+as equal answers.
