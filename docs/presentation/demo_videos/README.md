@@ -32,3 +32,15 @@ Every video the talk deck uses, renamed by round, house, target and outcome. Eac
 **In the deck:** slides 6 and 8 still show their poster frames if you don't press V, so skipping a video doesn't leave a black box.
 
 These files are copies; the originals stay in `outputs/`. The `.mp4` files are git-ignored (about 60 MB), so copy this folder along with `talk/` when moving the presentation.
+
+## Part 2 videos (abstract tasks, HM3D)
+
+Made by `scripts/part2_demo.py` from the episode logs (timestamps in each `.md`).
+
+| # | Part | House | Find | Rule | Outcome | Length |
+|---|---|---|---|---|---|---|
+| 10 | P2 | 00824 | place to rest | ours | Out of steps (400), ended 2.57 m from the nearest answer | 33 s |
+| 11 | P2 | 00824 | place to rest | ours + words | Success, 1.35 m from the nearest answer (couch) | 4 s |
+| 12 | P2 | 00824 | place to cook dinner | paper | Wrong stop, 2.26 m from the nearest answer (VLM yes (paper rule)) | 4 s |
+| 13 | P2 | 00824 | place to cook dinner | ours + words | Success, 1.63 m from the nearest answer (stove) | 6 s |
+| 14 | P2 | 00824 | place to warm up on a cold evening | ours + words | Wrong stop, 7.55 m from the nearest answer (VLM confirmed (mean P(yes) 0.93)) | 4 s |

@@ -520,7 +520,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 </section>
 
 <!-- ============ 16. Part 2 ============ -->
-<section class="slide roomy" data-time="0:35" data-notes="<b>[10:30–11:05]</b> Part 1 made ATLAS's stop reliable, but that's still fixing the paper. Part 2 asks it to do something it can't. The authors say it themselves: find a bench works, find a place to rest doesn't, because the compressed features can't hold abstract ideas. And they never tried showing the user rendered views of candidate places before driving. We'll test both on HM3D, the dataset the paper itself uses, starting with the same scene, measured with the paper's own metric, and with Part 1's stop rule as the checker. Thanks for watching.">
+<section class="slide roomy" data-time="0:35" data-notes="<b>[10:30–11:05]</b> Part 1 made ATLAS's stop reliable, but that's still fixing the paper. Part 2 asks it to do something it can't. The authors say it themselves: find a bench works, find a place to rest doesn't, because the compressed features can't hold abstract ideas. And they never tried showing the user rendered views of candidate places before driving. We'll test both on HM3D, the dataset the paper itself uses, starting with the same scene, measured with the paper's own metric, and with Part 1's stop rule as the checker. Here is what happened.">
   <div class="kicker">Part 2 · next</div>
   <h2>From fixing ATLAS to extending it: tasks its authors say it can't do</h2>
   <div class="cols" style="grid-template-columns: 1fr 1fr">
@@ -540,8 +540,106 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
       <li>Part 1's stop rule checks what the robot finds</li></ul>
     </div>
   </div>
-  <div class="footer"><span>ATLAS in Habitat · thank you</span><span class="pg"></span></div>
+  <div class="footer"><span>ATLAS in Habitat · Part 2 plan (24 Nov)</span><span class="pg"></span></div>
 </section>
+<section class="slide" data-time="0:40" data-notes="<b>[11:05–11:45]</b> First the paper's own house, 00824, before anything new. With the concrete word, sofa, sink, toilet, our Part 1 rule wins again, by 44 points, more than in Part 1. Then we wrote down eight abstract tasks, each a place to do something, with every accepted object picked by its ID in the house's labels. All of that was fixed before a single abstract run, together with three predictions. The first one says our own Part 1 fix will hurt: its look-alike list contains bed and sofa, which are exactly the answers for 'place to rest'.">
+  <div class="kicker">Part 2 · HM3D, the paper's dataset</div>
+  <h2>Eight abstract tasks on the paper's own house, answers fixed before any run</h2>
+  <div class="cols" style="grid-template-columns: 1.15fr 0.85fr">
+    <div class="card">
+      <table>
+        <tr><th>Task ("find a …")</th><th>Accepted answers in 00824</th></tr>
+        <tr><td>place to rest <span class="muted small">(the paper's example)</span></td><td>3 beds, 3 couches, 2 sofa chairs, bench</td></tr>
+        <tr><td>place to wash your hands</td><td>3 sinks</td></tr>
+        <tr><td>place to keep food cold</td><td>refrigerator</td></tr>
+        <tr><td>place to eat a family meal</td><td>dining table <span class="muted small">(not the counter)</span></td></tr>
+        <tr><td>place to use the bathroom</td><td>2 toilets</td></tr>
+        <tr><td>place to cook dinner</td><td>stove, oven, microwave</td></tr>
+        <tr><td>place to work on a laptop</td><td>desk</td></tr>
+        <tr><td>place to warm up on a cold evening</td><td>fireplace</td></tr>
+      </table>
+      <p class="small muted">Success = stop within 2 m of any accepted object (Anderson 2018). Same 3 starts for every rule.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
+      <div class="card ok">
+        <h3>Step 1 · concrete words still work here</h3>
+        <div class="stat"><div><b>17% → 61%</b>paper → ours, 6 objects</div><div><b>+44 pts</b>p = 0.008</div></div>
+        <p class="small muted">Competitive ratio 0.73 on our successes (ATLAS Table 3: 0.59)</p>
+      </div>
+      <div class="card new">
+        <h3>Written down before running</h3>
+        <ul class="tight"><li>Task list, answer IDs, success rule (frozen file)</li>
+        <li><b>Prediction 1:</b> our look-alike list contains <b>bed, sofa, table</b> = the answers for "rest" → our heatmap goes dark on them</li>
+        <li>All 22 answers checked reachable on CPU first</li></ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>ATLAS in Habitat · Part 2 Steps 0–2 · A60–A62</span><span class="pg"></span></div>
+</section>
+<section class="slide" data-time="0:45" data-notes="<b>[11:45–12:30]</b> Then the unchanged agent on the abstract tasks. The paper's rule gets four of twenty-four, but all four started right next to an answer; from the other nineteen starts, zero. Ours drops from 61 to 11 percent on the same starts: just saying 'place to wash your hands' instead of 'sink' costs 50 points. And prediction one came true. Look at the video: couches and beds are in view, the green band at the bottom, but the heatmap stays dark blue, LLaVA is never asked, and it runs out of steps. Our look-alike list was pushing the answers into the 'not this' column. The paper names this limit; this is its first measurement.">
+  <div class="kicker">Part 2 · Step 3</div>
+  <h2>Abstract wording costs our agent 50 points, and our own fix hides the answers</h2>
+  <div class="cols" style="grid-template-columns: 0.8fr 1fr">
+    <div class="vid"><video src="video/p2_rest_ours_phrase.mp4" poster="img/poster_p2_rest_ours_phrase.jpg" data-rate="3" preload="auto" muted playsinline></video>
+      <div class="lab ours"><span>Ours · "place to rest"</span><span>map stays dark, out of steps</span></div></div>
+    <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
+      <div class="card bad" style="gap:6px">
+        <ul class="tight"><li>Paper's rule <b>4 / 24</b>, all from starts beside an answer: <b>0 of the other 19</b></li>
+        <li>Ours, same starts: concrete word <b>61% → abstract 11%</b> (−50 pts [−75, −20], p = 0.004)</li>
+        <li>CLIP on visible answers for "rest": ours <b>0.013</b> (plain CLIP 0.42; ours given "sofa" 0.69)</li></ul>
+      </div>
+      <div class="figbox" style="flex:1"><img class="fig" src="img/part2_step3_clip.png" alt="Mean CLIP relevancy on visible answers per abstract task: for place to rest, the paper's plain CLIP scores 0.41 and ours 0.01."><div class="cap">Prediction 1 confirmed: our look-alike list contains the answers (log A63)</div></div>
+    </div>
+  </div>
+  <div class="footer"><span>ATLAS in Habitat · Part 2 Step 3 · A63</span><span class="pg"></span></div>
+</section>
+<section class="slide" data-time="0:50" data-notes="<b>[12:30–13:20]</b> So we did what the paper suggests and let a language model break the task down, once, before any run, seeing only the phrase. The 7-billion-parameter model turns 'place to rest' into bed, couch, chair, ottoman. CLIP scores those words, the look-alike list drops anything that means the same, and LLaVA is asked about the objects. Same start as before: now the couch lights up and it succeeds. Over all 24: ours goes from 4 to 9, and closes 89 percent of the gap back to the concrete words. The paper's rule gets exactly the same four as before: its heatmap improves too, but it still stops on the first yes, so better words can't help it. That's the second time the stop rule turns out to be the bottleneck.">
+  <div class="kicker">Part 2 · Step 4</div>
+  <h2>LLM words: ours 4 → 9 of 24, the paper's rule stays at 4</h2>
+  <div class="cols" style="grid-template-columns: 0.8fr 1fr">
+    <div class="vid"><video src="video/p2_rest_ours_words.mp4" poster="img/poster_p2_rest_ours_words.jpg" data-rate="1" preload="auto" muted playsinline></video>
+      <div class="lab ours"><span>Ours + words · "rest", same start as before</span><span>couch, success</span></div></div>
+    <div style="display:flex;flex-direction:column;gap:10px;min-height:0">
+      <div class="card new" style="gap:6px">
+        <h3>Three changes, nothing else</h3>
+        <ul class="tight"><li>7B LLM, <b>phrase only</b>, once: rest → <i>bed, couch, chair, ottoman</i></li>
+        <li>CLIP scores the words (merged into ATLAS's task column)</li>
+        <li>Look-alikes that mean the same as a word are dropped (CLIP similarity ≥ 0.95)</li></ul>
+      </div>
+      <div class="card" style="gap:6px">
+        <div class="stat"><div><b>4 → 9 / 24</b>ours, phrase → words</div><div><b>89%</b>of the gap to concrete closed</div><div><b>4 → 4</b>paper's rule</div></div>
+        <p class="small muted">+21 pts [−4, +46], p = 0.18 on 24 pairs: direction clear, more houses needed (next slides)</p>
+      </div>
+      <div class="figbox" style="flex:1"><img class="fig" src="img/part2_step4_tasks.png" alt="Success per abstract task: light bars given the phrase, solid bars given the LLM words, black ticks the concrete word; ours with words reaches 100% on rest and matches the concrete word on wash, cold and meal."></div>
+    </div>
+  </div>
+  <div class="footer"><span>ATLAS in Habitat · Part 2 Step 4 · A64</span><span class="pg"></span></div>
+</section>
+<section class="slide" data-time="0:40" data-notes="<b>[13:20–14:00]</b> What's left is mostly the words themselves. For 'warm up on a cold evening' the model listed couch first. CLIP finds a couch, LLaVA is right that it is a couch, and the robot stops there. Six of our thirteen wrong stops are like that: the check is right, the word is wrong. We also built the paper's other idea, rendering a view of a candidate from the robot's own map before driving to it. Before spending GPU hours we measured how much it could save: zero. Every long drive ended in a correct confirmation, because candidates are usually picked within reach. So we report it as a measured negative and didn't run it.">
+  <div class="kicker">Part 2 · what's left</div>
+  <h2>What's left: wrong LLM words; imagining before driving saves nothing</h2>
+  <div class="cols" style="grid-template-columns: 0.8fr 1fr">
+    <div class="vid"><video src="video/p2_warm_ours_words_couch.mp4" poster="img/poster_p2_warm_ours_words_couch.jpg" data-rate="1" preload="auto" muted playsinline></video>
+      <div class="lab ours"><span>Ours + words · "warm up …"</span><span>stops at the couch</span></div></div>
+    <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
+      <div class="card warn" style="gap:6px">
+        <h3>Right check, wrong word</h3>
+        <ul class="tight"><li>LLM words for "warm up": <i>couch</i>, radiator, blanket, fireplace</li>
+        <li>LLaVA: "is there a couch …?" <b>P(yes) 0.93</b>, correct, and the robot stops</li>
+        <li><b>6 of 13</b> wrong stops are beside an object the LLM proposed but isn't an answer (couch, chairs, microwave)</li></ul>
+      </div>
+      <div class="card bad" style="gap:6px">
+        <h3>Render before driving (paper p. 13): built, measured, not run</h3>
+        <ul class="tight"><li>Renders the robot's <b>own</b> Gaussian map from the spot it would check from</li>
+        <li>Steps spent driving to a candidate later rejected: <b>0 of 2,638</b>; all 13 long drives ended confirmed</li>
+        <li>A skip-the-drive rule can only lose true answers here → reported as a negative (A65)</li></ul>
+      </div>
+      <div class="figbox" style="flex:1"><img class="fig" src="img/part2_step4_outcomes.png" alt="How abstract-task episodes ended for the four variants; ours with words has 9 successes, 6 stops beside an LLM-proposed non-answer, 6 other wrong stops, 2 out of steps."></div>
+    </div>
+  </div>
+  <div class="footer"><span>ATLAS in Habitat · Part 2 Steps 4–5 · A64, A65</span><span class="pg"></span></div>
+</section>
+<!--P2-SCENES-->
 
 </div>
 <div id="notes"></div>
