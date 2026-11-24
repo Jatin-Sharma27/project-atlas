@@ -1,0 +1,6258 @@
+[
+ {
+  "id": 0,
+  "category": "unknown",
+  "points": 12983,
+  "source": "geometry",
+  "center": [
+   1.411,
+   -3.796,
+   1.526
+  ],
+  "size": [
+   10.119,
+   2.19,
+   7.978
+  ]
+ },
+ {
+  "id": 1,
+  "category": "wall",
+  "points": 25692,
+  "source": "geometry",
+  "center": [
+   7.112,
+   -7.116,
+   1.972
+  ],
+  "size": [
+   0.041,
+   1.398,
+   1.052
+  ]
+ },
+ {
+  "id": 2,
+  "category": "wall",
+  "points": 58108,
+  "source": "geometry",
+  "center": [
+   6.234,
+   -7.88,
+   1.569
+  ],
+  "size": [
+   1.091,
+   1.743,
+   0.026
+  ]
+ },
+ {
+  "id": 3,
+  "category": "door frame",
+  "points": 16141,
+  "source": "geometry",
+  "center": [
+   5.608,
+   -7.877,
+   1.393
+  ],
+  "size": [
+   0.918,
+   1.413,
+   0.018
+  ]
+ },
+ {
+  "id": 4,
+  "category": "door",
+  "points": 42088,
+  "source": "geometry",
+  "center": [
+   5.623,
+   -7.883,
+   1.315
+  ],
+  "size": [
+   0.726,
+   1.316,
+   0.014
+  ]
+ },
+ {
+  "id": 5,
+  "category": "wall",
+  "points": 9479,
+  "source": "geometry",
+  "center": [
+   5.1,
+   -7.39,
+   1.516
+  ],
+  "size": [
+   0.017,
+   1.372,
+   0.937
+  ]
+ },
+ {
+  "id": 6,
+  "category": "door frame",
+  "points": 58802,
+  "source": "geometry",
+  "center": [
+   5.026,
+   -6.772,
+   1.305
+  ],
+  "size": [
+   0.168,
+   1.526,
+   0.899
+  ]
+ },
+ {
+  "id": 7,
+  "category": "wall",
+  "points": 27247,
+  "source": "geometry",
+  "center": [
+   5.949,
+   -6.299,
+   1.606
+  ],
+  "size": [
+   1.617,
+   1.3,
+   0.016
+  ]
+ },
+ {
+  "id": 8,
+  "category": "door frame",
+  "points": 8486,
+  "source": "geometry",
+  "center": [
+   5.718,
+   -6.304,
+   1.367
+  ],
+  "size": [
+   0.884,
+   1.423,
+   0.017
+  ]
+ },
+ {
+  "id": 9,
+  "category": "door",
+  "points": 36921,
+  "source": "geometry",
+  "center": [
+   5.711,
+   -6.294,
+   1.251
+  ],
+  "size": [
+   0.664,
+   1.288,
+   0.012
+  ]
+ },
+ {
+  "id": 10,
+  "category": "cabinet",
+  "points": 16073,
+  "source": "geometry",
+  "center": [
+   6.935,
+   -7.624,
+   1.87
+  ],
+  "size": [
+   0.313,
+   0.882,
+   0.406
+  ]
+ },
+ {
+  "id": 11,
+  "category": "cabinet",
+  "points": 15215,
+  "source": "geometry",
+  "center": [
+   6.855,
+   -6.546,
+   1.85
+  ],
+  "size": [
+   0.146,
+   0.86,
+   0.431
+  ]
+ },
+ {
+  "id": 12,
+  "category": "rod",
+  "points": 1217,
+  "source": "geometry",
+  "center": [
+   6.988,
+   -7.105,
+   2.079
+  ],
+  "size": [
+   0.275,
+   0.08,
+   0.624
+  ]
+ },
+ {
+  "id": 13,
+  "category": "washer-dryer",
+  "points": 23825,
+  "source": "geometry",
+  "center": [
+   6.614,
+   -7.383,
+   0.759
+  ],
+  "size": [
+   0.595,
+   0.923,
+   0.651
+  ]
+ },
+ {
+  "id": 14,
+  "category": "washer-dryer",
+  "points": 19356,
+  "source": "geometry",
+  "center": [
+   6.586,
+   -6.665,
+   0.753
+  ],
+  "size": [
+   0.61,
+   0.914,
+   0.631
+  ]
+ },
+ {
+  "id": 15,
+  "category": "ceiling",
+  "points": 3441,
+  "source": "geometry",
+  "center": [
+   6.584,
+   -7.194,
+   2.739
+  ],
+  "size": [
+   0.879,
+   0.01,
+   1.155
+  ]
+ },
+ {
+  "id": 16,
+  "category": "floor",
+  "points": 13316,
+  "source": "geometry",
+  "center": [
+   5.721,
+   -7.057,
+   0.081
+  ],
+  "size": [
+   1.1,
+   0.169,
+   1.323
+  ]
+ },
+ {
+  "id": 17,
+  "category": "cabinet",
+  "points": 6489,
+  "source": "geometry",
+  "center": [
+   5.103,
+   -7.541,
+   1.333
+  ],
+  "size": [
+   0.012,
+   0.853,
+   0.333
+  ]
+ },
+ {
+  "id": 18,
+  "category": "wall",
+  "points": 194623,
+  "source": "geometry",
+  "center": [
+   2.965,
+   -8.135,
+   1.263
+  ],
+  "size": [
+   3.397,
+   1.933,
+   0.088
+  ]
+ },
+ {
+  "id": 19,
+  "category": "wall",
+  "points": 100567,
+  "source": "geometry",
+  "center": [
+   2.786,
+   -11.607,
+   1.285
+  ],
+  "size": [
+   3.641,
+   1.622,
+   0.043
+  ]
+ },
+ {
+  "id": 20,
+  "category": "wall",
+  "points": 97703,
+  "source": "geometry",
+  "center": [
+   0.722,
+   -9.845,
+   1.21
+  ],
+  "size": [
+   0.107,
+   2.04,
+   3.11
+  ]
+ },
+ {
+  "id": 21,
+  "category": "wall",
+  "points": 201024,
+  "source": "geometry",
+  "center": [
+   4.754,
+   -9.777,
+   1.277
+  ],
+  "size": [
+   0.081,
+   1.819,
+   3.122
+  ]
+ },
+ {
+  "id": 22,
+  "category": "couch",
+  "points": 82799,
+  "source": "geometry",
+  "center": [
+   2.379,
+   -11.045,
+   0.402
+  ],
+  "size": [
+   1.924,
+   0.638,
+   0.842
+  ]
+ },
+ {
+  "id": 23,
+  "category": "window",
+  "points": 161944,
+  "source": "geometry",
+  "center": [
+   4.926,
+   -9.286,
+   1.025
+  ],
+  "size": [
+   0.09,
+   1.568,
+   1.582
+  ]
+ },
+ {
+  "id": 24,
+  "category": "window frame",
+  "points": 10428,
+  "source": "geometry",
+  "center": [
+   4.826,
+   -9.301,
+   0.915
+  ],
+  "size": [
+   0.104,
+   1.934,
+   1.753
+  ]
+ },
+ {
+  "id": 25,
+  "category": "chair",
+  "points": 16501,
+  "source": "geometry",
+  "center": [
+   4.608,
+   -9.624,
+   0.296
+  ],
+  "size": [
+   0.699,
+   0.661,
+   0.512
+  ]
+ },
+ {
+  "id": 26,
+  "category": "table",
+  "points": 1995,
+  "source": "geometry",
+  "center": [
+   0.931,
+   -10.506,
+   0.141
+  ],
+  "size": [
+   0.432,
+   0.456,
+   0.374
+  ]
+ },
+ {
+  "id": 27,
+  "category": "lamp",
+  "points": 4101,
+  "source": "geometry",
+  "center": [
+   0.888,
+   -10.528,
+   0.709
+  ],
+  "size": [
+   0.452,
+   0.598,
+   0.335
+  ]
+ },
+ {
+  "id": 28,
+  "category": "pouffe",
+  "points": 14042,
+  "source": "geometry",
+  "center": [
+   1.272,
+   -9.537,
+   0.113
+  ],
+  "size": [
+   0.984,
+   0.423,
+   0.811
+  ]
+ },
+ {
+  "id": 29,
+  "category": "table",
+  "points": 11384,
+  "source": "geometry",
+  "center": [
+   1.101,
+   -8.374,
+   0.236
+  ],
+  "size": [
+   0.624,
+   0.412,
+   0.555
+  ]
+ },
+ {
+  "id": 30,
+  "category": "tv",
+  "points": 73798,
+  "source": "geometry",
+  "center": [
+   1.852,
+   -8.416,
+   1.799
+  ],
+  "size": [
+   0.991,
+   0.987,
+   0.676
+  ]
+ },
+ {
+  "id": 31,
+  "category": "ceiling",
+  "points": 149190,
+  "source": "geometry",
+  "center": [
+   2.796,
+   -9.974,
+   2.301
+  ],
+  "size": [
+   3.572,
+   0.277,
+   3.113
+  ]
+ },
+ {
+  "id": 32,
+  "category": "ceiling lamp",
+  "points": 6767,
+  "source": "geometry",
+  "center": [
+   2.635,
+   -9.857,
+   2.087
+  ],
+  "size": [
+   0.438,
+   0.396,
+   0.556
+  ]
+ },
+ {
+  "id": 33,
+  "category": "window",
+  "points": 32864,
+  "source": "geometry",
+  "center": [
+   3.882,
+   -11.676,
+   1.334
+  ],
+  "size": [
+   0.829,
+   0.797,
+   0.026
+  ]
+ },
+ {
+  "id": 34,
+  "category": "unknown",
+  "points": 1219,
+  "source": "geometry",
+  "center": [
+   3.671,
+   -11.684,
+   0.945
+  ],
+  "size": [
+   0.143,
+   0.142,
+   0.01
+  ]
+ },
+ {
+  "id": 35,
+  "category": "window",
+  "points": 28815,
+  "source": "geometry",
+  "center": [
+   2.742,
+   -11.654,
+   1.325
+  ],
+  "size": [
+   0.793,
+   0.817,
+   0.019
+  ]
+ },
+ {
+  "id": 36,
+  "category": "window",
+  "points": 13711,
+  "source": "geometry",
+  "center": [
+   1.629,
+   -11.682,
+   1.287
+  ],
+  "size": [
+   0.745,
+   0.768,
+   0.012
+  ]
+ },
+ {
+  "id": 37,
+  "category": "furniture",
+  "points": 25149,
+  "source": "geometry",
+  "center": [
+   4.156,
+   -11.163,
+   0.313
+  ],
+  "size": [
+   0.799,
+   0.591,
+   0.895
+  ]
+ },
+ {
+  "id": 38,
+  "category": "fan",
+  "points": 4352,
+  "source": "geometry",
+  "center": [
+   4.499,
+   -11.04,
+   0.758
+  ],
+  "size": [
+   0.434,
+   0.291,
+   0.289
+  ]
+ },
+ {
+  "id": 39,
+  "category": "decoration",
+  "points": 1268,
+  "source": "geometry",
+  "center": [
+   1.679,
+   -11.682,
+   1.138
+  ],
+  "size": [
+   0.243,
+   0.326,
+   0.012
+  ]
+ },
+ {
+  "id": 40,
+  "category": "unknown",
+  "points": 374,
+  "source": "geometry",
+  "center": [
+   2.77,
+   -11.659,
+   0.915
+  ],
+  "size": [
+   0.095,
+   0.086,
+   0.009
+  ]
+ },
+ {
+  "id": 41,
+  "category": "unknown",
+  "points": 664,
+  "source": "geometry",
+  "center": [
+   2.426,
+   -11.659,
+   0.967
+  ],
+  "size": [
+   0.099,
+   0.187,
+   0.009
+  ]
+ },
+ {
+  "id": 42,
+  "category": "unknown",
+  "points": 807,
+  "source": "geometry",
+  "center": [
+   4.206,
+   -11.689,
+   0.942
+  ],
+  "size": [
+   0.148,
+   0.131,
+   0.009
+  ]
+ },
+ {
+  "id": 43,
+  "category": "unknown",
+  "points": 886,
+  "source": "geometry",
+  "center": [
+   3.006,
+   -11.661,
+   0.97
+  ],
+  "size": [
+   0.106,
+   0.177,
+   0.012
+  ]
+ },
+ {
+  "id": 44,
+  "category": "unknown",
+  "points": 260,
+  "source": "geometry",
+  "center": [
+   4.068,
+   -11.688,
+   0.918
+  ],
+  "size": [
+   0.096,
+   0.101,
+   0.01
+  ]
+ },
+ {
+  "id": 45,
+  "category": "unknown",
+  "points": 864,
+  "source": "geometry",
+  "center": [
+   0.955,
+   -11.46,
+   1.83
+  ],
+  "size": [
+   0.201,
+   0.31,
+   0.288
+  ]
+ },
+ {
+  "id": 46,
+  "category": "wall",
+  "points": 1663,
+  "source": "geometry",
+  "center": [
+   1.114,
+   -11.643,
+   1.294
+  ],
+  "size": [
+   0.044,
+   0.821,
+   0.078
+  ]
+ },
+ {
+  "id": 47,
+  "category": "wall",
+  "points": 747,
+  "source": "geometry",
+  "center": [
+   1.597,
+   -11.634,
+   0.834
+  ],
+  "size": [
+   0.838,
+   0.019,
+   0.079
+  ]
+ },
+ {
+  "id": 48,
+  "category": "wall",
+  "points": 163,
+  "source": "geometry",
+  "center": [
+   2.069,
+   -11.631,
+   1.286
+  ],
+  "size": [
+   0.022,
+   0.795,
+   0.071
+  ]
+ },
+ {
+  "id": 49,
+  "category": "wall",
+  "points": 92,
+  "source": "geometry",
+  "center": [
+   1.57,
+   -11.627,
+   1.759
+  ],
+  "size": [
+   0.926,
+   0.019,
+   0.052
+  ]
+ },
+ {
+  "id": 50,
+  "category": "window frame",
+  "points": 2632,
+  "source": "geometry",
+  "center": [
+   1.596,
+   -11.655,
+   1.305
+  ],
+  "size": [
+   0.899,
+   0.909,
+   0.061
+  ]
+ },
+ {
+  "id": 51,
+  "category": "window",
+  "points": 19294,
+  "source": "geometry",
+  "center": [
+   0.582,
+   -9.967,
+   1.318
+  ],
+  "size": [
+   0.106,
+   0.802,
+   0.785
+  ]
+ },
+ {
+  "id": 52,
+  "category": "wall",
+  "points": 1379,
+  "source": "geometry",
+  "center": [
+   0.687,
+   -9.938,
+   1.753
+  ],
+  "size": [
+   0.125,
+   0.02,
+   0.765
+  ]
+ },
+ {
+  "id": 53,
+  "category": "wall",
+  "points": 607,
+  "source": "geometry",
+  "center": [
+   0.682,
+   -9.513,
+   1.332
+  ],
+  "size": [
+   0.129,
+   0.823,
+   0.02
+  ]
+ },
+ {
+  "id": 54,
+  "category": "wall",
+  "points": 1312,
+  "source": "geometry",
+  "center": [
+   0.64,
+   -9.95,
+   0.838
+  ],
+  "size": [
+   0.236,
+   0.093,
+   0.756
+  ]
+ },
+ {
+  "id": 55,
+  "category": "wall",
+  "points": 852,
+  "source": "geometry",
+  "center": [
+   0.693,
+   -8.49,
+   1.276
+  ],
+  "size": [
+   0.131,
+   0.726,
+   0.024
+  ]
+ },
+ {
+  "id": 56,
+  "category": "wall",
+  "points": 2315,
+  "source": "geometry",
+  "center": [
+   3.868,
+   -11.64,
+   0.844
+  ],
+  "size": [
+   0.821,
+   0.037,
+   0.083
+  ]
+ },
+ {
+  "id": 57,
+  "category": "wall",
+  "points": 1034,
+  "source": "geometry",
+  "center": [
+   2.717,
+   -11.618,
+   0.851
+  ],
+  "size": [
+   0.812,
+   0.017,
+   0.052
+  ]
+ },
+ {
+  "id": 58,
+  "category": "floor",
+  "points": 63143,
+  "source": "geometry",
+  "center": [
+   2.841,
+   -9.371,
+   -0.134
+  ],
+  "size": [
+   3.639,
+   0.047,
+   2.454
+  ]
+ },
+ {
+  "id": 59,
+  "category": "wall",
+  "points": 430686,
+  "source": "geometry",
+  "center": [
+   -2.334,
+   -1.487,
+   1.541
+  ],
+  "size": [
+   0.02,
+   1.972,
+   2.9
+  ]
+ },
+ {
+  "id": 60,
+  "category": "wall",
+  "points": 306119,
+  "source": "geometry",
+  "center": [
+   -4.378,
+   -3.677,
+   1.514
+  ],
+  "size": [
+   2.345,
+   2.036,
+   0.025
+  ]
+ },
+ {
+  "id": 61,
+  "category": "wall",
+  "points": 378084,
+  "source": "geometry",
+  "center": [
+   -5.766,
+   -1.709,
+   1.568
+  ],
+  "size": [
+   0.021,
+   1.909,
+   3.553
+  ]
+ },
+ {
+  "id": 62,
+  "category": "wall",
+  "points": 184921,
+  "source": "geometry",
+  "center": [
+   -4.08,
+   0.305,
+   1.539
+  ],
+  "size": [
+   3.211,
+   2.235,
+   0.032
+  ]
+ },
+ {
+  "id": 63,
+  "category": "picture",
+  "points": 41065,
+  "source": "geometry",
+  "center": [
+   -4.902,
+   -3.668,
+   1.877
+  ],
+  "size": [
+   0.88,
+   0.679,
+   0.042
+  ]
+ },
+ {
+  "id": 64,
+  "category": "door frame",
+  "points": 15211,
+  "source": "geometry",
+  "center": [
+   -5.758,
+   -0.675,
+   1.338
+  ],
+  "size": [
+   0.018,
+   1.572,
+   0.881
+  ]
+ },
+ {
+  "id": 65,
+  "category": "door",
+  "points": 70841,
+  "source": "geometry",
+  "center": [
+   -5.765,
+   -0.663,
+   1.185
+  ],
+  "size": [
+   0.02,
+   1.578,
+   0.697
+  ]
+ },
+ {
+  "id": 66,
+  "category": "chest of drawers",
+  "points": 27314,
+  "source": "geometry",
+  "center": [
+   -2.644,
+   -1.308,
+   0.468
+  ],
+  "size": [
+   0.409,
+   0.629,
+   0.725
+  ]
+ },
+ {
+  "id": 67,
+  "category": "lamp",
+  "points": 4509,
+  "source": "geometry",
+  "center": [
+   -2.472,
+   -1.051,
+   0.942
+  ],
+  "size": [
+   0.269,
+   0.327,
+   0.232
+  ]
+ },
+ {
+  "id": 68,
+  "category": "armchair",
+  "points": 63331,
+  "source": "geometry",
+  "center": [
+   -4.06,
+   -0.415,
+   0.632
+  ],
+  "size": [
+   0.98,
+   0.609,
+   0.87
+  ]
+ },
+ {
+  "id": 69,
+  "category": "curtain",
+  "points": 32865,
+  "source": "geometry",
+  "center": [
+   -4.934,
+   0.23,
+   1.33
+  ],
+  "size": [
+   0.271,
+   1.461,
+   0.132
+  ]
+ },
+ {
+  "id": 70,
+  "category": "curtain",
+  "points": 37555,
+  "source": "geometry",
+  "center": [
+   -3.999,
+   0.221,
+   1.557
+  ],
+  "size": [
+   0.332,
+   1.191,
+   0.081
+  ]
+ },
+ {
+  "id": 71,
+  "category": "curtain",
+  "points": 24933,
+  "source": "geometry",
+  "center": [
+   -3.159,
+   0.213,
+   1.215
+  ],
+  "size": [
+   0.236,
+   1.767,
+   0.137
+  ]
+ },
+ {
+  "id": 72,
+  "category": "window",
+  "points": 41000,
+  "source": "geometry",
+  "center": [
+   -4.073,
+   0.361,
+   1.523
+  ],
+  "size": [
+   1.389,
+   1.062,
+   0.3
+  ]
+ },
+ {
+  "id": 73,
+  "category": "window frame",
+  "points": 5155,
+  "source": "geometry",
+  "center": [
+   -4.028,
+   0.305,
+   2.13
+  ],
+  "size": [
+   1.395,
+   0.105,
+   0.027
+  ]
+ },
+ {
+  "id": 74,
+  "category": "curtain rod",
+  "points": 1092,
+  "source": "geometry",
+  "center": [
+   -4.032,
+   0.281,
+   2.216
+  ],
+  "size": [
+   1.59,
+   0.076,
+   0.077
+  ]
+ },
+ {
+  "id": 75,
+  "category": "unknown",
+  "points": 467,
+  "source": "geometry",
+  "center": [
+   -5.168,
+   0.287,
+   1.837
+  ],
+  "size": [
+   0.058,
+   0.195,
+   0.034
+  ]
+ },
+ {
+  "id": 76,
+  "category": "desk",
+  "points": 21672,
+  "source": "geometry",
+  "center": [
+   -5.469,
+   -1.742,
+   0.691
+  ],
+  "size": [
+   0.512,
+   0.168,
+   1.027
+  ]
+ },
+ {
+  "id": 77,
+  "category": "lamp",
+  "points": 7346,
+  "source": "geometry",
+  "center": [
+   -5.623,
+   -2.114,
+   1.016
+  ],
+  "size": [
+   0.278,
+   0.406,
+   0.183
+  ]
+ },
+ {
+  "id": 78,
+  "category": "table",
+  "points": 5517,
+  "source": "geometry",
+  "center": [
+   -5.491,
+   -3.428,
+   0.313
+  ],
+  "size": [
+   0.544,
+   0.494,
+   0.506
+  ]
+ },
+ {
+  "id": 79,
+  "category": "ceiling",
+  "points": 111178,
+  "source": "geometry",
+  "center": [
+   -4.031,
+   -1.641,
+   2.745
+  ],
+  "size": [
+   3.009,
+   0.028,
+   3.441
+  ]
+ },
+ {
+  "id": 80,
+  "category": "door frame",
+  "points": 99614,
+  "source": "geometry",
+  "center": [
+   -2.898,
+   -3.784,
+   1.265
+  ],
+  "size": [
+   0.82,
+   1.625,
+   0.269
+  ]
+ },
+ {
+  "id": 81,
+  "category": "door",
+  "points": 109977,
+  "source": "geometry",
+  "center": [
+   -2.554,
+   -3.278,
+   1.197
+  ],
+  "size": [
+   0.041,
+   1.516,
+   0.76
+  ]
+ },
+ {
+  "id": 82,
+  "category": "unknown",
+  "points": 1898,
+  "source": "geometry",
+  "center": [
+   -2.505,
+   -1.785,
+   0.15
+  ],
+  "size": [
+   0.32,
+   0.226,
+   0.201
+  ]
+ },
+ {
+  "id": 83,
+  "category": "floor",
+  "points": 52666,
+  "source": "geometry",
+  "center": [
+   -4.075,
+   -1.746,
+   0.013
+  ],
+  "size": [
+   3.197,
+   0.037,
+   3.801
+  ]
+ },
+ {
+  "id": 84,
+  "category": "rug",
+  "points": 14728,
+  "source": "geometry",
+  "center": [
+   -4.069,
+   -1.782,
+   0.023
+  ],
+  "size": [
+   1.35,
+   0.021,
+   1.786
+  ]
+ },
+ {
+  "id": 85,
+  "category": "wall",
+  "points": 247089,
+  "source": "geometry",
+  "center": [
+   -5.721,
+   -5.904,
+   1.656
+  ],
+  "size": [
+   2.265,
+   1.937,
+   3.999
+  ]
+ },
+ {
+  "id": 86,
+  "category": "wall",
+  "points": 119962,
+  "source": "geometry",
+  "center": [
+   -3.955,
+   -6.025,
+   1.727
+  ],
+  "size": [
+   0.046,
+   1.877,
+   3.125
+  ]
+ },
+ {
+  "id": 87,
+  "category": "wall",
+  "points": 221942,
+  "source": "geometry",
+  "center": [
+   -7.101,
+   -5.76,
+   1.513
+  ],
+  "size": [
+   0.036,
+   2.009,
+   3.345
+  ]
+ },
+ {
+  "id": 88,
+  "category": "decoration",
+  "points": 7692,
+  "source": "geometry",
+  "center": [
+   -7.089,
+   -4.887,
+   1.894
+  ],
+  "size": [
+   0.027,
+   0.162,
+   0.66
+  ]
+ },
+ {
+  "id": 89,
+  "category": "door frame",
+  "points": 33944,
+  "source": "geometry",
+  "center": [
+   -7.087,
+   -5.893,
+   1.357
+  ],
+  "size": [
+   0.022,
+   1.485,
+   1.073
+  ]
+ },
+ {
+  "id": 90,
+  "category": "door",
+  "points": 78029,
+  "source": "geometry",
+  "center": [
+   -7.104,
+   -5.893,
+   1.21
+  ],
+  "size": [
+   0.025,
+   1.47,
+   0.843
+  ]
+ },
+ {
+  "id": 91,
+  "category": "door frame",
+  "points": 10608,
+  "source": "geometry",
+  "center": [
+   -6.713,
+   -3.932,
+   1.295
+  ],
+  "size": [
+   0.723,
+   1.657,
+   0.015
+  ]
+ },
+ {
+  "id": 92,
+  "category": "door",
+  "points": 64728,
+  "source": "geometry",
+  "center": [
+   -6.716,
+   -3.921,
+   1.203
+  ],
+  "size": [
+   0.507,
+   1.324,
+   0.014
+  ]
+ },
+ {
+  "id": 93,
+  "category": "chair",
+  "points": 9967,
+  "source": "geometry",
+  "center": [
+   -5.431,
+   -4.202,
+   0.598
+  ],
+  "size": [
+   0.401,
+   0.77,
+   0.556
+  ]
+ },
+ {
+  "id": 94,
+  "category": "unknown",
+  "points": 444,
+  "source": "geometry",
+  "center": [
+   -7.083,
+   -7.115,
+   1.915
+  ],
+  "size": [
+   0.025,
+   0.125,
+   0.118
+  ]
+ },
+ {
+  "id": 95,
+  "category": "mirror",
+  "points": 12025,
+  "source": "geometry",
+  "center": [
+   -6.359,
+   -7.873,
+   1.53
+  ],
+  "size": [
+   0.624,
+   1.034,
+   0.043
+  ]
+ },
+ {
+  "id": 96,
+  "category": "picture",
+  "points": 8746,
+  "source": "geometry",
+  "center": [
+   -3.976,
+   -6.831,
+   1.893
+  ],
+  "size": [
+   0.031,
+   0.603,
+   0.709
+  ]
+ },
+ {
+  "id": 97,
+  "category": "table",
+  "points": 12381,
+  "source": "geometry",
+  "center": [
+   -4.256,
+   -5.461,
+   0.478
+  ],
+  "size": [
+   0.572,
+   0.548,
+   0.81
+  ]
+ },
+ {
+  "id": 98,
+  "category": "door frame",
+  "points": 57123,
+  "source": "geometry",
+  "center": [
+   -3.889,
+   -4.471,
+   1.309
+  ],
+  "size": [
+   0.17,
+   1.542,
+   0.861
+  ]
+ },
+ {
+  "id": 99,
+  "category": "door",
+  "points": 107426,
+  "source": "geometry",
+  "center": [
+   -4.369,
+   -4.149,
+   1.219
+  ],
+  "size": [
+   0.727,
+   1.352,
+   0.066
+  ]
+ },
+ {
+  "id": 100,
+  "category": "bed",
+  "points": 74339,
+  "source": "geometry",
+  "center": [
+   -5.093,
+   -6.676,
+   0.651
+  ],
+  "size": [
+   2.036,
+   0.417,
+   1.374
+  ]
+ },
+ {
+  "id": 101,
+  "category": "chair",
+  "points": 11356,
+  "source": "geometry",
+  "center": [
+   -6.724,
+   -7.492,
+   0.547
+  ],
+  "size": [
+   0.543,
+   0.69,
+   0.718
+  ]
+ },
+ {
+  "id": 102,
+  "category": "window",
+  "points": 9280,
+  "source": "geometry",
+  "center": [
+   -4.729,
+   -7.924,
+   1.435
+  ],
+  "size": [
+   0.57,
+   1.298,
+   0.073
+  ]
+ },
+ {
+  "id": 103,
+  "category": "curtain",
+  "points": 3930,
+  "source": "geometry",
+  "center": [
+   -4.311,
+   -7.792,
+   1.544
+  ],
+  "size": [
+   0.307,
+   1.311,
+   0.148
+  ]
+ },
+ {
+  "id": 104,
+  "category": "curtain",
+  "points": 10135,
+  "source": "geometry",
+  "center": [
+   -5.196,
+   -7.793,
+   1.507
+  ],
+  "size": [
+   0.243,
+   1.35,
+   0.119
+  ]
+ },
+ {
+  "id": 105,
+  "category": "curtain rod",
+  "points": 239,
+  "source": "geometry",
+  "center": [
+   -4.782,
+   -7.856,
+   2.254
+  ],
+  "size": [
+   1.192,
+   0.052,
+   0.091
+  ]
+ },
+ {
+  "id": 106,
+  "category": "ceiling",
+  "points": 71550,
+  "source": "geometry",
+  "center": [
+   -5.509,
+   -5.95,
+   2.74
+  ],
+  "size": [
+   2.72,
+   0.021,
+   3.481
+  ]
+ },
+ {
+  "id": 107,
+  "category": "floor",
+  "points": 17742,
+  "source": "geometry",
+  "center": [
+   -5.533,
+   -5.724,
+   0.023
+  ],
+  "size": [
+   3.014,
+   0.037,
+   3.407
+  ]
+ },
+ {
+  "id": 108,
+  "category": "rug",
+  "points": 8938,
+  "source": "geometry",
+  "center": [
+   -5.711,
+   -5.095,
+   0.019
+  ],
+  "size": [
+   2.13,
+   0.02,
+   1.385
+  ]
+ },
+ {
+  "id": 109,
+  "category": "wall",
+  "points": 25750,
+  "source": "geometry",
+  "center": [
+   5.946,
+   -3.864,
+   1.574
+  ],
+  "size": [
+   1.674,
+   0.986,
+   0.016
+  ]
+ },
+ {
+  "id": 110,
+  "category": "wall",
+  "points": 346412,
+  "source": "geometry",
+  "center": [
+   7.99,
+   -3.621,
+   1.581
+  ],
+  "size": [
+   2.856,
+   1.727,
+   0.026
+  ]
+ },
+ {
+  "id": 111,
+  "category": "wall",
+  "points": 168706,
+  "source": "geometry",
+  "center": [
+   9.794,
+   -1.698,
+   1.553
+  ],
+  "size": [
+   0.038,
+   2.172,
+   3.574
+  ]
+ },
+ {
+  "id": 112,
+  "category": "wall",
+  "points": 315816,
+  "source": "geometry",
+  "center": [
+   5.075,
+   -1.827,
+   1.565
+  ],
+  "size": [
+   0.017,
+   1.914,
+   2.343
+  ]
+ },
+ {
+  "id": 113,
+  "category": "bed",
+  "points": 248148,
+  "source": "geometry",
+  "center": [
+   8.207,
+   -1.474,
+   1.171
+  ],
+  "size": [
+   2.284,
+   1.309,
+   2.121
+  ]
+ },
+ {
+  "id": 114,
+  "category": "lamp",
+  "points": 10665,
+  "source": "geometry",
+  "center": [
+   9.62,
+   -2.954,
+   0.889
+  ],
+  "size": [
+   0.343,
+   1.124,
+   0.216
+  ]
+ },
+ {
+  "id": 115,
+  "category": "door frame",
+  "points": 71389,
+  "source": "geometry",
+  "center": [
+   6.103,
+   -3.752,
+   1.426
+  ],
+  "size": [
+   0.848,
+   1.281,
+   0.264
+  ]
+ },
+ {
+  "id": 116,
+  "category": "wall",
+  "points": 91128,
+  "source": "geometry",
+  "center": [
+   6.007,
+   -5.264,
+   1.415
+  ],
+  "size": [
+   1.636,
+   1.998,
+   0.016
+  ]
+ },
+ {
+  "id": 117,
+  "category": "wall",
+  "points": 53110,
+  "source": "geometry",
+  "center": [
+   5.062,
+   -4.57,
+   1.604
+  ],
+  "size": [
+   0.017,
+   1.289,
+   1.222
+  ]
+ },
+ {
+  "id": 118,
+  "category": "wall",
+  "points": 61539,
+  "source": "geometry",
+  "center": [
+   7.089,
+   -4.636,
+   1.489
+  ],
+  "size": [
+   0.015,
+   1.375,
+   1.022
+  ]
+ },
+ {
+  "id": 119,
+  "category": "wall",
+  "points": 180623,
+  "source": "geometry",
+  "center": [
+   7.494,
+   0.359,
+   1.587
+  ],
+  "size": [
+   3.566,
+   2.049,
+   0.032
+  ]
+ },
+ {
+  "id": 120,
+  "category": "window frame",
+  "points": 6987,
+  "source": "geometry",
+  "center": [
+   7.921,
+   0.351,
+   1.402
+  ],
+  "size": [
+   0.968,
+   1.426,
+   0.019
+  ]
+ },
+ {
+  "id": 121,
+  "category": "window",
+  "points": 67665,
+  "source": "geometry",
+  "center": [
+   7.93,
+   0.424,
+   1.357
+  ],
+  "size": [
+   0.832,
+   1.172,
+   0.152
+  ]
+ },
+ {
+  "id": 122,
+  "category": "window frame",
+  "points": 17686,
+  "source": "geometry",
+  "center": [
+   6.878,
+   0.351,
+   1.333
+  ],
+  "size": [
+   0.976,
+   1.554,
+   0.024
+  ]
+ },
+ {
+  "id": 123,
+  "category": "window",
+  "points": 93878,
+  "source": "geometry",
+  "center": [
+   6.887,
+   0.413,
+   1.355
+  ],
+  "size": [
+   0.852,
+   1.276,
+   0.13
+  ]
+ },
+ {
+  "id": 124,
+  "category": "door frame",
+  "points": 38653,
+  "source": "geometry",
+  "center": [
+   5.006,
+   -0.181,
+   1.304
+  ],
+  "size": [
+   0.167,
+   1.573,
+   0.863
+  ]
+ },
+ {
+  "id": 125,
+  "category": "pillow",
+  "points": 4379,
+  "source": "geometry",
+  "center": [
+   9.183,
+   -1.721,
+   1.038
+  ],
+  "size": [
+   0.229,
+   0.169,
+   0.396
+  ]
+ },
+ {
+  "id": 126,
+  "category": "door",
+  "points": 64706,
+  "source": "geometry",
+  "center": [
+   5.465,
+   0.213,
+   1.159
+  ],
+  "size": [
+   0.752,
+   1.661,
+   0.079
+  ]
+ },
+ {
+  "id": 127,
+  "category": "ceiling",
+  "points": 147131,
+  "source": "geometry",
+  "center": [
+   7.421,
+   -1.613,
+   2.736
+  ],
+  "size": [
+   4.093,
+   0.014,
+   3.36
+  ]
+ },
+ {
+  "id": 128,
+  "category": "pillow",
+  "points": 5051,
+  "source": "geometry",
+  "center": [
+   9.117,
+   -1.143,
+   1.054
+  ],
+  "size": [
+   0.348,
+   0.201,
+   0.689
+  ]
+ },
+ {
+  "id": 129,
+  "category": "door",
+  "points": 76955,
+  "source": "geometry",
+  "center": [
+   5.523,
+   -3.296,
+   1.176
+  ],
+  "size": [
+   0.396,
+   1.545,
+   0.652
+  ]
+ },
+ {
+  "id": 130,
+  "category": "door frame",
+  "points": 58409,
+  "source": "geometry",
+  "center": [
+   8.739,
+   -3.735,
+   1.371
+  ],
+  "size": [
+   0.852,
+   1.382,
+   0.27
+  ]
+ },
+ {
+  "id": 131,
+  "category": "chair",
+  "points": 12347,
+  "source": "geometry",
+  "center": [
+   5.393,
+   -1.23,
+   0.635
+  ],
+  "size": [
+   0.57,
+   0.849,
+   0.471
+  ]
+ },
+ {
+  "id": 132,
+  "category": "pillow",
+  "points": 9740,
+  "source": "geometry",
+  "center": [
+   5.275,
+   -1.218,
+   0.843
+  ],
+  "size": [
+   0.167,
+   0.3,
+   0.417
+  ]
+ },
+ {
+  "id": 133,
+  "category": "table",
+  "points": 5400,
+  "source": "geometry",
+  "center": [
+   5.362,
+   -1.774,
+   0.368
+  ],
+  "size": [
+   0.5,
+   0.351,
+   0.48
+  ]
+ },
+ {
+  "id": 134,
+  "category": "unknown",
+  "points": 15962,
+  "source": "geometry",
+  "center": [
+   5.306,
+   -4.278,
+   0.731
+  ],
+  "size": [
+   0.453,
+   0.638,
+   0.775
+  ]
+ },
+ {
+  "id": 135,
+  "category": "unknown",
+  "points": 3962,
+  "source": "geometry",
+  "center": [
+   5.335,
+   -5.077,
+   0.652
+  ],
+  "size": [
+   0.292,
+   0.519,
+   0.36
+  ]
+ },
+ {
+  "id": 136,
+  "category": "shelf",
+  "points": 8845,
+  "source": "geometry",
+  "center": [
+   6.949,
+   -4.402,
+   1.741
+  ],
+  "size": [
+   0.292,
+   0.225,
+   1.016
+  ]
+ },
+ {
+  "id": 137,
+  "category": "ceiling",
+  "points": 1213,
+  "source": "geometry",
+  "center": [
+   5.98,
+   -5.006,
+   2.73
+  ],
+  "size": [
+   1.441,
+   0.009,
+   0.315
+  ]
+ },
+ {
+  "id": 138,
+  "category": "shelf",
+  "points": 16955,
+  "source": "geometry",
+  "center": [
+   5.807,
+   -4.64,
+   1.653
+  ],
+  "size": [
+   1.5,
+   0.357,
+   1.254
+  ]
+ },
+ {
+  "id": 139,
+  "category": "unknown",
+  "points": 500,
+  "source": "geometry",
+  "center": [
+   7.032,
+   -4.153,
+   1.989
+  ],
+  "size": [
+   0.13,
+   0.352,
+   0.086
+  ]
+ },
+ {
+  "id": 140,
+  "category": "unknown",
+  "points": 988,
+  "source": "geometry",
+  "center": [
+   6.937,
+   -3.943,
+   2.024
+  ],
+  "size": [
+   0.277,
+   0.517,
+   0.142
+  ]
+ },
+ {
+  "id": 141,
+  "category": "hanging clothes",
+  "points": 25464,
+  "source": "geometry",
+  "center": [
+   6.808,
+   -4.018,
+   1.287
+  ],
+  "size": [
+   0.498,
+   0.594,
+   0.213
+  ]
+ },
+ {
+  "id": 142,
+  "category": "door",
+  "points": 23057,
+  "source": "geometry",
+  "center": [
+   6.719,
+   -5.239,
+   0.985
+  ],
+  "size": [
+   0.552,
+   1.101,
+   0.018
+  ]
+ },
+ {
+  "id": 143,
+  "category": "door frame",
+  "points": 5451,
+  "source": "geometry",
+  "center": [
+   6.73,
+   -5.245,
+   1.012
+  ],
+  "size": [
+   0.71,
+   1.204,
+   0.027
+  ]
+ },
+ {
+  "id": 144,
+  "category": "floor",
+  "points": 54249,
+  "source": "geometry",
+  "center": [
+   7.307,
+   -2.328,
+   0.017
+  ],
+  "size": [
+   4.157,
+   0.028,
+   5.001
+  ]
+ },
+ {
+  "id": 145,
+  "category": "wall",
+  "points": 66380,
+  "source": "geometry",
+  "center": [
+   8.527,
+   -4.13,
+   1.568
+  ],
+  "size": [
+   2.418,
+   1.388,
+   0.558
+  ]
+ },
+ {
+  "id": 146,
+  "category": "wall",
+  "points": 13466,
+  "source": "geometry",
+  "center": [
+   7.645,
+   -5.222,
+   1.483
+  ],
+  "size": [
+   0.801,
+   1.833,
+   0.031
+  ]
+ },
+ {
+  "id": 147,
+  "category": "mirror",
+  "points": 12370,
+  "source": "geometry",
+  "center": [
+   7.635,
+   -5.201,
+   1.332
+  ],
+  "size": [
+   0.579,
+   0.893,
+   0.106
+  ]
+ },
+ {
+  "id": 148,
+  "category": "wall",
+  "points": 2580,
+  "source": "geometry",
+  "center": [
+   8.094,
+   -5.458,
+   1.317
+  ],
+  "size": [
+   0.025,
+   1.836,
+   0.484
+  ]
+ },
+ {
+  "id": 149,
+  "category": "wall",
+  "points": 125083,
+  "source": "geometry",
+  "center": [
+   7.244,
+   -6.285,
+   1.417
+  ],
+  "size": [
+   0.026,
+   1.103,
+   1.681
+  ]
+ },
+ {
+  "id": 150,
+  "category": "wall",
+  "points": 59858,
+  "source": "geometry",
+  "center": [
+   8.822,
+   -7.831,
+   1.619
+  ],
+  "size": [
+   1.744,
+   1.954,
+   0.046
+  ]
+ },
+ {
+  "id": 151,
+  "category": "wall",
+  "points": 68834,
+  "source": "geometry",
+  "center": [
+   9.787,
+   -5.898,
+   1.651
+  ],
+  "size": [
+   0.102,
+   1.975,
+   3.342
+  ]
+ },
+ {
+  "id": 152,
+  "category": "mirror",
+  "points": 48158,
+  "source": "geometry",
+  "center": [
+   9.773,
+   -5.016,
+   1.594
+  ],
+  "size": [
+   0.097,
+   0.698,
+   1.711
+  ]
+ },
+ {
+  "id": 153,
+  "category": "cabinet",
+  "points": 63492,
+  "source": "geometry",
+  "center": [
+   7.609,
+   -7.426,
+   1.367
+  ],
+  "size": [
+   0.542,
+   1.216,
+   0.415
+  ]
+ },
+ {
+  "id": 154,
+  "category": "barrel",
+  "points": 1549,
+  "source": "geometry",
+  "center": [
+   8.1,
+   -7.616,
+   0.283
+  ],
+  "size": [
+   0.326,
+   0.353,
+   0.267
+  ]
+ },
+ {
+  "id": 155,
+  "category": "bathtub",
+  "points": 19432,
+  "source": "geometry",
+  "center": [
+   9.072,
+   -7.048,
+   0.344
+  ],
+  "size": [
+   1.371,
+   0.403,
+   1.41
+  ]
+ },
+ {
+  "id": 156,
+  "category": "cabinet",
+  "points": 3992,
+  "source": "geometry",
+  "center": [
+   9.397,
+   -5.535,
+   0.428
+  ],
+  "size": [
+   0.299,
+   0.488,
+   0.885
+  ]
+ },
+ {
+  "id": 157,
+  "category": "drawer",
+  "points": 1750,
+  "source": "geometry",
+  "center": [
+   9.259,
+   -5.259,
+   0.767
+  ],
+  "size": [
+   0.019,
+   0.148,
+   0.365
+  ]
+ },
+ {
+  "id": 158,
+  "category": "drawer",
+  "points": 1227,
+  "source": "geometry",
+  "center": [
+   9.377,
+   -5.755,
+   0.761
+  ],
+  "size": [
+   0.244,
+   0.152,
+   0.451
+  ]
+ },
+ {
+  "id": 159,
+  "category": "drawer",
+  "points": 1291,
+  "source": "geometry",
+  "center": [
+   9.259,
+   -4.869,
+   0.767
+  ],
+  "size": [
+   0.023,
+   0.136,
+   0.341
+  ]
+ },
+ {
+  "id": 160,
+  "category": "drawer",
+  "points": 1152,
+  "source": "geometry",
+  "center": [
+   9.259,
+   -4.864,
+   0.62
+  ],
+  "size": [
+   0.025,
+   0.131,
+   0.335
+  ]
+ },
+ {
+  "id": 161,
+  "category": "drawer",
+  "points": 799,
+  "source": "geometry",
+  "center": [
+   9.261,
+   -4.862,
+   0.441
+  ],
+  "size": [
+   0.031,
+   0.194,
+   0.326
+  ]
+ },
+ {
+  "id": 162,
+  "category": "drawer",
+  "points": 458,
+  "source": "geometry",
+  "center": [
+   9.267,
+   -4.864,
+   0.206
+  ],
+  "size": [
+   0.046,
+   0.245,
+   0.331
+  ]
+ },
+ {
+  "id": 163,
+  "category": "cabinet",
+  "points": 5553,
+  "source": "geometry",
+  "center": [
+   9.254,
+   -4.278,
+   0.431
+  ],
+  "size": [
+   0.03,
+   0.515,
+   0.708
+  ]
+ },
+ {
+  "id": 164,
+  "category": "drawer",
+  "points": 1044,
+  "source": "geometry",
+  "center": [
+   9.255,
+   -4.482,
+   0.774
+  ],
+  "size": [
+   0.021,
+   0.124,
+   0.345
+  ]
+ },
+ {
+  "id": 165,
+  "category": "drawer",
+  "points": 1361,
+  "source": "geometry",
+  "center": [
+   9.252,
+   -4.078,
+   0.78
+  ],
+  "size": [
+   0.025,
+   0.129,
+   0.394
+  ]
+ },
+ {
+  "id": 166,
+  "category": "countertop",
+  "points": 4659,
+  "source": "geometry",
+  "center": [
+   9.515,
+   -4.9,
+   0.885
+  ],
+  "size": [
+   0.565,
+   0.05,
+   1.951
+  ]
+ },
+ {
+  "id": 167,
+  "category": "sink",
+  "points": 2187,
+  "source": "geometry",
+  "center": [
+   9.48,
+   -4.332,
+   0.879
+  ],
+  "size": [
+   0.318,
+   0.076,
+   0.41
+  ]
+ },
+ {
+  "id": 168,
+  "category": "faucet",
+  "points": 434,
+  "source": "geometry",
+  "center": [
+   9.691,
+   -4.264,
+   0.982
+  ],
+  "size": [
+   0.084,
+   0.125,
+   0.139
+  ]
+ },
+ {
+  "id": 169,
+  "category": "faucet",
+  "points": 300,
+  "source": "geometry",
+  "center": [
+   9.804,
+   -5.609,
+   0.966
+  ],
+  "size": [
+   0.013,
+   0.12,
+   0.148
+  ]
+ },
+ {
+  "id": 170,
+  "category": "lamp",
+  "points": 2396,
+  "source": "geometry",
+  "center": [
+   9.813,
+   -5.583,
+   2.198
+  ],
+  "size": [
+   0.042,
+   0.25,
+   0.546
+  ]
+ },
+ {
+  "id": 171,
+  "category": "lamp",
+  "points": 1489,
+  "source": "geometry",
+  "center": [
+   9.738,
+   -4.311,
+   2.159
+  ],
+  "size": [
+   0.032,
+   0.243,
+   0.453
+  ]
+ },
+ {
+  "id": 172,
+  "category": "toilet",
+  "points": 1876,
+  "source": "geometry",
+  "center": [
+   7.667,
+   -5.508,
+   0.547
+  ],
+  "size": [
+   0.373,
+   0.395,
+   0.571
+  ]
+ },
+ {
+  "id": 173,
+  "category": "toilet paper",
+  "points": 197,
+  "source": "geometry",
+  "center": [
+   7.522,
+   -5.312,
+   0.799
+  ],
+  "size": [
+   0.111,
+   0.099,
+   0.121
+  ]
+ },
+ {
+  "id": 174,
+  "category": "wall",
+  "points": 44943,
+  "source": "geometry",
+  "center": [
+   7.238,
+   -4.506,
+   1.389
+  ],
+  "size": [
+   0.017,
+   1.21,
+   1.017
+  ]
+ },
+ {
+  "id": 175,
+  "category": "bathroom shelf",
+  "points": 1944,
+  "source": "geometry",
+  "center": [
+   7.346,
+   -4.998,
+   1.601
+  ],
+  "size": [
+   0.216,
+   0.15,
+   0.219
+  ]
+ },
+ {
+  "id": 176,
+  "category": "bathroom shelf",
+  "points": 1341,
+  "source": "geometry",
+  "center": [
+   7.341,
+   -4.995,
+   1.262
+  ],
+  "size": [
+   0.193,
+   0.044,
+   0.187
+  ]
+ },
+ {
+  "id": 177,
+  "category": "wall",
+  "points": 36567,
+  "source": "geometry",
+  "center": [
+   7.804,
+   -5.082,
+   1.438
+  ],
+  "size": [
+   0.791,
+   0.691,
+   0.014
+  ]
+ },
+ {
+  "id": 178,
+  "category": "unknown",
+  "points": 37,
+  "source": "geometry",
+  "center": [
+   7.649,
+   -5.109,
+   2.094
+  ],
+  "size": [
+   0.086,
+   0.23,
+   0.031
+  ]
+ },
+ {
+  "id": 179,
+  "category": "wall",
+  "points": 28167,
+  "source": "geometry",
+  "center": [
+   8.238,
+   -5.43,
+   1.394
+  ],
+  "size": [
+   0.028,
+   0.812,
+   0.65
+  ]
+ },
+ {
+  "id": 180,
+  "category": "wall",
+  "points": 5650,
+  "source": "geometry",
+  "center": [
+   8.154,
+   -5.736,
+   1.374
+  ],
+  "size": [
+   0.1,
+   1.231,
+   0.033
+  ]
+ },
+ {
+  "id": 181,
+  "category": "unknown",
+  "points": 283,
+  "source": "geometry",
+  "center": [
+   8.462,
+   -7.786,
+   0.582
+  ],
+  "size": [
+   0.136,
+   0.073,
+   0.075
+  ]
+ },
+ {
+  "id": 182,
+  "category": "unknown",
+  "points": 122,
+  "source": "geometry",
+  "center": [
+   9.78,
+   -7.736,
+   0.596
+  ],
+  "size": [
+   0.093,
+   0.072,
+   0.063
+  ]
+ },
+ {
+  "id": 183,
+  "category": "unknown",
+  "points": 1639,
+  "source": "geometry",
+  "center": [
+   8.036,
+   -7.744,
+   0.691
+  ],
+  "size": [
+   0.159,
+   0.441,
+   0.165
+  ]
+ },
+ {
+  "id": 184,
+  "category": "window",
+  "points": 11357,
+  "source": "geometry",
+  "center": [
+   9.123,
+   -7.89,
+   1.672
+  ],
+  "size": [
+   0.736,
+   0.743,
+   0.095
+  ]
+ },
+ {
+  "id": 185,
+  "category": "window frame",
+  "points": 3919,
+  "source": "geometry",
+  "center": [
+   9.106,
+   -7.861,
+   1.655
+  ],
+  "size": [
+   0.888,
+   0.928,
+   0.121
+  ]
+ },
+ {
+  "id": 186,
+  "category": "window frame",
+  "points": 3324,
+  "source": "geometry",
+  "center": [
+   9.929,
+   -7.087,
+   1.666
+  ],
+  "size": [
+   0.24,
+   0.921,
+   0.926
+  ]
+ },
+ {
+  "id": 187,
+  "category": "window",
+  "points": 6318,
+  "source": "geometry",
+  "center": [
+   9.983,
+   -7.098,
+   1.66
+  ],
+  "size": [
+   0.132,
+   0.763,
+   0.749
+  ]
+ },
+ {
+  "id": 188,
+  "category": "knob",
+  "points": 123,
+  "source": "geometry",
+  "center": [
+   9.6,
+   -6.493,
+   0.543
+  ],
+  "size": [
+   0.174,
+   0.01,
+   0.089
+  ]
+ },
+ {
+  "id": 189,
+  "category": "faucet",
+  "points": 144,
+  "source": "geometry",
+  "center": [
+   9.725,
+   -6.631,
+   0.567
+  ],
+  "size": [
+   0.178,
+   0.048,
+   0.141
+  ]
+ },
+ {
+  "id": 192,
+  "category": "shower knob",
+  "points": 612,
+  "source": "geometry",
+  "center": [
+   7.583,
+   -5.058,
+   1.233
+  ],
+  "size": [
+   0.142,
+   0.131,
+   0.047
+  ]
+ },
+ {
+  "id": 193,
+  "category": "door",
+  "points": 50346,
+  "source": "geometry",
+  "center": [
+   8.349,
+   -4.256,
+   1.409
+  ],
+  "size": [
+   0.113,
+   0.89,
+   0.789
+  ]
+ },
+ {
+  "id": 194,
+  "category": "ceiling",
+  "points": 16797,
+  "source": "geometry",
+  "center": [
+   8.954,
+   -6.129,
+   2.731
+  ],
+  "size": [
+   1.475,
+   0.011,
+   3.019
+  ]
+ },
+ {
+  "id": 195,
+  "category": "floor",
+  "points": 6273,
+  "source": "geometry",
+  "center": [
+   8.625,
+   -5.564,
+   -0.0
+  ],
+  "size": [
+   1.36,
+   0.022,
+   3.136
+  ]
+ },
+ {
+  "id": 196,
+  "category": "wall",
+  "points": 111726,
+  "source": "geometry",
+  "center": [
+   1.957,
+   -3.626,
+   1.693
+  ],
+  "size": [
+   5.756,
+   1.987,
+   0.071
+  ]
+ },
+ {
+  "id": 197,
+  "category": "wall",
+  "points": 33596,
+  "source": "geometry",
+  "center": [
+   -2.182,
+   -0.672,
+   1.876
+  ],
+  "size": [
+   0.09,
+   2.134,
+   1.336
+  ]
+ },
+ {
+  "id": 198,
+  "category": "wall",
+  "points": 313894,
+  "source": "geometry",
+  "center": [
+   1.688,
+   0.333,
+   1.507
+  ],
+  "size": [
+   5.929,
+   2.356,
+   0.076
+  ]
+ },
+ {
+  "id": 199,
+  "category": "picture",
+  "points": 1922,
+  "source": "geometry",
+  "center": [
+   -1.519,
+   0.291,
+   2.207
+  ],
+  "size": [
+   0.289,
+   0.334,
+   0.034
+  ]
+ },
+ {
+  "id": 200,
+  "category": "picture",
+  "points": 122404,
+  "source": "geometry",
+  "center": [
+   0.973,
+   0.326,
+   1.711
+  ],
+  "size": [
+   0.667,
+   0.824,
+   0.026
+  ]
+ },
+ {
+  "id": 201,
+  "category": "wall",
+  "points": 295033,
+  "source": "geometry",
+  "center": [
+   4.952,
+   -1.909,
+   1.668
+  ],
+  "size": [
+   0.043,
+   1.876,
+   2.833
+  ]
+ },
+ {
+  "id": 202,
+  "category": "picture",
+  "points": 3974,
+  "source": "geometry",
+  "center": [
+   4.496,
+   -3.612,
+   1.863
+  ],
+  "size": [
+   0.36,
+   0.359,
+   0.023
+  ]
+ },
+ {
+  "id": 203,
+  "category": "couch",
+  "points": 143063,
+  "source": "geometry",
+  "center": [
+   2.616,
+   -0.489,
+   0.601
+  ],
+  "size": [
+   2.151,
+   0.816,
+   0.864
+  ]
+ },
+ {
+  "id": 204,
+  "category": "couch",
+  "points": 171818,
+  "source": "geometry",
+  "center": [
+   2.41,
+   -3.096,
+   0.609
+  ],
+  "size": [
+   2.041,
+   0.808,
+   1.069
+  ]
+ },
+ {
+  "id": 205,
+  "category": "pillow",
+  "points": 8925,
+  "source": "geometry",
+  "center": [
+   2.299,
+   -2.857,
+   0.593
+  ],
+  "size": [
+   0.464,
+   0.137,
+   0.427
+  ]
+ },
+ {
+  "id": 206,
+  "category": "table",
+  "points": 44470,
+  "source": "geometry",
+  "center": [
+   2.767,
+   -1.783,
+   0.318
+  ],
+  "size": [
+   1.224,
+   0.417,
+   0.754
+  ]
+ },
+ {
+  "id": 207,
+  "category": "furniture",
+  "points": 56374,
+  "source": "geometry",
+  "center": [
+   4.459,
+   -1.923,
+   0.592
+  ],
+  "size": [
+   0.316,
+   0.833,
+   1.543
+  ]
+ },
+ {
+  "id": 208,
+  "category": "clock",
+  "points": 14854,
+  "source": "geometry",
+  "center": [
+   4.579,
+   -2.495,
+   1.275
+  ],
+  "size": [
+   0.224,
+   0.372,
+   0.338
+  ]
+ },
+ {
+  "id": 209,
+  "category": "decoration",
+  "points": 29020,
+  "source": "geometry",
+  "center": [
+   4.63,
+   -1.357,
+   1.318
+  ],
+  "size": [
+   0.657,
+   0.379,
+   0.273
+  ]
+ },
+ {
+  "id": 210,
+  "category": "table",
+  "points": 2305,
+  "source": "geometry",
+  "center": [
+   4.813,
+   -3.412,
+   0.309
+  ],
+  "size": [
+   0.351,
+   0.569,
+   0.51
+  ]
+ },
+ {
+  "id": 211,
+  "category": "unknown",
+  "points": 4167,
+  "source": "geometry",
+  "center": [
+   4.538,
+   -1.939,
+   1.079
+  ],
+  "size": [
+   0.307,
+   0.098,
+   0.291
+  ]
+ },
+ {
+  "id": 212,
+  "category": "window",
+  "points": 23668,
+  "source": "geometry",
+  "center": [
+   2.405,
+   0.391,
+   1.511
+  ],
+  "size": [
+   1.311,
+   0.979,
+   0.165
+  ]
+ },
+ {
+  "id": 213,
+  "category": "window frame",
+  "points": 8261,
+  "source": "geometry",
+  "center": [
+   2.71,
+   0.332,
+   1.565
+  ],
+  "size": [
+   2.042,
+   1.133,
+   0.038
+  ]
+ },
+ {
+  "id": 214,
+  "category": "curtain",
+  "points": 24472,
+  "source": "geometry",
+  "center": [
+   1.869,
+   0.289,
+   1.484
+  ],
+  "size": [
+   0.252,
+   1.513,
+   0.098
+  ]
+ },
+ {
+  "id": 215,
+  "category": "curtain",
+  "points": 22215,
+  "source": "geometry",
+  "center": [
+   3.574,
+   0.278,
+   1.522
+  ],
+  "size": [
+   0.304,
+   1.339,
+   0.061
+  ]
+ },
+ {
+  "id": 216,
+  "category": "curtain",
+  "points": 26790,
+  "source": "geometry",
+  "center": [
+   2.726,
+   0.276,
+   1.543
+  ],
+  "size": [
+   0.512,
+   1.402,
+   0.084
+  ]
+ },
+ {
+  "id": 217,
+  "category": "curtain rod",
+  "points": 398,
+  "source": "geometry",
+  "center": [
+   2.993,
+   0.363,
+   2.321
+  ],
+  "size": [
+   1.694,
+   0.024,
+   0.033
+  ]
+ },
+ {
+  "id": 218,
+  "category": "unknown",
+  "points": 1236,
+  "source": "geometry",
+  "center": [
+   4.932,
+   -3.513,
+   0.673
+  ],
+  "size": [
+   0.112,
+   0.194,
+   0.2
+  ]
+ },
+ {
+  "id": 219,
+  "category": "wall",
+  "points": 319940,
+  "source": "geometry",
+  "center": [
+   -1.033,
+   -2.308,
+   1.47
+  ],
+  "size": [
+   0.037,
+   1.978,
+   2.309
+  ]
+ },
+ {
+  "id": 220,
+  "category": "fireplace",
+  "points": 35281,
+  "source": "geometry",
+  "center": [
+   -1.198,
+   -2.608,
+   0.47
+  ],
+  "size": [
+   0.295,
+   0.745,
+   0.832
+  ]
+ },
+ {
+  "id": 221,
+  "category": "shelf",
+  "points": 18696,
+  "source": "geometry",
+  "center": [
+   -0.851,
+   -2.577,
+   1.484
+  ],
+  "size": [
+   0.23,
+   0.087,
+   1.343
+  ]
+ },
+ {
+  "id": 222,
+  "category": "table",
+  "points": 12629,
+  "source": "geometry",
+  "center": [
+   -0.796,
+   -3.42,
+   0.356
+  ],
+  "size": [
+   0.356,
+   0.596,
+   0.35
+  ]
+ },
+ {
+  "id": 223,
+  "category": "table",
+  "points": 15862,
+  "source": "geometry",
+  "center": [
+   -0.796,
+   -1.382,
+   0.356
+  ],
+  "size": [
+   0.366,
+   0.577,
+   0.393
+  ]
+ },
+ {
+  "id": 224,
+  "category": "unknown",
+  "points": 3806,
+  "source": "geometry",
+  "center": [
+   -0.926,
+   -2.147,
+   1.618
+  ],
+  "size": [
+   0.165,
+   0.142,
+   0.326
+  ]
+ },
+ {
+  "id": 225,
+  "category": "unknown",
+  "points": 4280,
+  "source": "geometry",
+  "center": [
+   -0.873,
+   -2.675,
+   1.588
+  ],
+  "size": [
+   0.256,
+   0.115,
+   0.469
+  ]
+ },
+ {
+  "id": 226,
+  "category": "decoration",
+  "points": 6102,
+  "source": "geometry",
+  "center": [
+   -0.808,
+   -1.361,
+   0.761
+  ],
+  "size": [
+   0.207,
+   0.211,
+   0.246
+  ]
+ },
+ {
+  "id": 227,
+  "category": "wall",
+  "points": 9916,
+  "source": "geometry",
+  "center": [
+   -0.871,
+   -3.444,
+   2.41
+  ],
+  "size": [
+   0.029,
+   0.537,
+   0.402
+  ]
+ },
+ {
+  "id": 228,
+  "category": "wall",
+  "points": 2019,
+  "source": "geometry",
+  "center": [
+   -0.926,
+   -3.206,
+   2.406
+  ],
+  "size": [
+   0.127,
+   0.534,
+   0.026
+  ]
+ },
+ {
+  "id": 229,
+  "category": "wall",
+  "points": 1990,
+  "source": "geometry",
+  "center": [
+   -0.945,
+   -3.419,
+   2.12
+  ],
+  "size": [
+   0.146,
+   0.014,
+   0.381
+  ]
+ },
+ {
+  "id": 230,
+  "category": "door",
+  "points": 155206,
+  "source": "geometry",
+  "center": [
+   -0.502,
+   -0.098,
+   1.165
+  ],
+  "size": [
+   0.213,
+   1.557,
+   0.838
+  ]
+ },
+ {
+  "id": 231,
+  "category": "ceiling lamp",
+  "points": 21974,
+  "source": "geometry",
+  "center": [
+   2.032,
+   -1.735,
+   2.366
+  ],
+  "size": [
+   0.74,
+   0.285,
+   0.75
+  ]
+ },
+ {
+  "id": 232,
+  "category": "ceiling",
+  "points": 449190,
+  "source": "geometry",
+  "center": [
+   1.748,
+   -1.648,
+   2.731
+  ],
+  "size": [
+   5.377,
+   0.029,
+   3.371
+  ]
+ },
+ {
+  "id": 233,
+  "category": "floor",
+  "points": 173537,
+  "source": "geometry",
+  "center": [
+   1.753,
+   -1.799,
+   0.013
+  ],
+  "size": [
+   5.052,
+   0.027,
+   3.932
+  ]
+ },
+ {
+  "id": 234,
+  "category": "rug",
+  "points": 23128,
+  "source": "geometry",
+  "center": [
+   2.82,
+   -1.663,
+   0.018
+  ],
+  "size": [
+   1.966,
+   0.024,
+   1.411
+  ]
+ },
+ {
+  "id": 235,
+  "category": "stairs",
+  "points": 9176,
+  "source": "geometry",
+  "center": [
+   -1.408,
+   -0.324,
+   0.225
+  ],
+  "size": [
+   1.199,
+   0.333,
+   0.945
+  ]
+ },
+ {
+  "id": 236,
+  "category": "handrail",
+  "points": 55985,
+  "source": "geometry",
+  "center": [
+   -1.135,
+   -1.049,
+   1.401
+  ],
+  "size": [
+   0.062,
+   0.9,
+   0.683
+  ]
+ },
+ {
+  "id": 237,
+  "category": "door frame",
+  "points": 65368,
+  "source": "geometry",
+  "center": [
+   0.051,
+   0.426,
+   1.232
+  ],
+  "size": [
+   0.953,
+   1.814,
+   0.219
+  ]
+ },
+ {
+  "id": 238,
+  "category": "wall",
+  "points": 34101,
+  "source": "geometry",
+  "center": [
+   -3.812,
+   -6.65,
+   1.436
+  ],
+  "size": [
+   0.037,
+   2.032,
+   1.369
+  ]
+ },
+ {
+  "id": 239,
+  "category": "wall",
+  "points": 6870,
+  "source": "geometry",
+  "center": [
+   -3.073,
+   -7.858,
+   2.488
+  ],
+  "size": [
+   1.323,
+   0.459,
+   0.079
+  ]
+ },
+ {
+  "id": 240,
+  "category": "decoration",
+  "points": 11248,
+  "source": "geometry",
+  "center": [
+   -3.801,
+   -6.582,
+   1.697
+  ],
+  "size": [
+   0.052,
+   0.253,
+   0.456
+  ]
+ },
+ {
+  "id": 241,
+  "category": "wall",
+  "points": 38079,
+  "source": "geometry",
+  "center": [
+   -2.473,
+   -6.261,
+   1.655
+  ],
+  "size": [
+   0.348,
+   1.511,
+   1.598
+  ]
+ },
+ {
+  "id": 242,
+  "category": "hanger",
+  "points": 1083,
+  "source": "geometry",
+  "center": [
+   -2.318,
+   -6.531,
+   1.475
+  ],
+  "size": [
+   0.016,
+   0.099,
+   0.584
+  ]
+ },
+ {
+  "id": 243,
+  "category": "bathroom cabinet",
+  "points": 3077,
+  "source": "geometry",
+  "center": [
+   -2.634,
+   -5.71,
+   0.468
+  ],
+  "size": [
+   0.475,
+   0.563,
+   0.852
+  ]
+ },
+ {
+  "id": 244,
+  "category": "countertop",
+  "points": 6639,
+  "source": "geometry",
+  "center": [
+   -2.647,
+   -5.624,
+   0.85
+  ],
+  "size": [
+   0.401,
+   0.258,
+   0.924
+  ]
+ },
+ {
+  "id": 245,
+  "category": "paper towel",
+  "points": 765,
+  "source": "geometry",
+  "center": [
+   -2.662,
+   -5.388,
+   1.003
+  ],
+  "size": [
+   0.015,
+   0.197,
+   0.108
+  ]
+ },
+ {
+  "id": 246,
+  "category": "faucet",
+  "points": 102,
+  "source": "geometry",
+  "center": [
+   -2.62,
+   -5.678,
+   0.955
+  ],
+  "size": [
+   0.01,
+   0.112,
+   0.041
+  ]
+ },
+ {
+  "id": 247,
+  "category": "knob",
+  "points": 68,
+  "source": "geometry",
+  "center": [
+   -2.61,
+   -5.768,
+   0.923
+  ],
+  "size": [
+   0.01,
+   0.059,
+   0.051
+  ]
+ },
+ {
+  "id": 248,
+  "category": "knob",
+  "points": 63,
+  "source": "geometry",
+  "center": [
+   -2.632,
+   -5.587,
+   0.93
+  ],
+  "size": [
+   0.015,
+   0.056,
+   0.06
+  ]
+ },
+ {
+  "id": 249,
+  "category": "mirror",
+  "points": 17045,
+  "source": "geometry",
+  "center": [
+   -2.617,
+   -5.694,
+   1.373
+  ],
+  "size": [
+   0.052,
+   0.497,
+   0.362
+  ]
+ },
+ {
+  "id": 250,
+  "category": "towel ring",
+  "points": 299,
+  "source": "geometry",
+  "center": [
+   -2.671,
+   -5.304,
+   1.389
+  ],
+  "size": [
+   0.019,
+   0.157,
+   0.135
+  ]
+ },
+ {
+  "id": 251,
+  "category": "wall",
+  "points": 16499,
+  "source": "geometry",
+  "center": [
+   -2.991,
+   -5.262,
+   1.723
+  ],
+  "size": [
+   0.852,
+   1.466,
+   0.229
+  ]
+ },
+ {
+  "id": 252,
+  "category": "decoration",
+  "points": 1462,
+  "source": "geometry",
+  "center": [
+   -2.743,
+   -5.242,
+   1.749
+  ],
+  "size": [
+   0.154,
+   0.383,
+   0.179
+  ]
+ },
+ {
+  "id": 253,
+  "category": "towel bar",
+  "points": 503,
+  "source": "geometry",
+  "center": [
+   -3.814,
+   -6.624,
+   1.322
+  ],
+  "size": [
+   0.025,
+   0.051,
+   0.77
+  ]
+ },
+ {
+  "id": 254,
+  "category": "towel",
+  "points": 15581,
+  "source": "geometry",
+  "center": [
+   -3.766,
+   -6.649,
+   1.213
+  ],
+  "size": [
+   0.138,
+   0.279,
+   0.567
+  ]
+ },
+ {
+  "id": 255,
+  "category": "shower curtain",
+  "points": 109464,
+  "source": "geometry",
+  "center": [
+   -3.139,
+   -7.019,
+   1.205
+  ],
+  "size": [
+   1.193,
+   1.335,
+   0.089
+  ]
+ },
+ {
+  "id": 256,
+  "category": "toilet",
+  "points": 6001,
+  "source": "geometry",
+  "center": [
+   -2.677,
+   -6.555,
+   0.461
+  ],
+  "size": [
+   0.696,
+   0.609,
+   0.438
+  ]
+ },
+ {
+  "id": 257,
+  "category": "door",
+  "points": 58584,
+  "source": "geometry",
+  "center": [
+   -3.683,
+   -5.557,
+   1.261
+  ],
+  "size": [
+   0.017,
+   1.001,
+   0.697
+  ]
+ },
+ {
+  "id": 258,
+  "category": "ceiling",
+  "points": 6408,
+  "source": "geometry",
+  "center": [
+   -3.038,
+   -6.651,
+   2.582
+  ],
+  "size": [
+   1.205,
+   0.333,
+   2.184
+  ]
+ },
+ {
+  "id": 259,
+  "category": "floor",
+  "points": 6694,
+  "source": "geometry",
+  "center": [
+   -3.305,
+   -6.035,
+   0.009
+  ],
+  "size": [
+   0.746,
+   0.024,
+   1.752
+  ]
+ },
+ {
+  "id": 260,
+  "category": "door frame",
+  "points": 43698,
+  "source": "geometry",
+  "center": [
+   -3.326,
+   -5.095,
+   1.276
+  ],
+  "size": [
+   0.84,
+   1.562,
+   0.147
+  ]
+ },
+ {
+  "id": 261,
+  "category": "wall",
+  "points": 92741,
+  "source": "geometry",
+  "center": [
+   0.132,
+   -6.303,
+   1.719
+  ],
+  "size": [
+   3.856,
+   1.959,
+   3.203
+  ]
+ },
+ {
+  "id": 262,
+  "category": "wall",
+  "points": 98753,
+  "source": "geometry",
+  "center": [
+   3.642,
+   -7.825,
+   1.709
+  ],
+  "size": [
+   2.54,
+   1.829,
+   0.055
+  ]
+ },
+ {
+  "id": 263,
+  "category": "wall",
+  "points": 252505,
+  "source": "geometry",
+  "center": [
+   0.452,
+   -3.914,
+   1.62
+  ],
+  "size": [
+   8.322,
+   2.109,
+   0.058
+  ]
+ },
+ {
+  "id": 264,
+  "category": "wall",
+  "points": 184987,
+  "source": "geometry",
+  "center": [
+   4.95,
+   -5.883,
+   1.627
+  ],
+  "size": [
+   0.054,
+   2.09,
+   3.58
+  ]
+ },
+ {
+  "id": 265,
+  "category": "cabinet",
+  "points": 39307,
+  "source": "geometry",
+  "center": [
+   0.752,
+   -7.688,
+   1.844
+  ],
+  "size": [
+   0.629,
+   0.88,
+   0.263
+  ]
+ },
+ {
+  "id": 266,
+  "category": "shelf",
+  "points": 1408,
+  "source": "geometry",
+  "center": [
+   0.385,
+   -7.732,
+   1.664
+  ],
+  "size": [
+   0.11,
+   0.075,
+   0.242
+  ]
+ },
+ {
+  "id": 267,
+  "category": "wall",
+  "points": 12541,
+  "source": "geometry",
+  "center": [
+   2.113,
+   -7.216,
+   1.707
+  ],
+  "size": [
+   0.068,
+   1.934,
+   0.564
+  ]
+ },
+ {
+  "id": 268,
+  "category": "wall",
+  "points": 92850,
+  "source": "geometry",
+  "center": [
+   2.276,
+   -7.38,
+   1.572
+  ],
+  "size": [
+   0.031,
+   1.443,
+   0.814
+  ]
+ },
+ {
+  "id": 269,
+  "category": "wall",
+  "points": 21695,
+  "source": "geometry",
+  "center": [
+   2.214,
+   -6.93,
+   1.62
+  ],
+  "size": [
+   0.138,
+   1.88,
+   0.035
+  ]
+ },
+ {
+  "id": 270,
+  "category": "wall",
+  "points": 28953,
+  "source": "geometry",
+  "center": [
+   -3.817,
+   -4.468,
+   1.58
+  ],
+  "size": [
+   0.022,
+   2.105,
+   1.075
+  ]
+ },
+ {
+  "id": 271,
+  "category": "wall",
+  "points": 68548,
+  "source": "geometry",
+  "center": [
+   -2.978,
+   -5.015,
+   1.378
+  ],
+  "size": [
+   1.597,
+   2.17,
+   0.056
+  ]
+ },
+ {
+  "id": 272,
+  "category": "wall",
+  "points": 49146,
+  "source": "geometry",
+  "center": [
+   -2.142,
+   -6.345,
+   1.808
+  ],
+  "size": [
+   0.098,
+   1.803,
+   2.573
+  ]
+ },
+ {
+  "id": 273,
+  "category": "shelf",
+  "points": 1834,
+  "source": "geometry",
+  "center": [
+   0.384,
+   -7.739,
+   1.911
+  ],
+  "size": [
+   0.104,
+   0.06,
+   0.252
+  ]
+ },
+ {
+  "id": 274,
+  "category": "shelf",
+  "points": 1190,
+  "source": "geometry",
+  "center": [
+   0.389,
+   -7.744,
+   1.389
+  ],
+  "size": [
+   0.102,
+   0.065,
+   0.286
+  ]
+ },
+ {
+  "id": 275,
+  "category": "window frame",
+  "points": 43948,
+  "source": "geometry",
+  "center": [
+   -0.181,
+   -7.941,
+   1.619
+  ],
+  "size": [
+   1.013,
+   1.016,
+   0.16
+  ]
+ },
+ {
+  "id": 276,
+  "category": "window",
+  "points": 50948,
+  "source": "geometry",
+  "center": [
+   -0.205,
+   -8.048,
+   1.614
+  ],
+  "size": [
+   0.74,
+   0.737,
+   0.093
+  ]
+ },
+ {
+  "id": 277,
+  "category": "cabinet",
+  "points": 12301,
+  "source": "geometry",
+  "center": [
+   -0.16,
+   -7.266,
+   0.391
+  ],
+  "size": [
+   0.821,
+   0.601,
+   0.043
+  ]
+ },
+ {
+  "id": 278,
+  "category": "drawer",
+  "points": 4310,
+  "source": "geometry",
+  "center": [
+   0.057,
+   -7.265,
+   0.785
+  ],
+  "size": [
+   0.418,
+   0.14,
+   0.026
+  ]
+ },
+ {
+  "id": 279,
+  "category": "drawer",
+  "points": 5650,
+  "source": "geometry",
+  "center": [
+   -0.394,
+   -7.262,
+   0.788
+  ],
+  "size": [
+   0.397,
+   0.146,
+   0.029
+  ]
+ },
+ {
+  "id": 280,
+  "category": "drawer",
+  "points": 2866,
+  "source": "geometry",
+  "center": [
+   0.481,
+   -7.261,
+   0.788
+  ],
+  "size": [
+   0.339,
+   0.146,
+   0.029
+  ]
+ },
+ {
+  "id": 281,
+  "category": "sink",
+  "points": 5118,
+  "source": "geometry",
+  "center": [
+   -0.15,
+   -7.685,
+   0.833
+  ],
+  "size": [
+   0.717,
+   0.084,
+   0.153
+  ]
+ },
+ {
+  "id": 282,
+  "category": "cabinet",
+  "points": 4756,
+  "source": "geometry",
+  "center": [
+   0.475,
+   -7.263,
+   0.408
+  ],
+  "size": [
+   0.333,
+   0.563,
+   0.025
+  ]
+ },
+ {
+  "id": 283,
+  "category": "cabinet",
+  "points": 14982,
+  "source": "geometry",
+  "center": [
+   -1.399,
+   -7.148,
+   0.49
+  ],
+  "size": [
+   0.273,
+   0.718,
+   0.239
+  ]
+ },
+ {
+  "id": 284,
+  "category": "drawer",
+  "points": 8025,
+  "source": "geometry",
+  "center": [
+   -1.527,
+   -6.644,
+   0.79
+  ],
+  "size": [
+   0.032,
+   0.143,
+   0.623
+  ]
+ },
+ {
+  "id": 285,
+  "category": "drawer",
+  "points": 7926,
+  "source": "geometry",
+  "center": [
+   -1.523,
+   -6.657,
+   0.569
+  ],
+  "size": [
+   0.037,
+   0.251,
+   0.64
+  ]
+ },
+ {
+  "id": 286,
+  "category": "drawer",
+  "points": 4902,
+  "source": "geometry",
+  "center": [
+   -1.563,
+   -6.648,
+   0.218
+  ],
+  "size": [
+   0.103,
+   0.386,
+   0.634
+  ]
+ },
+ {
+  "id": 287,
+  "category": "drawer",
+  "points": 6324,
+  "source": "geometry",
+  "center": [
+   -1.524,
+   -6.035,
+   0.791
+  ],
+  "size": [
+   0.03,
+   0.141,
+   0.49
+  ]
+ },
+ {
+  "id": 288,
+  "category": "drawer",
+  "points": 5575,
+  "source": "geometry",
+  "center": [
+   -1.52,
+   -6.045,
+   0.569
+  ],
+  "size": [
+   0.024,
+   0.251,
+   0.489
+  ]
+ },
+ {
+  "id": 289,
+  "category": "drawer",
+  "points": 4516,
+  "source": "geometry",
+  "center": [
+   -1.556,
+   -6.048,
+   0.22
+  ],
+  "size": [
+   0.097,
+   0.385,
+   0.458
+  ]
+ },
+ {
+  "id": 290,
+  "category": "dishwasher",
+  "points": 14909,
+  "source": "geometry",
+  "center": [
+   -0.92,
+   -7.248,
+   0.495
+  ],
+  "size": [
+   0.552,
+   0.713,
+   0.028
+  ]
+ },
+ {
+  "id": 291,
+  "category": "cabinet",
+  "points": 74563,
+  "source": "geometry",
+  "center": [
+   4.734,
+   -5.849,
+   1.835
+  ],
+  "size": [
+   0.231,
+   0.897,
+   0.636
+  ]
+ },
+ {
+  "id": 292,
+  "category": "cabinet",
+  "points": 42756,
+  "source": "geometry",
+  "center": [
+   4.675,
+   -5.115,
+   1.85
+  ],
+  "size": [
+   0.116,
+   0.904,
+   0.66
+  ]
+ },
+ {
+  "id": 293,
+  "category": "kitchen counter",
+  "points": 22022,
+  "source": "geometry",
+  "center": [
+   -0.714,
+   -6.903,
+   0.943
+  ],
+  "size": [
+   2.819,
+   0.133,
+   1.944
+  ]
+ },
+ {
+  "id": 294,
+  "category": "faucet",
+  "points": 4554,
+  "source": "geometry",
+  "center": [
+   -0.134,
+   -7.745,
+   1.097
+  ],
+  "size": [
+   0.126,
+   0.35,
+   0.3
+  ]
+ },
+ {
+  "id": 295,
+  "category": "unknown",
+  "points": 686,
+  "source": "geometry",
+  "center": [
+   -0.294,
+   -7.822,
+   0.938
+  ],
+  "size": [
+   0.08,
+   0.06,
+   0.076
+  ]
+ },
+ {
+  "id": 296,
+  "category": "unknown",
+  "points": 1161,
+  "source": "geometry",
+  "center": [
+   -0.366,
+   -7.83,
+   0.973
+  ],
+  "size": [
+   0.071,
+   0.122,
+   0.103
+  ]
+ },
+ {
+  "id": 297,
+  "category": "unknown",
+  "points": 655,
+  "source": "geometry",
+  "center": [
+   -0.083,
+   -7.793,
+   0.922
+  ],
+  "size": [
+   0.083,
+   0.03,
+   0.104
+  ]
+ },
+ {
+  "id": 298,
+  "category": "unknown",
+  "points": 1808,
+  "source": "geometry",
+  "center": [
+   -0.008,
+   -7.832,
+   0.99
+  ],
+  "size": [
+   0.107,
+   0.124,
+   0.075
+  ]
+ },
+ {
+  "id": 299,
+  "category": "unknown",
+  "points": 1733,
+  "source": "geometry",
+  "center": [
+   0.122,
+   -7.832,
+   1.036
+  ],
+  "size": [
+   0.13,
+   0.196,
+   0.117
+  ]
+ },
+ {
+  "id": 300,
+  "category": "unknown",
+  "points": 432,
+  "source": "geometry",
+  "center": [
+   -0.58,
+   -7.867,
+   1.008
+  ],
+  "size": [
+   0.064,
+   0.075,
+   0.036
+  ]
+ },
+ {
+  "id": 301,
+  "category": "cabinet",
+  "points": 49570,
+  "source": "geometry",
+  "center": [
+   -1.134,
+   -7.714,
+   1.822
+  ],
+  "size": [
+   0.615,
+   0.872,
+   0.315
+  ]
+ },
+ {
+  "id": 302,
+  "category": "shelf",
+  "points": 761,
+  "source": "geometry",
+  "center": [
+   -0.788,
+   -7.752,
+   1.389
+  ],
+  "size": [
+   0.1,
+   0.044,
+   0.244
+  ]
+ },
+ {
+  "id": 303,
+  "category": "shelf",
+  "points": 2004,
+  "source": "geometry",
+  "center": [
+   -0.784,
+   -7.735,
+   1.652
+  ],
+  "size": [
+   0.122,
+   0.056,
+   0.257
+  ]
+ },
+ {
+  "id": 304,
+  "category": "shelf",
+  "points": 2064,
+  "source": "geometry",
+  "center": [
+   -0.79,
+   -7.742,
+   1.9
+  ],
+  "size": [
+   0.125,
+   0.051,
+   0.262
+  ]
+ },
+ {
+  "id": 305,
+  "category": "unknown",
+  "points": 1593,
+  "source": "geometry",
+  "center": [
+   -1.507,
+   -7.874,
+   1.062
+  ],
+  "size": [
+   0.25,
+   0.116,
+   0.037
+  ]
+ },
+ {
+  "id": 306,
+  "category": "cabinet",
+  "points": 20609,
+  "source": "geometry",
+  "center": [
+   1.598,
+   -7.481,
+   2.082
+  ],
+  "size": [
+   0.957,
+   0.491,
+   0.481
+  ]
+ },
+ {
+  "id": 307,
+  "category": "refrigerator",
+  "points": 136706,
+  "source": "geometry",
+  "center": [
+   1.567,
+   -7.116,
+   1.155
+  ],
+  "size": [
+   0.886,
+   0.995,
+   0.383
+  ]
+ },
+ {
+  "id": 308,
+  "category": "lamp",
+  "points": 4695,
+  "source": "geometry",
+  "center": [
+   1.65,
+   -5.384,
+   2.163
+  ],
+  "size": [
+   0.156,
+   1.103,
+   0.175
+  ]
+ },
+ {
+  "id": 309,
+  "category": "lamp",
+  "points": 4164,
+  "source": "geometry",
+  "center": [
+   1.014,
+   -5.4,
+   2.161
+  ],
+  "size": [
+   0.165,
+   1.12,
+   0.159
+  ]
+ },
+ {
+  "id": 310,
+  "category": "unknown",
+  "points": 8111,
+  "source": "geometry",
+  "center": [
+   0.873,
+   -7.712,
+   1.12
+  ],
+  "size": [
+   0.482,
+   0.308,
+   0.327
+  ]
+ },
+ {
+  "id": 311,
+  "category": "drawer",
+  "points": 3527,
+  "source": "geometry",
+  "center": [
+   0.921,
+   -7.264,
+   0.786
+  ],
+  "size": [
+   0.45,
+   0.152,
+   0.039
+  ]
+ },
+ {
+  "id": 312,
+  "category": "drawer",
+  "points": 2313,
+  "source": "geometry",
+  "center": [
+   0.922,
+   -7.269,
+   0.622
+  ],
+  "size": [
+   0.462,
+   0.145,
+   0.042
+  ]
+ },
+ {
+  "id": 313,
+  "category": "drawer",
+  "points": 952,
+  "source": "geometry",
+  "center": [
+   0.917,
+   -7.264,
+   0.476
+  ],
+  "size": [
+   0.46,
+   0.123,
+   0.044
+  ]
+ },
+ {
+  "id": 314,
+  "category": "drawer",
+  "points": 1279,
+  "source": "geometry",
+  "center": [
+   0.894,
+   -7.307,
+   0.209
+  ],
+  "size": [
+   0.413,
+   0.371,
+   0.136
+  ]
+ },
+ {
+  "id": 315,
+  "category": "vase",
+  "points": 621,
+  "source": "geometry",
+  "center": [
+   -2.123,
+   -5.97,
+   1.067
+  ],
+  "size": [
+   0.049,
+   0.187,
+   0.095
+  ]
+ },
+ {
+  "id": 316,
+  "category": "kitchen utensil",
+  "points": 3580,
+  "source": "geometry",
+  "center": [
+   -2.047,
+   -6.604,
+   1.047
+  ],
+  "size": [
+   0.212,
+   0.259,
+   0.182
+  ]
+ },
+ {
+  "id": 317,
+  "category": "unknown",
+  "points": 3714,
+  "source": "geometry",
+  "center": [
+   -2.062,
+   -6.926,
+   1.007
+  ],
+  "size": [
+   0.194,
+   0.139,
+   0.266
+  ]
+ },
+ {
+  "id": 318,
+  "category": "kitchen countertop item",
+  "points": 2796,
+  "source": "geometry",
+  "center": [
+   -2.004,
+   -7.742,
+   1.031
+  ],
+  "size": [
+   0.185,
+   0.277,
+   0.217
+  ]
+ },
+ {
+  "id": 319,
+  "category": "kitchen countertop item",
+  "points": 4289,
+  "source": "geometry",
+  "center": [
+   -2.002,
+   -7.251,
+   0.953
+  ],
+  "size": [
+   0.263,
+   0.128,
+   0.36
+  ]
+ },
+ {
+  "id": 320,
+  "category": "kitchen countertop item",
+  "points": 2643,
+  "source": "geometry",
+  "center": [
+   -2.028,
+   -7.531,
+   1.053
+  ],
+  "size": [
+   0.234,
+   0.305,
+   0.2
+  ]
+ },
+ {
+  "id": 321,
+  "category": "paper towel",
+  "points": 1539,
+  "source": "geometry",
+  "center": [
+   -1.83,
+   -5.895,
+   1.057
+  ],
+  "size": [
+   0.159,
+   0.245,
+   0.057
+  ]
+ },
+ {
+  "id": 322,
+  "category": "paper towel",
+  "points": 2153,
+  "source": "geometry",
+  "center": [
+   -1.663,
+   -5.858,
+   1.053
+  ],
+  "size": [
+   0.119,
+   0.298,
+   0.076
+  ]
+ },
+ {
+  "id": 323,
+  "category": "cabinet",
+  "points": 75552,
+  "source": "geometry",
+  "center": [
+   -1.769,
+   -5.442,
+   1.828
+  ],
+  "size": [
+   0.533,
+   0.871,
+   0.623
+  ]
+ },
+ {
+  "id": 324,
+  "category": "cabinet",
+  "points": 81108,
+  "source": "geometry",
+  "center": [
+   -1.774,
+   -5.442,
+   0.779
+  ],
+  "size": [
+   0.519,
+   1.103,
+   0.626
+  ]
+ },
+ {
+  "id": 325,
+  "category": "cabinet",
+  "points": 15743,
+  "source": "geometry",
+  "center": [
+   -1.834,
+   -7.144,
+   1.823
+  ],
+  "size": [
+   0.025,
+   0.888,
+   0.29
+  ]
+ },
+ {
+  "id": 326,
+  "category": "cabinet",
+  "points": 13966,
+  "source": "geometry",
+  "center": [
+   -1.83,
+   -5.947,
+   1.805
+  ],
+  "size": [
+   0.023,
+   0.84,
+   0.321
+  ]
+ },
+ {
+  "id": 327,
+  "category": "shelving",
+  "points": 47859,
+  "source": "geometry",
+  "center": [
+   -1.997,
+   -6.553,
+   1.824
+  ],
+  "size": [
+   0.318,
+   0.885,
+   0.801
+  ]
+ },
+ {
+  "id": 328,
+  "category": "shelving",
+  "points": 25938,
+  "source": "geometry",
+  "center": [
+   -1.842,
+   -7.64,
+   1.83
+  ],
+  "size": [
+   0.648,
+   0.901,
+   0.466
+  ]
+ },
+ {
+  "id": 329,
+  "category": "pitcher",
+  "points": 879,
+  "source": "geometry",
+  "center": [
+   -2.043,
+   -6.319,
+   1.497
+  ],
+  "size": [
+   0.235,
+   0.121,
+   0.116
+  ]
+ },
+ {
+  "id": 330,
+  "category": "bowl",
+  "points": 898,
+  "source": "geometry",
+  "center": [
+   -2.028,
+   -6.609,
+   1.469
+  ],
+  "size": [
+   0.247,
+   0.082,
+   0.167
+  ]
+ },
+ {
+  "id": 331,
+  "category": "unknown",
+  "points": 555,
+  "source": "geometry",
+  "center": [
+   -2.016,
+   -6.911,
+   1.503
+  ],
+  "size": [
+   0.217,
+   0.103,
+   0.059
+  ]
+ },
+ {
+  "id": 332,
+  "category": "unknown",
+  "points": 1418,
+  "source": "geometry",
+  "center": [
+   -1.983,
+   -6.59,
+   2.115
+  ],
+  "size": [
+   0.212,
+   0.147,
+   0.315
+  ]
+ },
+ {
+  "id": 333,
+  "category": "pitcher",
+  "points": 422,
+  "source": "geometry",
+  "center": [
+   -2.018,
+   -7.52,
+   1.47
+  ],
+  "size": [
+   0.233,
+   0.089,
+   0.154
+  ]
+ },
+ {
+  "id": 334,
+  "category": "kitchen island",
+  "points": 107725,
+  "source": "geometry",
+  "center": [
+   1.048,
+   -5.549,
+   0.518
+  ],
+  "size": [
+   2.485,
+   0.834,
+   0.636
+  ]
+ },
+ {
+  "id": 335,
+  "category": "drawer",
+  "points": 2460,
+  "source": "geometry",
+  "center": [
+   0.166,
+   -6.03,
+   0.795
+  ],
+  "size": [
+   0.68,
+   0.133,
+   0.026
+  ]
+ },
+ {
+  "id": 336,
+  "category": "drawer",
+  "points": 3005,
+  "source": "geometry",
+  "center": [
+   0.18,
+   -6.031,
+   0.576
+  ],
+  "size": [
+   0.682,
+   0.268,
+   0.027
+  ]
+ },
+ {
+  "id": 337,
+  "category": "drawer",
+  "points": 1429,
+  "source": "geometry",
+  "center": [
+   0.213,
+   -6.03,
+   0.287
+  ],
+  "size": [
+   0.658,
+   0.26,
+   0.025
+  ]
+ },
+ {
+  "id": 338,
+  "category": "drawer",
+  "points": 4433,
+  "source": "geometry",
+  "center": [
+   1.905,
+   -6.024,
+   0.557
+  ],
+  "size": [
+   0.706,
+   0.255,
+   0.02
+  ]
+ },
+ {
+  "id": 339,
+  "category": "drawer",
+  "points": 4097,
+  "source": "geometry",
+  "center": [
+   1.908,
+   -6.027,
+   0.78
+  ],
+  "size": [
+   0.706,
+   0.147,
+   0.024
+  ]
+ },
+ {
+  "id": 340,
+  "category": "drawer",
+  "points": 2153,
+  "source": "geometry",
+  "center": [
+   1.902,
+   -6.025,
+   0.265
+  ],
+  "size": [
+   0.721,
+   0.275,
+   0.022
+  ]
+ },
+ {
+  "id": 341,
+  "category": "chair",
+  "points": 20576,
+  "source": "geometry",
+  "center": [
+   1.062,
+   -4.855,
+   0.974
+  ],
+  "size": [
+   0.454,
+   0.505,
+   0.407
+  ]
+ },
+ {
+  "id": 342,
+  "category": "trashcan",
+  "points": 8267,
+  "source": "geometry",
+  "center": [
+   -0.351,
+   -5.706,
+   0.364
+  ],
+  "size": [
+   0.29,
+   0.51,
+   0.503
+  ]
+ },
+ {
+  "id": 343,
+  "category": "kitchen counter",
+  "points": 109675,
+  "source": "geometry",
+  "center": [
+   1.04,
+   -5.494,
+   0.892
+  ],
+  "size": [
+   2.395,
+   0.321,
+   0.974
+  ]
+ },
+ {
+  "id": 344,
+  "category": "coffee machine",
+  "points": 12069,
+  "source": "geometry",
+  "center": [
+   1.792,
+   -5.552,
+   1.067
+  ],
+  "size": [
+   0.2,
+   0.281,
+   0.281
+  ]
+ },
+ {
+  "id": 345,
+  "category": "stove",
+  "points": 13776,
+  "source": "geometry",
+  "center": [
+   1.046,
+   -6.0,
+   0.548
+  ],
+  "size": [
+   0.768,
+   0.724,
+   0.191
+  ]
+ },
+ {
+  "id": 346,
+  "category": "table",
+  "points": 29790,
+  "source": "geometry",
+  "center": [
+   3.454,
+   -4.822,
+   0.643
+  ],
+  "size": [
+   0.839,
+   0.544,
+   0.948
+  ]
+ },
+ {
+  "id": 347,
+  "category": "chair",
+  "points": 17351,
+  "source": "geometry",
+  "center": [
+   3.226,
+   -4.276,
+   0.591
+  ],
+  "size": [
+   0.535,
+   0.872,
+   0.528
+  ]
+ },
+ {
+  "id": 348,
+  "category": "chair",
+  "points": 25445,
+  "source": "geometry",
+  "center": [
+   3.062,
+   -5.131,
+   0.61
+  ],
+  "size": [
+   0.537,
+   0.819,
+   0.513
+  ]
+ },
+ {
+  "id": 349,
+  "category": "chair",
+  "points": 21967,
+  "source": "geometry",
+  "center": [
+   3.818,
+   -5.292,
+   0.64
+  ],
+  "size": [
+   0.525,
+   0.768,
+   0.501
+  ]
+ },
+ {
+  "id": 350,
+  "category": "chair",
+  "points": 7073,
+  "source": "geometry",
+  "center": [
+   3.961,
+   -4.47,
+   0.561
+  ],
+  "size": [
+   0.521,
+   0.913,
+   0.488
+  ]
+ },
+ {
+  "id": 351,
+  "category": "bowl",
+  "points": 6055,
+  "source": "geometry",
+  "center": [
+   3.549,
+   -4.789,
+   0.995
+  ],
+  "size": [
+   0.31,
+   0.106,
+   0.318
+  ]
+ },
+ {
+  "id": 352,
+  "category": "cabinet",
+  "points": 17799,
+  "source": "geometry",
+  "center": [
+   4.568,
+   -5.864,
+   0.387
+  ],
+  "size": [
+   0.52,
+   0.591,
+   0.611
+  ]
+ },
+ {
+  "id": 353,
+  "category": "drawer",
+  "points": 7460,
+  "source": "geometry",
+  "center": [
+   4.565,
+   -5.863,
+   0.792
+  ],
+  "size": [
+   0.515,
+   0.152,
+   0.613
+  ]
+ },
+ {
+  "id": 354,
+  "category": "cabinet",
+  "points": 5252,
+  "source": "geometry",
+  "center": [
+   4.5,
+   -5.115,
+   0.394
+  ],
+  "size": [
+   0.392,
+   0.579,
+   0.679
+  ]
+ },
+ {
+  "id": 355,
+  "category": "drawer",
+  "points": 3000,
+  "source": "geometry",
+  "center": [
+   4.59,
+   -5.079,
+   0.786
+  ],
+  "size": [
+   0.565,
+   0.157,
+   0.737
+  ]
+ },
+ {
+  "id": 356,
+  "category": "kitchen counter",
+  "points": 24291,
+  "source": "geometry",
+  "center": [
+   4.63,
+   -5.62,
+   0.825
+  ],
+  "size": [
+   0.624,
+   0.329,
+   1.09
+  ]
+ },
+ {
+  "id": 357,
+  "category": "box",
+  "points": 9480,
+  "source": "geometry",
+  "center": [
+   4.767,
+   -5.116,
+   1.02
+  ],
+  "size": [
+   0.262,
+   0.33,
+   0.283
+  ]
+ },
+ {
+  "id": 358,
+  "category": "unknown",
+  "points": 1224,
+  "source": "geometry",
+  "center": [
+   4.842,
+   -4.813,
+   0.919
+  ],
+  "size": [
+   0.234,
+   0.171,
+   0.22
+  ]
+ },
+ {
+  "id": 359,
+  "category": "unknown",
+  "points": 9130,
+  "source": "geometry",
+  "center": [
+   4.787,
+   -5.454,
+   0.923
+  ],
+  "size": [
+   0.257,
+   0.198,
+   0.37
+  ]
+ },
+ {
+  "id": 360,
+  "category": "table",
+  "points": 20138,
+  "source": "geometry",
+  "center": [
+   4.411,
+   -7.362,
+   0.634
+  ],
+  "size": [
+   0.581,
+   0.779,
+   0.673
+  ]
+ },
+ {
+  "id": 361,
+  "category": "bowl",
+  "points": 8376,
+  "source": "geometry",
+  "center": [
+   4.464,
+   -7.353,
+   1.085
+  ],
+  "size": [
+   0.268,
+   0.124,
+   0.284
+  ]
+ },
+ {
+  "id": 362,
+  "category": "decoration",
+  "points": 10198,
+  "source": "geometry",
+  "center": [
+   2.333,
+   -7.368,
+   1.499
+  ],
+  "size": [
+   0.108,
+   0.42,
+   0.222
+  ]
+ },
+ {
+  "id": 363,
+  "category": "table",
+  "points": 20776,
+  "source": "geometry",
+  "center": [
+   2.6,
+   -7.378,
+   0.474
+  ],
+  "size": [
+   0.496,
+   0.584,
+   0.739
+  ]
+ },
+ {
+  "id": 364,
+  "category": "ceiling",
+  "points": 486117,
+  "source": "geometry",
+  "center": [
+   1.31,
+   -5.783,
+   2.726
+  ],
+  "size": [
+   6.201,
+   0.024,
+   3.261
+  ]
+ },
+ {
+  "id": 365,
+  "category": "lamp",
+  "points": 472,
+  "source": "geometry",
+  "center": [
+   0.443,
+   -5.411,
+   2.718
+  ],
+  "size": [
+   0.134,
+   0.02,
+   0.135
+  ]
+ },
+ {
+  "id": 366,
+  "category": "clutter",
+  "points": 18214,
+  "source": "geometry",
+  "center": [
+   2.524,
+   -7.424,
+   0.88
+  ],
+  "size": [
+   0.502,
+   0.203,
+   0.573
+  ]
+ },
+ {
+  "id": 367,
+  "category": "door frame",
+  "points": 24803,
+  "source": "geometry",
+  "center": [
+   -1.732,
+   -3.91,
+   1.311
+  ],
+  "size": [
+   0.933,
+   1.563,
+   0.019
+  ]
+ },
+ {
+  "id": 368,
+  "category": "door",
+  "points": 115160,
+  "source": "geometry",
+  "center": [
+   -1.71,
+   -3.897,
+   1.211
+  ],
+  "size": [
+   0.678,
+   1.336,
+   0.014
+  ]
+ },
+ {
+  "id": 369,
+  "category": "floor",
+  "points": 260423,
+  "source": "geometry",
+  "center": [
+   0.761,
+   -5.763,
+   0.002
+  ],
+  "size": [
+   7.23,
+   0.03,
+   3.477
+  ]
+ },
+ {
+  "id": 370,
+  "category": "shower floor",
+  "points": 132,
+  "source": "geometry",
+  "center": [
+   7.714,
+   -4.433,
+   0.076
+  ],
+  "size": [
+   0.943,
+   0.09,
+   1.106
+  ]
+ },
+ {
+  "id": 372,
+  "category": "wall",
+  "points": 40526,
+  "source": "geometry",
+  "center": [
+   2.729,
+   -8.001,
+   1.116
+  ],
+  "size": [
+   0.03,
+   1.219,
+   0.345
+  ]
+ },
+ {
+  "id": 373,
+  "category": "wall",
+  "points": 45133,
+  "source": "geometry",
+  "center": [
+   4.472,
+   -7.978,
+   1.023
+  ],
+  "size": [
+   0.032,
+   1.47,
+   0.328
+  ]
+ },
+ {
+  "id": 374,
+  "category": "wall",
+  "points": 30805,
+  "source": "geometry",
+  "center": [
+   3.605,
+   -7.983,
+   1.91
+  ],
+  "size": [
+   1.575,
+   0.165,
+   0.331
+  ]
+ },
+ {
+  "id": 375,
+  "category": "wall",
+  "points": 26874,
+  "source": "geometry",
+  "center": [
+   3.9,
+   -3.757,
+   1.425
+  ],
+  "size": [
+   0.039,
+   2.003,
+   0.235
+  ]
+ },
+ {
+  "id": 376,
+  "category": "wall",
+  "points": 28242,
+  "source": "geometry",
+  "center": [
+   -0.809,
+   -3.797,
+   1.341
+  ],
+  "size": [
+   0.027,
+   2.013,
+   0.207
+  ]
+ },
+ {
+  "id": 377,
+  "category": "wall",
+  "points": 32633,
+  "source": "geometry",
+  "center": [
+   1.562,
+   -3.774,
+   2.537
+  ],
+  "size": [
+   4.104,
+   0.023,
+   0.2
+  ]
+ },
+ {
+  "id": 378,
+  "category": "ceiling lamp",
+  "points": 32,
+  "source": "geometry",
+  "center": [
+   -5.409,
+   -5.858,
+   2.682
+  ],
+  "size": [
+   0.178,
+   0.102,
+   0.197
+  ]
+ },
+ {
+  "id": 379,
+  "category": "wall",
+  "points": 1023,
+  "source": "geometry",
+  "center": [
+   3.849,
+   -11.636,
+   1.776
+  ],
+  "size": [
+   0.875,
+   0.015,
+   0.042
+  ]
+ },
+ {
+  "id": 380,
+  "category": "wall",
+  "points": 2781,
+  "source": "geometry",
+  "center": [
+   3.386,
+   -11.641,
+   1.316
+  ],
+  "size": [
+   0.067,
+   0.837,
+   0.085
+  ]
+ },
+ {
+  "id": 381,
+  "category": "wall",
+  "points": 791,
+  "source": "geometry",
+  "center": [
+   4.321,
+   -11.605,
+   1.302
+  ],
+  "size": [
+   0.024,
+   0.845,
+   0.031
+  ]
+ },
+ {
+  "id": 382,
+  "category": "wall",
+  "points": 2749,
+  "source": "geometry",
+  "center": [
+   2.253,
+   -11.634,
+   1.31
+  ],
+  "size": [
+   0.074,
+   0.833,
+   0.061
+  ]
+ },
+ {
+  "id": 383,
+  "category": "wall",
+  "points": 185,
+  "source": "geometry",
+  "center": [
+   3.178,
+   -11.6,
+   1.324
+  ],
+  "size": [
+   0.02,
+   0.853,
+   0.023
+  ]
+ },
+ {
+  "id": 384,
+  "category": "window",
+  "points": 18340,
+  "source": "geometry",
+  "center": [
+   0.646,
+   -8.961,
+   1.314
+  ],
+  "size": [
+   0.252,
+   0.784,
+   0.805
+  ]
+ },
+ {
+  "id": 385,
+  "category": "window",
+  "points": 590,
+  "source": "geometry",
+  "center": [
+   0.703,
+   -8.918,
+   0.884
+  ],
+  "size": [
+   0.137,
+   0.019,
+   0.761
+  ]
+ },
+ {
+  "id": 386,
+  "category": "window",
+  "points": 706,
+  "source": "geometry",
+  "center": [
+   0.692,
+   -8.987,
+   1.76
+  ],
+  "size": [
+   0.11,
+   0.017,
+   0.623
+  ]
+ },
+ {
+  "id": 387,
+  "category": "wall",
+  "points": 128,
+  "source": "geometry",
+  "center": [
+   0.663,
+   -10.379,
+   1.321
+  ],
+  "size": [
+   0.015,
+   0.855,
+   0.011
+  ]
+ },
+ {
+  "id": 388,
+  "category": "window",
+  "points": 15301,
+  "source": "geometry",
+  "center": [
+   0.617,
+   -11.0,
+   1.296
+  ],
+  "size": [
+   0.145,
+   0.748,
+   0.777
+  ]
+ },
+ {
+  "id": 389,
+  "category": "pillow",
+  "points": 10424,
+  "source": "geometry",
+  "center": [
+   -4.35,
+   -6.321,
+   0.982
+  ],
+  "size": [
+   0.481,
+   0.321,
+   0.522
+  ]
+ },
+ {
+  "id": 390,
+  "category": "pillow",
+  "points": 4844,
+  "source": "geometry",
+  "center": [
+   -4.492,
+   -6.782,
+   0.971
+  ],
+  "size": [
+   0.435,
+   0.364,
+   0.515
+  ]
+ },
+ {
+  "id": 391,
+  "category": "pillow",
+  "points": 1088,
+  "source": "geometry",
+  "center": [
+   -4.422,
+   -7.336,
+   0.962
+  ],
+  "size": [
+   0.167,
+   0.189,
+   0.44
+  ]
+ },
+ {
+  "id": 392,
+  "category": "pillow",
+  "points": 159,
+  "source": "geometry",
+  "center": [
+   -4.533,
+   -7.22,
+   0.865
+  ],
+  "size": [
+   0.062,
+   0.085,
+   0.138
+  ]
+ },
+ {
+  "id": 393,
+  "category": "pillow",
+  "points": 913,
+  "source": "geometry",
+  "center": [
+   -4.191,
+   -6.077,
+   0.847
+  ],
+  "size": [
+   0.373,
+   0.179,
+   0.073
+  ]
+ }
+]

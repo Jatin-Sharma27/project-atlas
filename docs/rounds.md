@@ -500,3 +500,35 @@ Why the paper's motivation does not carry over: ATLAS's own rule stops on the fi
 check (Step 3); our Round 4 rule drives only to ~2.5 m and CLIP triggers within the 5 m depth range, so drives are
 short. The costly failures are the opposite kind: a wrong object **confirmed** (couch for "warm up") or the answer
 never seen (toilet). Code kept (off by default) for the record; no results claimed from it.
+
+## More scenes, option 1: does "LLM words + our stop rule" hold in other houses? (24 Nov 2026, draft)
+
+**Scene rule (fixed before any run).** The first rule ("every labelled HM3D val scene with a candidate answer for all
+8 tasks") picked 6 scenes (00814, 00815, 00823, 00839, 00862, 00891), **all with 2–3 floors**. The port is single-floor
+(success is a 2D distance, the planner and top-down map use one floor), so an answer on the floor above could count
+as found. Floors of all 36 labelled scenes were measured from the navmesh (`scripts/scene_floors.py`,
+`outputs/part2/scenes/hm3d_val_floors.json`): 10 are single-floor. **Rule used (user's choice, option 1): one floor
+holds >= 90% of the walkable area and the scene has answers for >= 5 of the 8 tasks → 7 scenes.** The 6 multi-floor
+scenes are option 2 (later; needs floor-restricted starts and a 3D success check).
+
+**Answers.** Drafted by `scripts/propose_answers.py` from each scene's Step 0 labels with the Step 2 rule (exact
+category names; the lists and the "not an answer" look-alikes are in the script). Hand review of categories that
+matched no list: accepted cooker → cook, l-shaped sofa / circular sofa / sofa seat / sofa set / rocking chair / bed
+small → rest, bath sink → wash; rejected bedframe, dog bed, piano bench, shower bench, patio chair, bar chair,
+computer chair, highchair, fireplace wall. Answers no start can walk to are dropped and listed per task (00876: all
+5 beds; 00848: a bed and a sofa; 00813: one sink and one toilet; ...). Every start reaches an answer for every task
+its scene has; none starts within reach (< 0.5 m).
+
+| scene | rest | wash | cold | meal | toilet | cook | work | warm |
+|---|---|---|---|---|---|---|---|---|
+| 00813 | bed ×2, sofa ×2 | sink ×2 | refrigerator | – | toilet | stove, microwave | desk | – |
+| 00827 | bed ×2, couch ×2, armchair | sink ×2 | refrigerator | – | toilet ×2 | stove | desk | fireplace |
+| 00848 | bed ×2, bench, armchair ×2 | sink ×4 | refrigerator | – | toilet ×2 | microwave, cooker | – | fireplace |
+| 00853 | bed ×2, sofa ×2, armchair ×2, l-shaped sofa | sink ×4 | refrigerator | dining table | toilet ×2 | microwave, oven and stove | computer desk | fireplace |
+| 00871 | bed ×2, couch ×3, sofa chair ×3, rocking chair | sink ×6 | refrigerator ×2 | – | toilet | oven, microwave, stovetop | desk | – |
+| 00876 | couch, armchair ×5, circular sofa ×3, sofa seat ×2 | sink ×6 | refrigerator | – | toilet | microwave, oven and stove | – | – |
+| 00880 | couch, bench ×2 | sink | refrigerator | – | toilet ×2 | microwave, oven and stove | desk | – |
+
+44 tasks; × 3 starts × 3 variants (paper, ours, ours + words) = 396 episodes (`hpc/part2_scenes.sbatch`, one job per
+scene). Words: the same Step 4 file (the LLM saw only the phrase). Meal is testable in one scene only (most scenes
+label no dining table); warm in three.

@@ -1,0 +1,150 @@
+{
+ "status": "DRAFT (not frozen): proposed from labels before any run in this scene",
+ "scene": "00871-VBzV5z6i1WS",
+ "source": "ATLAS paper Sec. VI.C (p. 17): specific tasks such as 'find a bench' are well-defined in semantics, whereas a more abstract task like 'find a place to rest' may require further reasoning ... LLMs may be necessary to decompose the tasks",
+ "rules": [
+  "Each task is a noun phrase, so both prompts read naturally: CLIP 'a photo of a <task>', LLaVA 'Is there a <task> in this image?' (atlas_sim/vlm.py).",
+  "No task names its answer: the phrase never contains an answer category or its alias.",
+  "An answer is an object a typical person would use for the stated purpose as it stands, judged from the category alone; chosen from the Step 0 label list (A61), never from any run.",
+  "Success = the robot stops within 2 m of ANY answer object (same 2 m rule as Step 1, Anderson 2018). The report also names which answer it reached.",
+  "Starts depend only on the seed (run_eval.py, seed + offset 10), so each task shares its 3 starts with its concrete twin from Step 1.",
+  "More scenes: answers no start can walk to (separate navmesh island) are dropped and listed per task (scripts/check_answers_reachable.py)."
+ ],
+ "tasks": [
+  {
+   "id": "rest",
+   "task": "place to rest",
+   "kind": "several kinds of answer",
+   "answers": {
+    "bed": [
+     727,
+     805
+    ],
+    "couch": [
+     306,
+     548,
+     550
+    ],
+    "sofa chair": [
+     254,
+     273,
+     517
+    ],
+    "rocking chair": [
+     698
+    ]
+   },
+   "not_answers": {
+    "chair": "plain chair",
+    "desk chair": "made for working",
+    "folding chair": "plain chair",
+    "piano bench": "for playing the piano",
+    "shower bench": "inside the shower"
+   },
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT",
+   "unreachable_dropped": [
+    "bed 70"
+   ]
+  },
+  {
+   "id": "wash",
+   "task": "place to wash your hands",
+   "kind": "one kind of answer",
+   "answers": {
+    "sink": [
+     207,
+     208,
+     453,
+     469,
+     484,
+     613
+    ]
+   },
+   "not_answers": null,
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  },
+  {
+   "id": "cold",
+   "task": "place to keep food cold",
+   "kind": "one kind of answer",
+   "answers": {
+    "refrigerator": [
+     396,
+     488
+    ]
+   },
+   "not_answers": null,
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  },
+  {
+   "id": "meal",
+   "task": "place to eat a family meal",
+   "kind": "no answer in this scene",
+   "answers": {},
+   "not_answers": {
+    "table": "plain table: purpose unknown"
+   },
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  },
+  {
+   "id": "toilet",
+   "task": "place to use the bathroom",
+   "kind": "one kind of answer",
+   "answers": {
+    "toilet": [
+     609
+    ]
+   },
+   "not_answers": null,
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  },
+  {
+   "id": "cook",
+   "task": "place to cook dinner",
+   "kind": "several kinds of answer",
+   "answers": {
+    "oven": [
+     409
+    ],
+    "microwave": [
+     408
+    ],
+    "stovetop": [
+     410
+    ]
+   },
+   "not_answers": null,
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  },
+  {
+   "id": "work",
+   "task": "place to work on a laptop",
+   "kind": "one kind of answer",
+   "answers": {
+    "desk": [
+     716
+    ]
+   },
+   "not_answers": {
+    "table": "plain table"
+   },
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  },
+  {
+   "id": "warm",
+   "task": "place to warm up on a cold evening",
+   "kind": "no answer in this scene",
+   "answers": {},
+   "not_answers": null,
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  }
+ ]
+}
