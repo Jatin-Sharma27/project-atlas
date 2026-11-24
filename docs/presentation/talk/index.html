@@ -542,7 +542,34 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
   </div>
   <div class="footer"><span>ATLAS in Habitat · Part 2 plan (24 Nov)</span><span class="pg"></span></div>
 </section>
-<section class="slide" data-time="0:40" data-notes="<b>[11:05–11:45]</b> First the paper's own house, 00824, before anything new. With the concrete word, sofa, sink, toilet, our Part 1 rule wins again, by 44 points, more than in Part 1. Then we wrote down eight abstract tasks, each a place to do something, with every accepted object picked by its ID in the house's labels. All of that was fixed before a single abstract run, together with three predictions. The first one says our own Part 1 fix will hurt: its look-alike list contains bed and sofa, which are exactly the answers for 'place to rest'.">
+<section class="slide" data-time="0:45" data-notes="<b>[11:05–11:50]</b> Before building anything new, we checked whether ATLAS's own numbers hold in our port. We used the paper's house, its compression model and its settings. Memory first: with two-metre submaps the map needs 7 GB at its peak, with five-metre submaps 7.7, without submaps 10.7. The paper reports 9.7, 12.5 and 16.3. The ordering and the roughly 1.5 times gap are the same; the gigabytes differ because their camera path isn't published. Rendered views from the map reach a PSNR of 23, close to the paper's 21. The collision check grows linearly with the number of Gaussians and passes one second at ten million, as in their Figure 15. Two things didn't carry over. 3D segmentation is 0.02 against their 0.15, because HM3D has 68 fine classes and ScanNet needs a licence. And the r-star cut-off that is supposed to speed up the collision check doesn't on a GPU: finding the nearby Gaussians already touches all of them.">
+  <div class="kicker">Part 2 · Step 0: reproduce the paper first</div>
+  <h2>Reproducing ATLAS: memory and collision-check trends hold; segmentation does not transfer</h2>
+  <div style="display:grid;grid-template-rows:1.15fr 1fr;gap:12px;min-height:0;flex:1">
+    <div class="figbox"><img class="fig" src="img/repro_table6.png" alt="Table 6 reproduction on HM3D 00824: peak GPU memory 7.0, 7.7 and 10.7 GB for 2 m, 5 m and no submaps against the paper's 9.7, 12.5 and 16.3, all under the robot's 20 GB; with submaps at most 1.2 million Gaussians stay on the GPU, without them 1.8 million."></div>
+    <div class="cols" style="grid-template-columns:1fr 1fr 0.9fr;min-height:0">
+      <div class="card new" style="gap:4px">
+        <h3>Reproduced</h3>
+        <ul class="tight"><li><b>Table 6</b> ordering; none ÷ 2 m = 1.54× (paper 1.69×)</li>
+        <li><b>Render</b>: PSNR 22.8, SSIM 0.79, depth error 0.12 m (paper 20.7 / 0.80 / 0.33 m)</li>
+        <li><b>Fig. 15</b>: linear, 1.3 s at 10⁷ Gaussians</li></ul>
+        <p class="small muted" style="margin:0">00824, the paper's PCA, every frame mapped, 1,063 frames</p>
+      </div>
+      <div class="card warn" style="gap:4px">
+        <h3>Not reproduced, and why</h3>
+        <ul class="tight"><li>3D segmentation 0.02 vs 0.15 mIoU: 68 HM3D classes vs 20 in ScanNet (licence needed)</li>
+        <li>0.56 s vs 0.21 s per frame: a quarter of a GPU</li>
+        <li>Tables 3 and 5 need the real robot</li></ul>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;min-height:0">
+        <div class="figbox" style="flex:1"><img class="fig" src="img/repro_fig15.png" alt="Fig. 15 reproduction: collision-check time grows linearly with the number of Gaussians, about 1.3 seconds at ten million; checking only Gaussians within the r-star radius is no faster on a GPU."></div>
+        <p class="small muted" style="margin:0"><b>New:</b> the r* cut-off gives no speed-up on a GPU; it needs a spatial index</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>ATLAS in Habitat · reproduction · outputs/repro/report.md</span><span class="pg"></span></div>
+</section>
+<section class="slide" data-time="0:40" data-notes="<b>[11:50–12:30]</b> First the paper's own house, 00824, before anything new. With the concrete word, sofa, sink, toilet, our Part 1 rule wins again, by 44 points, more than in Part 1. Then we wrote down eight abstract tasks, each a place to do something, with every accepted object picked by its ID in the house's labels. All of that was fixed before a single abstract run, together with three predictions. The first one says our own Part 1 fix will hurt: its look-alike list contains bed and sofa, which are exactly the answers for 'place to rest'.">
   <div class="kicker">Part 2 · HM3D, the paper's dataset</div>
   <h2>Eight abstract tasks on the paper's own house, answers fixed before any run</h2>
   <div class="cols" style="grid-template-columns: 1.15fr 0.85fr">
@@ -576,7 +603,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
   </div>
   <div class="footer"><span>ATLAS in Habitat · Part 2 Steps 0–2 · A60–A62</span><span class="pg"></span></div>
 </section>
-<section class="slide" data-time="0:45" data-notes="<b>[11:45–12:30]</b> Then the unchanged agent on the abstract tasks. The paper's rule gets four of twenty-four, but all four started right next to an answer; from the other nineteen starts, zero. Ours drops from 61 to 11 percent on the same starts: just saying 'place to wash your hands' instead of 'sink' costs 50 points. And prediction one came true. Look at the video: couches and beds are in view, the green band at the bottom, but the heatmap stays dark blue, LLaVA is never asked, and it runs out of steps. Our look-alike list was pushing the answers into the 'not this' column. The paper names this limit; this is its first measurement.">
+<section class="slide" data-time="0:45" data-notes="<b>[12:30–13:15]</b> Then the unchanged agent on the abstract tasks. The paper's rule gets four of twenty-four, but all four started right next to an answer; from the other nineteen starts, zero. Ours drops from 61 to 11 percent on the same starts: just saying 'place to wash your hands' instead of 'sink' costs 50 points. And prediction one came true. Look at the video: couches and beds are in view, the green band at the bottom, but the heatmap stays dark blue, LLaVA is never asked, and it runs out of steps. Our look-alike list was pushing the answers into the 'not this' column. The paper names this limit; this is its first measurement.">
   <div class="kicker">Part 2 · Step 3</div>
   <h2>Abstract wording costs our agent 50 points, and our own fix hides the answers</h2>
   <div class="cols" style="grid-template-columns: 0.8fr 1fr">
@@ -593,7 +620,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
   </div>
   <div class="footer"><span>ATLAS in Habitat · Part 2 Step 3 · A63</span><span class="pg"></span></div>
 </section>
-<section class="slide" data-time="0:50" data-notes="<b>[12:30–13:20]</b> So we did what the paper suggests and let a language model break the task down, once, before any run, seeing only the phrase. The 7-billion-parameter model turns 'place to rest' into bed, couch, chair, ottoman. CLIP scores those words, the look-alike list drops anything that means the same, and LLaVA is asked about the objects. Same start as before: now the couch lights up and it succeeds. Over all 24: ours goes from 4 to 9, and closes 89 percent of the gap back to the concrete words. The paper's rule gets exactly the same four as before: its heatmap improves too, but it still stops on the first yes, so better words can't help it. That's the second time the stop rule turns out to be the bottleneck.">
+<section class="slide" data-time="0:50" data-notes="<b>[13:15–14:05]</b> So we did what the paper suggests and let a language model break the task down, once, before any run, seeing only the phrase. The 7-billion-parameter model turns 'place to rest' into bed, couch, chair, ottoman. CLIP scores those words, the look-alike list drops anything that means the same, and LLaVA is asked about the objects. Same start as before: now the couch lights up and it succeeds. Over all 24: ours goes from 4 to 9, and closes 89 percent of the gap back to the concrete words. The paper's rule gets exactly the same four as before: its heatmap improves too, but it still stops on the first yes, so better words can't help it. That's the second time the stop rule turns out to be the bottleneck.">
   <div class="kicker">Part 2 · Step 4</div>
   <h2>LLM words: ours 4 → 9 of 24, the paper's rule stays at 4</h2>
   <div class="cols" style="grid-template-columns: 0.8fr 1fr">
@@ -615,7 +642,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
   </div>
   <div class="footer"><span>ATLAS in Habitat · Part 2 Step 4 · A64</span><span class="pg"></span></div>
 </section>
-<section class="slide" data-time="0:40" data-notes="<b>[13:20–14:00]</b> What's left is mostly the words themselves. For 'warm up on a cold evening' the model listed couch first. CLIP finds a couch, LLaVA is right that it is a couch, and the robot stops there. Six of our thirteen wrong stops are like that: the check is right, the word is wrong. We also built the paper's other idea, rendering a view of a candidate from the robot's own map before driving to it. Before spending GPU hours we measured how much it could save: zero. Every long drive ended in a correct confirmation, because candidates are usually picked within reach. So we report it as a measured negative and didn't run it.">
+<section class="slide" data-time="0:40" data-notes="<b>[14:05–14:45]</b> What's left is mostly the words themselves. For 'warm up on a cold evening' the model listed couch first. CLIP finds a couch, LLaVA is right that it is a couch, and the robot stops there. Six of our thirteen wrong stops are like that: the check is right, the word is wrong. We also built the paper's other idea, rendering a view of a candidate from the robot's own map before driving to it. Before spending GPU hours we measured how much it could save: zero. Every long drive ended in a correct confirmation, because candidates are usually picked within reach. So we report it as a measured negative and didn't run it.">
   <div class="kicker">Part 2 · what's left</div>
   <h2>What's left: wrong LLM words; imagining before driving saves nothing</h2>
   <div class="cols" style="grid-template-columns: 0.8fr 1fr">
