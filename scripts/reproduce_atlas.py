@@ -335,10 +335,11 @@ if NEED_MAP:
 
     if any(want(k) for k in ("render", "seg2d", "seg3d", "fig12")):
         print("== map with 2 m submaps + render / segmentation checks", flush=True)
-        st, m = run_map(2.0, keep=True, eval_every=25)
+        RENDER = any(want(k) for k in ("render", "seg2d", "seg3d"))   # --parts fig12 alone skips the 2 m map
+        st, m = run_map(2.0, keep=True, eval_every=25) if RENDER else ({"render_eval": []}, True)
         ev = st.pop("render_eval")
         agg = {}
-        for kind in ("train", "next"):
+        for kind in (("train", "next") if RENDER else ()):
             rows = [e for t, _, e in ev if t == kind and e is not None]
             agg[kind] = {"views": len(rows), "psnr": round(float(np.mean([r["psnr"] for r in rows])), 2),
                          "ssim": round(float(np.mean([r["ssim"] for r in rows])), 3),
@@ -361,10 +362,11 @@ if NEED_MAP:
             agg[kind]["seg2d"] = {"classes": int(pres.sum()), "mIoU": round(float(iou.mean()), 3),
                                   "mIoU_objects_only": round(float(iou[objk].mean()), 3) if objk.any() else None,
                                   "pixel_acc": round(float(inter.sum() / max(cnt.sum(), 1)), 3)}
-        RES["render"] = agg
-        RES["render_map"] = {k: v for k, v in st.items() if "trace" not in k}
-        print("render:", json.dumps(agg, indent=1), flush=True)
-        save()
+        if RENDER:
+            RES["render"] = agg
+            RES["render_map"] = {k: v for k, v in st.items() if "trace" not in k}
+            print("render:", json.dumps(agg, indent=1), flush=True)
+            save()
 
         if want("seg3d") and m is not None:
             # ground truth points: back-project the semantic camera of every 5th frame (labelled pixels, depth < 5 m)
@@ -411,6 +413,11 @@ if NEED_MAP:
             # Fig. 12: query -> ATLAS's own region nodes (submap.regions after set_task) -> the most relevant region ->
             # a standpoint 1.5-3 m away on walkable floor, facing it -> render the MAP there vs the simulator's image.
             import imageio.v2 as imageio
+            # render_all draws only GPU-resident Gaussians; with 2 m submaps the region usually sits in an offloaded
+            # submap (first run: coverage 0.0 for all six queries). Fig. 12 therefore uses one map without submaps.
+            del m
+            torch.cuda.empty_cache()
+            _, m = run_map(1e9, keep=True)
             nav = [np.asarray(x) for x in env.navigable_samples(1500)]
             nav_a = np.array([habitat_to_atlas(x)[:2] for x in nav])
             tiles, f12 = [], []

@@ -47,10 +47,14 @@ VARIANTS = {"paper": dict(stop_rule="paper", contrastive=False, crop_verify=Fals
             # Part 2 Step 5: imagine before driving. -log renders and asks but decides as ours+llm (measures agreement);
             # +imagine skips a drive when the imagined view is a clear no.
             "ours+llm+imagine-log": dict(stop_rule="ours", contrastive=True, crop_verify=True, llm=True, imagine=True),
-            "ours+llm+imagine": dict(stop_rule="ours", contrastive=True, crop_verify=True, llm=True, imagine_gate=True)}
+            "ours+llm+imagine": dict(stop_rule="ours", contrastive=True, crop_verify=True, llm=True, imagine_gate=True),
+            # Part 2 new direction: the same words, minus those a robot-sized LLM (Qwen2.5-1.5B, CPU, before driving)
+            # scores as a poor fit for the task (--decomposition-fit; data/tasks/00824-Dd4bFSTQ8gi_decomposed_fit.json)
+            "ours+llm+fit": dict(stop_rule="ours", contrastive=True, crop_verify=True, llm=True, fit=True)}
 p.add_argument("--rules", nargs="+", default=["paper", "ours"], choices=list(VARIANTS))
 p.add_argument("--decomposition", default=None, help="LLM object words per task (scripts/decompose_tasks.py), "
                "used by the +llm variants")
+p.add_argument("--decomposition-fit", default=None, help="fit-pruned object words, used by ours+llm+fit")
 p.add_argument("--depth-noise", type=float, default=0.0, help="stereo-like depth noise: sigma = k * z^2 (m)")
 p.add_argument("--pose-drift", type=float, default=0.0, help="pose-estimate random walk per step (m; x10 deg)")
 p.add_argument("--steps", type=int, default=450)
@@ -106,6 +110,10 @@ DECOMP = {}
 if args.decomposition:
     for x in json.load(open(args.decomposition))["tasks"].values():
         DECOMP[x["task"]] = {"words": x["words"], "drop": x.get("drop", [])}
+DECOMP_FIT = {}
+if args.decomposition_fit:
+    for x in json.load(open(args.decomposition_fit))["tasks"].values():
+        DECOMP_FIT[x["task"]] = {"words": x["words"], "drop": x.get("drop", [])}
 for target_id in args.targets:
     if TASKS:
         spec = TASKS[target_id]
@@ -135,7 +143,7 @@ for target_id in args.targets:
                                max_steps=args.steps, depth_noise=args.depth_noise, pose_drift=args.pose_drift,
                                noise_seed=seed, log_dir=os.path.join(args.out, name + "_log"),
                                log=lambda m: print("   ", m, flush=True),
-                               decomposition=DECOMP if v.get("llm") else None,
+                               decomposition=(DECOMP_FIT if v.get("fit") else DECOMP) if v.get("llm") else None,
                                imagine=v.get("imagine", False), imagine_gate=v.get("imagine_gate", False))
             print(f"== {name}: start {start}", flush=True)
             t0 = time.time()
@@ -149,7 +157,7 @@ for target_id in args.targets:
                 continue
             res = agent.result
             res.update(scene=args.scene, seed=seed, start=start, episode=name, variant=rule, task_id=target_id,
-                       llm_words=DECOMP.get(target, {}).get("words") if v.get("llm") else None)
+                       llm_words=(DECOMP_FIT if v.get("fit") else DECOMP).get(target, {}).get("words") if v.get("llm") else None)
             if res.get("end_position") is not None:               # which accepted answer it ended nearest
                 res["nearest_answer"] = list(gt.nearest(res["end_position"][:2]))
             json.dump(res, open(os.path.join(args.out, name + ".json"), "w"), indent=1)

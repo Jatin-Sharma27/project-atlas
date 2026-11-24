@@ -15,9 +15,9 @@ display heatmaps): **14–16 GB peak**, so roughly **4 GB of GPU headroom** and 
 | L2 | **No success rate, no repeats** | paper p. 14 ("inadequate to evaluate statistical repeatability") | – | Every result here: success vs ground truth, 3 starts, paired tests, intervals |
 | L3 | **Abstract tasks** ("place to rest") | paper Sec. VI.C | paper's rule 0 of 19 starts not beside an answer; ours 61% → 11% concrete → abstract (p = 0.004) | **Measured** (Step 3); LLM words recover 89% of the gap (Step 4); 7 new houses running |
 | L4 | **Fixed look-alike list breaks abstract tasks** | ours (A63) | CLIP on "rest" answers 0.013 under ours | **Fixed**: task-aware look-alikes (CLIP-similarity rule); next: per-task generated look-alikes |
-| L5 | **24-number PCA loses semantics** | paper Sec. VI.C (claims "sufficient") | 2D segmentation mIoU 0.16 full vs 0.05 paper's PCA (Round 5); 3D map numbers: see reproduction | Measured; reproduction below |
-| L6 | **The decomposer must fit the robot** | ours | 7B LLM ≈ 15 GB fp16: cannot sit next to the 14–16 GB stack on a 20 GB card; the paper's 0.5B checker cannot decompose (Step 4) | **New test**: smallest model that decomposes + scores task fit (`scripts/task_fit.py`) |
-| L7 | **Right check, wrong word** | ours (A64) | 6 of 13 wrong stops beside an LLM word that is not an answer | **New test**: drop low-fit words before the run (task-fit scores), offline replay first |
+| L5 | **24-number PCA loses semantics** | paper Sec. VI.C (claims "sufficient") | 2D segmentation mIoU 0.16 full vs 0.05 paper's PCA (Round 5); 3D map mIoU 0.021 over 68 HM3D classes (reproduction); "sofa", "bed" and "dining table" retrieve the same region (A67) | Measured; reproduction below |
+| L6 | **The decomposer must fit the robot** | ours | a 7B model ≈ 15 GB fp16 cannot sit next to the 14–16 GB stack on a 20 GB card; the 0.5B cannot decompose (answers "sure, ..."). **But** decomposition runs once per task *before* driving, so it can run on the CPU: 7B 3.5 s and ~15 GB of the 32 GB RAM; 1.5B 2.4 s and ~3 GB | **Resolved by design**: decompose on the CPU before the run, 0 GB extra GPU (A68) |
+| L7 | **Right check, wrong word** | ours (A64) | 6 of 13 wrong stops beside an LLM word that is not an answer | **New method, being tested**: a 1.5B model drops low-fit words before the run (offline: 6 of 18 wrong stops removed, 0 successes lost); held-out run on 6 houses |
 | L8 | **Render-before-drive "not investigated"** | paper p. 13 | 0 of 2,638 steps went to drives later rejected | Built, measured, **not useful here** (A65) |
 | L9 | **Single floor** (2D distances, 2D planning) | ours (A66) | all 6 HM3D scenes covering every task are multi-floor | Restricted to single-floor houses now; multi-floor deferred |
 | L10 | **Odometry dependence** | paper Sec. VI.B | depth noise + pose drift sweep (Round 5) | Measured in Part 1 |
@@ -26,8 +26,74 @@ display heatmaps): **14–16 GB peak**, so roughly **4 GB of GPU headroom** and 
 
 ## Reproduction of the paper's numbers
 
-*(filled from `outputs/repro/report.md` when job 16701 finishes)*
+**Setup** (`scripts/reproduce_atlas.py`, job 16701, 65 min): HM3D 00824 (the paper's Table 6 scene), the paper's own
+PCA (`ipca_coco_indoor_24.pt`), every frame mapped (upstream `map_every=1`), local-map radius 5 m (upstream default),
+a fixed coverage trajectory (14 farthest-point waypoints on the navmesh, a 360° turn at each; 1,063 frames, 65 m,
+79 m² of walkable floor). GPU: one 24 GB MIG slice of an RTX PRO 6000 (robot: RTX 4000 Ada SFF, 20 GB). Full report:
+`outputs/repro/report.md`; plots `table6.png`, `fig15.png`, `fig12_render_vs_real.jpg`.
+
+| paper result | paper | ours | reproduced? | why the numbers can differ |
+|---|---|---|---|---|
+| **Table 6** peak GPU memory, 2 m / 5 m / no submaps | 9.68 / 12.51 / 16.32 GB | **6.95 / 7.69 / 10.73 GB** | **Trend yes**: 2 m < 5 m < none; none ÷ 2 m = 1.54× (paper 1.69×) | their trajectory (not released) differs; with no submaps 1.84 M Gaussians stay on the GPU, with submaps at most 1.2 M |
+| Table 4 time per frame | 0.21 s (ScanNet, their GPU) | 0.56 s median | same order, slower | a quarter MIG slice; 10 mapping iterations per frame |
+| Render quality, training views | PSNR 20.69, SSIM 0.80, depth RMSE 0.33 m (outdoor) | PSNR 22.8, SSIM 0.79, RMSE 0.12 m | **yes** | indoor house vs outdoor scene (depth is easier indoors) |
+| Render quality, next (unseen) views | – | PSNR 20.2, SSIM 0.73, RMSE 0.15 m | new measurement | – |
+| 2D semantic mIoU from map renders | 0.30 (5 outdoor classes) | 0.03 (64–66 HM3D classes) | not comparable | open vocabulary over 66 fine classes is much harder than over 5 |
+| **Table 4 3D segmentation** mIoU / mAcc / F-mIoU | 0.15 / 0.27 / 0.16 (ScanNet, 20 classes) | 0.021 / 0.061 / 0.057 (68 classes) | **no** (dataset and classes differ) | ScanNet needs the user to accept its licence; HM3D labels 68 fine classes here |
+| **Fig. 15** collision-check time vs number of Gaussians | linear, > 1 s at 10⁷ | log-log slope 1.19; **1.3 s at 10⁷**, 2.6 s at 2×10⁷ | **yes** | – |
+| Eq. 2–4 r* (collision radius, by bisection) | not stated | 5.1–5.3 σ (Table 2 values, 2–10 M Gaussians) | computed (closed form checked against scipy) | – |
+| Fig. 12 render of the most relevant region | qualitative | first run rendered empty (A67); re-run queued | pending | – |
+
+**Not reproducible here:** Table 3 (real robot; our simulated competitive ratio is in Part 1), Table 5 (needs the
+authors' robot logs with LiDAR ground truth), Table 4 on ScanNet itself (needs the user to accept ScanNet's licence),
+Table 4's baselines (ConceptGraphs, HOV-SG, ConceptFusion are separate systems).
+
+**What the reproduction adds:**
+
+1. **The r* cut-off does not speed the collision check up on a GPU** (`fig15.png`, blue vs orange). Selecting the
+   Gaussians within r* of the path touches every Gaussian, which costs as much as checking them all. The cut-off pays
+   only with a spatial index (a voxel hash or k-d tree, rebuilt once per map update). On the robot's 1 Hz planner the
+   brute-force check stays under 1 s up to about 7 M Gaussians; Table 6's maps keep 1–2 M on the GPU, so it fits.
+2. **Submapping cuts peak memory by a third, but this house fits the 20 GB card either way.** Between frames the
+   map itself holds ~2.5 GB in all three settings (`table6.png`, left); the peaks come from optimising the Gaussians
+   on the GPU (gradients, optimiser state, render buffers). Submaps matter for larger spaces than one house.
+3. **The 24-number features retrieve the wrong region for nearby words:** "sofa", "bed" and "dining table" all pick
+   the same bedroom region (A67). This matches the 3D mIoU of 0.02. It is why our stop rule uses CLIP only to
+   propose candidates and lets LLaVA decide.
 
 ## New direction: task-fit words on a robot-sized model
 
-*(filled from `outputs/part2/taskfit/report.md`)*
+**Problem (L7, A64).** For an abstract task ("a place to warm up on a cold evening") the LLM lists likely objects
+(couch, radiator, blanket, fireplace). Our stop rule checks each word correctly, but a correct "yes, that is a couch"
+still ends the task at a couch. In 00824, 6 of the 13 wrong stops of ours + words were beside such a word.
+
+**Idea (combining two lines of work).** LLM task decomposition (InstructNav, SG-Nav, CogDDN) proposes object words.
+Yes/no likelihood scoring by a language model (SayCan's language score; ATLAS's own P(yes) checker) can rate each
+word. **We score each proposed word for task fit with a small LLM and drop poor fits before driving.** It costs no
+GPU memory: it runs once per task, before the episode, on the CPU.
+
+**Offline check first** (`scripts/task_fit.py`, CPU job 16707, 28 min). Labels: 704 (task, object) pairs from the
+written answer rule and the frozen lists of 8 houses (55 answers; 20 "hard" negatives that the LLM itself proposed).
+Fit = sigmoid(logsumexp P(yes) − logsumexp P(no)) for *'A person asks a home robot to find "{task}". Would a {obj} be
+a good answer? Answer yes or no.'* The cut-off τ is chosen on 00824's labels only (Youden's J).
+
+| model | RAM (bf16) | CPU s per task | AUC, all pairs | AUC vs the LLM's own wrong words | replay, 00824 + 00813: wrong stops removed / successes lost |
+|---|---|---|---|---|---|
+| LLaVA-OV 7B (Step 4's decomposer) | ~15 GB | 3.5 | 0.98 | 0.76 | 1 / 0 |
+| Qwen2.5-3B-Instruct | ~6 GB | 5.5 | 0.76 | 0.66 | 9 / 7 (scores collapse near 0; τ = 0.0002) |
+| **Qwen2.5-1.5B-Instruct** | **~3 GB** | **2.4** | **0.93** | **0.70** | **6 / 0** |
+| LLaVA-OV 0.5B (the paper's checker) | ~1 GB | 4.0 | 0.70 | 0.46 | 4 / 0 (cannot decompose: answers "sure, ...") |
+
+Wrong stops to remove: 18 (13 in 00824, 5 in 00813).
+
+**Method, frozen before any run** (`data/tasks/00824-Dd4bFSTQ8gi_decomposed_fit.json`): `ours+llm+fit` = the 7B's
+words minus those the 1.5B scores below τ = 0.439. It drops the hand-wash dispensers, refrigerator and microwave for
+"family meal", vanity / toilet paper / bidet, microwave and refrigerator for "cook", and chair and computer tower for
+"work on a laptop". It keeps couch for "warm up" (fit 0.65), so those wrong stops should remain.
+
+**Honest limits.** The 1.5B was chosen after its replay on 00824 + 00813, so those two houses are reported apart and
+**the 6 other houses are the test**. Dropping a correct word can cost a success when that object is the nearest answer
+(microwave is an accepted answer for "cook" in 5 of the 7 houses). The replay is approximate (a dropped word also
+changes the search), so the method is run for real.
+
+**Result:** *(held-out run: jobs 16762 and 16763)*
