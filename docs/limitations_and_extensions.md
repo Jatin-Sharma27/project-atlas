@@ -16,13 +16,31 @@ display heatmaps): **14–16 GB peak**, so roughly **4 GB of GPU headroom** and 
 | L3 | **Abstract tasks** ("place to rest") | paper Sec. VI.C | paper's rule 0 of 19 starts not beside an answer; ours 61% → 11% concrete → abstract (p = 0.004) | **Measured** (Step 3); LLM words recover 89% of the gap (Step 4); 7 new houses running |
 | L4 | **Fixed look-alike list breaks abstract tasks** | ours (A63) | CLIP on "rest" answers 0.013 under ours | **Fixed**: task-aware look-alikes (CLIP-similarity rule); next: per-task generated look-alikes |
 | L5 | **24-number PCA loses semantics** | paper Sec. VI.C (claims "sufficient") | 2D segmentation mIoU 0.16 full vs 0.05 paper's PCA (Round 5); 3D map mIoU 0.021 over 68 HM3D classes (reproduction); "sofa", "bed" and "dining table" retrieve the same region (A67) | Measured; reproduction below |
-| L6 | **The decomposer must fit the robot** | ours | a 7B model ≈ 15 GB fp16 cannot sit next to the 14–16 GB stack on a 20 GB card; the 0.5B cannot decompose (answers "sure, ..."). **But** decomposition runs once per task *before* driving, so it can run on the CPU: 7B 3.5 s and ~15 GB of the 32 GB RAM; 1.5B 2.4 s and ~3 GB | **Resolved by design**: decompose on the CPU before the run, 0 GB extra GPU (A68) |
+| L6 | **The decomposer must fit the robot** | ours | the paper uses no LLM for planning (only CLIP + LLaVA-OV as the stop check; an LLM decomposer is its Sec. VI.C future work). A 7B (≈14 GB bf16) cannot sit next to the 14–16 GB stack on the 20 GB card; the 0.5B cannot decompose (answers "sure, ..."). Our runs' words were made **once, offline, on a cluster GPU**, not on robot hardware. Measured on CPU, 12 threads, no GPU (job 16953, `outputs/part2/taskfit/robot_budget.md`): 7B 2.8 s per task, **19.5 GB peak RAM**, 155 s to load; 1.5B fit scoring 5.7 s per task, ~3 GB | **Fits only one step at a time**: run before driving, then free the RAM (19.5 of 32 GB). Times are a lower bound: the cluster CPU (EPYC 9335) is faster per core than a Ryzen 5 3600 and has native bf16, which the Ryzen lacks. A robot-only variant (1.5B lists *and* scores the words) is the clean fix |
 | L7 | **Right check, wrong word** | ours (A64) | 6 of 13 wrong stops beside an LLM word that is not an answer | **New method, being tested**: a 1.5B model drops low-fit words before the run (offline: 6 of 18 wrong stops removed, 0 successes lost); held-out run on 6 houses |
 | L8 | **Render-before-drive "not investigated"** | paper p. 13 | 0 of 2,638 steps went to drives later rejected | Built, measured, **not useful here** (A65) |
 | L9 | **Single floor** (2D distances, 2D planning) | ours (A66) | all 6 HM3D scenes covering every task are multi-floor | Restricted to single-floor houses now; multi-floor deferred |
 | L10 | **Odometry dependence** | paper Sec. VI.B | depth noise + pose drift sweep (Round 5) | Measured in Part 1 |
 | L11 | **Free floor plan in our port** (Habitat navmesh instead of ATLAS's chance-constrained planner) | ours (A31) | both rules get it equally | Known limit; the planner's collision check (Eq. 2–4) is reproduced as a timing test (Fig. 15) |
 | L12 | **Memory claims on one trajectory, one GPU** | paper Table 6 | reproduction below | Reproduced with the paper's own settings and PCA |
+
+## The LLM: what the paper uses vs what we added
+
+| | paper (ATLAS) | our reproduction | our extension (Part 2) |
+|---|---|---|---|
+| CLIP ViT-B/16 (map features, where to go) | yes | yes | yes |
+| LLaVA-OneVision as the stop check (image + task -> yes/no) | yes (size not stated; we use 0.5B) | not needed (mapping, render, segmentation, collision timing) | yes, plus our check before stopping |
+| LLM that turns an abstract task into object words | **no**; Sec. VI.C names it as future work ("may be necessary to decompose the tasks ... but potentially adding another layer of complexity") | no | yes: LLaVA-OV 7B text-only, once per task, before driving |
+| small LLM that scores word fit | no | no | yes: Qwen2.5-1.5B (ours+llm+fit) |
+
+So every "+llm" number is our addition, reported apart from the paper's rule and from our stop rule without words.
+The paper does not say why it left the LLM out; hardware is our guess, and the budget above shows why it matters:
+on the robot the 7B could only run on the CPU, before the robot moves, using 19.5 of the 32 GB RAM.
+
+**Planning is 2D, the map is 3D.** The map stores 3D Gaussians, so a bed upstairs would be in the map once seen, but
+the robot's state is SE(2) with "height above the ground plane set to zero" (Sec. III.B.2): a wheeled Jackal cannot
+plan up stairs, and the paper tests no multi-floor building. Our success measure is 2D too, hence single-floor houses
+(L9).
 
 ## Reproduction of the paper's numbers
 
