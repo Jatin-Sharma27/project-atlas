@@ -419,4 +419,49 @@ The catch: this wall-mounted monitor fooled both rules into calling it a TV. If 
 
 **Rules we set ourselves:** the abstract tasks and which objects count as valid are fixed before any run; the paper's metrics come first, and every metric's source is written down.
 
-Close: thank them. Every problem and fix is a numbered entry (A1–A58) in `docs/engineering_log.md`.
+Then move straight to what happened (slides 17 onward). Every problem and fix is a numbered entry (A1–A65) in `docs/engineering_log.md`.
+
+## 17
+
+**The one point:** before testing anything new, we checked the port still works in the paper's own house, and we fixed the abstract tasks and their right answers in writing before any run.
+
+**Step 1 (concrete words, 00824):** six objects (sofa, bed, toilet, sink, refrigerator, dining table), 3 starts, both rules. Ours 61% vs the paper's 17%, +44 points, p = 0.008, an even bigger gap than in Part 1. The paper's rule mostly said "found" with the object on screen but 2–6 m away.
+
+**Why freeze the list first:** if the answers were chosen after seeing runs, any number could be tuned. So each task's accepted objects are listed by their HM3D object ID in `data/tasks/00824-Dd4bFSTQ8gi_abstract.json`, with the reason for the borderline calls (the kitchen counter is not a family dining table; a plain chair is not a place to rest).
+
+**The prediction that mattered:** in Part 1 we made CLIP compare the target word against a list of look-alikes ("is this a TV, or a monitor, a picture, a sofa ...?"). For "place to rest", that look-alike list contains bed and sofa, which are the answers. We wrote down before running that this would make the right objects go dark.
+
+**Reachability:** a CPU check confirmed every accepted object is within 0.42 m of walkable floor and reachable from every start, so a failure can't be blamed on an impossible task.
+
+## 18
+
+**The one point:** abstract wording breaks both agents, and the failure of ours is caused by our own Part 1 fix.
+
+**Paper's rule:** 4 of 24 successes, but all four started right next to an answer (shortest walk under 0.5 m). From the other 19 starts it found nothing: it says "yes, found" at roughly the right kind of room. **This is the first measurement of a limitation the paper only states.**
+
+**Ours:** from the same starts, the concrete word worked 61% of the time and the abstract phrase 11%. That 50-point drop is statistically clear (p = 0.004; 9 episodes lost, none gained).
+
+**What the video shows:** the green bands in the graph mean an answer (a bed or couch) is in view; the CLIP heatmap stays dark blue the whole time, LLaVA is never asked, and it runs out of steps. CLIP's average score on visible answers for "rest" was 0.013 for ours, against 0.42 for plain CLIP and 0.69 when ours is simply asked for "sofa".
+
+**Why it matters:** it is a design assumption breaking (the task names one object), not a bug, and it tells us exactly what the fix must do: give CLIP object words, and keep those words out of the look-alike list.
+
+## 19
+
+**The one point:** letting an LLM turn the phrase into object words recovers most of what abstract wording cost, but only for our stop rule.
+
+**The method, three changes:** (1) the language half of LLaVA-OneVision 7B, seeing only the phrase, lists up to 4 household objects, once, before any run (`data/tasks/00824-Dd4bFSTQ8gi_decomposed.json`, raw output kept); (2) CLIP scores each word and the scores are summed into the single "task" column ATLAS reads everywhere, so the map, regions and planner are untouched; (3) look-alikes that mean the same as a word are dropped, using CLIP's own text similarity (sofa ~ couch 0.98 is the same thing; table ~ desk 0.92 is not), cut at 0.95. LLaVA is then asked "Is there a bed, couch, chair or ottoman?".
+
+**Result:** ours 4 → 9 of 24; on tasks with a concrete twin, 89% of the gap closed (11% → 56%, concrete 61%). The paper's rule: exactly the same 4 episodes as before. Its heatmap improved too (0.53 → 0.75), but it still stops at the first "yes", so better words can't help it.
+
+**Honest caveat:** +21 points with p = 0.18 on 24 pairs: the direction is clear but one house is not enough, which is why we ran seven more (next slides). The 0.5B model the paper uses as its checker could not do the decomposition reliably.
+
+## 20
+
+**The one point:** the remaining mistakes come from the words, not the stop check; and the paper's other idea (render before driving) has nothing to save on our agent.
+
+**Right check, wrong word:** for "warm up on a cold evening" the model listed couch first. The robot finds a couch, LLaVA correctly says it's a couch (0.93), and it stops, but only the fireplace counts. 6 of the 13 wrong stops are like this (couch, chairs for "work on a laptop", a microwave for "family meal").
+
+**Render before driving:** we built it properly: the robot renders its own Gaussian-splat map (only what it has seen) from the spot it would check from, and asks LLaVA about that picture before walking there. Before spending GPU hours we measured the room for gain on Step 4: of 2,638 steps, 0 were spent driving to a candidate that was later rejected; every long drive ended in a correct confirmation, because candidates are usually picked within 2.5 m. A rule that skips drives could only lose true answers, so we report it as a measured negative (A65) instead of running it.
+
+**What it would take:** ranking the words by how well they fit the task, or a check of the task itself ("is this a place to warm up?") once the object is confirmed. Left as future work.
+
