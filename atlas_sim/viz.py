@@ -118,10 +118,10 @@ def timeline(series, max_steps):
 
 
 def compose(rgb, relevancy, topdown_img, task, step, status, info="", llava=None, clip_label="CLIP",
-            series=None, max_steps=400):
+            series=None, max_steps=400, clip_words=None):
     cam, rel, lla = rgb.copy(), relevancy_overlay(rgb, relevancy), llava_tile(llava)
     _label(cam, "Agent camera", (8, 18))
-    _label(rel, f"{clip_label}: '{task}'", (8, 18))
+    _label(rel, f"{clip_label}: {clip_words}" if clip_words else f"{clip_label}: '{task}'", (8, 18))
     _label(lla, "LLaVA: what its answer rests on", (8, 18))
     _label(topdown_img, "map | stars: yellow explore, green semantic, magenta checking | x rejected | cyan = real target",
            (8, 18), 0.45)

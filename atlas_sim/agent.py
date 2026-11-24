@@ -36,7 +36,7 @@ class AtlasAgent:
                  max_steps=500, check_rel=0.6, min_trigger_pct=0.3, confirm=2, p_yes_th=0.5, paper_check_depth=2.5,
                  stuck_steps=20, stuck_dist=0.3, approach_dist=2.5, final_dist=1.2, face_tol_deg=15, max_approach_steps=80,
                  reject_radius=1.0, llava_maps=True, crop_verify=True, depth_noise=0.0, pose_drift=0.0,
-                 noise_seed=0, log_dir=None, log=print):
+                 noise_seed=0, log_dir=None, log=print, decomposition=None):
         assert stop_rule in ("paper", "ours")
         self.env, self.mapper, self.verifier, self.stop_rule, self.gt = env, mapper, verifier, stop_rule, gt
         self.crop_verify = crop_verify       # ablation: False = ask LLaVA about the whole image after walking up
@@ -61,11 +61,19 @@ class AtlasAgent:
         self.navigable_area_m2 = float(grid.sum()) * 0.05 ** 2
         self.candidates = np.array([habitat_to_atlas(p)[:2] for p in env.navigable_samples()])
         self.task = None
+        self.decomposition = decomposition or {}   # Part 2 Step 4: {task phrase: {"words": [...], "drop": [...]}}
 
     def set_task(self, task):
         """Set or change the target mid-episode; the same map is re-scored, nothing is rebuilt."""
         self.task = task
-        self.mapper.set_task(task)
+        d = self.decomposition.get(task)
+        if d:   # abstract task: CLIP scores the object words; LLaVA is asked about the objects ("a bed, couch or chair")
+            self.mapper.set_task(task, words=d["words"], drop=d.get("drop", ()))
+            w = d["words"]
+            self.check_phrase = w[0] if len(w) == 1 else ", ".join(w[:-1]) + " or " + w[-1]
+        else:
+            self.mapper.set_task(task)
+            self.check_phrase = task
         self.planner.reset_history()
         self.goal, self.goal_hab, self.goal_kind, self.waypoints = None, None, "", []
         self.mode, self.target, self.rejected, self.yes_streak = "search", None, [], 0
@@ -209,7 +217,8 @@ class AtlasAgent:
             yield compose(rgb, rel_img, self._topdown(trail, pos_true, math.atan2(c2w[1, 2], c2w[0, 2])), self.task,
                           step, status, info=info, llava=self.llava_panel,
                           clip_label="CLIP (contrastive)" if self.mapper.contrastive else "CLIP",
-                          series=self.series, max_steps=self.max_steps)
+                          series=self.series, max_steps=self.max_steps,
+                          clip_words=self.check_phrase if self.check_phrase != self.task else None)
             if found or status == "NOT FOUND":
                 break
 
@@ -363,11 +372,11 @@ class AtlasAgent:
     def _query(self, step, rgb, depth, c2w, box, uvs):
         """Ask LLaVA (whole image if box is None, else the crop). Logs P(yes), ground truth and LLaVA heatmaps."""
         if box is None:
-            yes, answer, p = self.verifier.ask(rgb, self.task)
+            yes, answer, p = self.verifier.ask(rgb, self.check_phrase)
             in_scope = bool(uvs)
         else:
             x0, y0, s = box
-            p = self.verifier.p_yes(rgb[y0:y0 + s, x0:x0 + s], self.verifier.question(self.task, crop=True))
+            p = self.verifier.p_yes(rgb[y0:y0 + s, x0:x0 + s], self.verifier.question(self.check_phrase, crop=True))
             yes = p > self.p_yes_th
             answer = f"LLaVA on crop: P(yes) = {p:.2f} -> {'yes' if yes else 'no'}"
             in_scope = any(x0 <= u < x0 + s and y0 <= v < y0 + s for u, v in uvs)
@@ -376,8 +385,8 @@ class AtlasAgent:
         if self.target is not None:
             q["distance_to_candidate_m"] = round(float(np.linalg.norm(self.env.position_atlas()[:2] - self.target[:2])), 2)
         if self.llava_maps:
-            where = self.verifier.window_map(rgb, self.task)
-            why, _ = self.verifier.evidence_map(rgb, self.task)
+            where = self.verifier.window_map(rgb, self.check_phrase)
+            why, _ = self.verifier.evidence_map(rgb, self.check_phrase)
             if uvs and why.max() > 0:
                 q["evidence_on_target"] = round(float(max(clip_at(why, uv, 20) for uv in uvs) / why.max()), 3)
             self.llava_panel = {"image": rgb, "where": where, "why": why, "step": step, "p_yes": p, "box": box}

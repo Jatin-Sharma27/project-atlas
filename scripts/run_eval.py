@@ -40,8 +40,13 @@ p.add_argument("--seeds", type=int, nargs="+", default=[0])
 VARIANTS = {"paper": dict(stop_rule="paper", contrastive=False, crop_verify=False),
             "ours": dict(stop_rule="ours", contrastive=True, crop_verify=True),
             "ours-nocontrast": dict(stop_rule="ours", contrastive=False, crop_verify=True),
-            "ours-nocrop": dict(stop_rule="ours", contrastive=True, crop_verify=False)}
+            "ours-nocrop": dict(stop_rule="ours", contrastive=True, crop_verify=False),
+            # Part 2 Step 4: the same two rules, given the LLM's object words instead of the abstract phrase
+            "paper+llm": dict(stop_rule="paper", contrastive=False, crop_verify=False, llm=True),
+            "ours+llm": dict(stop_rule="ours", contrastive=True, crop_verify=True, llm=True)}
 p.add_argument("--rules", nargs="+", default=["paper", "ours"], choices=list(VARIANTS))
+p.add_argument("--decomposition", default=None, help="LLM object words per task (scripts/decompose_tasks.py), "
+               "used by the +llm variants")
 p.add_argument("--depth-noise", type=float, default=0.0, help="stereo-like depth noise: sigma = k * z^2 (m)")
 p.add_argument("--pose-drift", type=float, default=0.0, help="pose-estimate random walk per step (m; x10 deg)")
 p.add_argument("--steps", type=int, default=450)
@@ -93,6 +98,10 @@ def run_episode(agent, target, name, seed):
 
 
 TASKS = {t["id"]: t for t in json.load(open(args.tasks_file))["tasks"]} if args.tasks_file else {}
+DECOMP = {}
+if args.decomposition:
+    for x in json.load(open(args.decomposition))["tasks"].values():
+        DECOMP[x["task"]] = {"words": x["words"], "drop": x.get("drop", [])}
 for target_id in args.targets:
     if TASKS:
         spec = TASKS[target_id]
@@ -121,7 +130,8 @@ for target_id in args.targets:
             agent = AtlasAgent(env, mapper, verifier, stop_rule=v["stop_rule"], crop_verify=v["crop_verify"], gt=gt,
                                max_steps=args.steps, depth_noise=args.depth_noise, pose_drift=args.pose_drift,
                                noise_seed=seed, log_dir=os.path.join(args.out, name + "_log"),
-                               log=lambda m: print("   ", m, flush=True))
+                               log=lambda m: print("   ", m, flush=True),
+                               decomposition=DECOMP if v.get("llm") else None)
             print(f"== {name}: start {start}", flush=True)
             t0 = time.time()
             try:
@@ -133,7 +143,8 @@ for target_id in args.targets:
                 torch.cuda.empty_cache()
                 continue
             res = agent.result
-            res.update(scene=args.scene, seed=seed, start=start, episode=name, variant=rule, task_id=target_id)
+            res.update(scene=args.scene, seed=seed, start=start, episode=name, variant=rule, task_id=target_id,
+                       llm_words=DECOMP.get(target, {}).get("words") if v.get("llm") else None)
             if res.get("end_position") is not None:               # which accepted answer it ended nearest
                 res["nearest_answer"] = list(gt.nearest(res["end_position"][:2]))
             json.dump(res, open(os.path.join(args.out, name + ".json"), "w"), indent=1)
