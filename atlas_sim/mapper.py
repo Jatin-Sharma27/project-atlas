@@ -153,6 +153,24 @@ class AtlasMapper:
         m = torch.cat([m, torch.ones(m.shape[0], 1, device="cuda")], dim=1)
         return (torch.from_numpy(self.first_cam2world).float().cuda() @ m.T).T[:, :3]
 
+    def render_view(self, cam2world):
+        """Part 2 Step 5 ("imagine before driving", paper p. 13): render the robot's OWN Gaussian map (GPU-resident
+        local map) from a world camera pose it has not visited. Only what the robot has mapped can appear; holes stay
+        black. Returns (rgb uint8 HxWx3, silhouette HxW in [0, 1] = how much of each pixel the map covers)."""
+        if self.first:
+            return None, None
+        rel_c2w = np.linalg.inv(self.first_cam2world) @ cam2world            # map params live in the first-camera frame
+        w2c = torch.from_numpy(np.linalg.inv(rel_c2w)).cuda().float()
+        with torch.no_grad():
+            m = self.params["means3D"].detach()
+            m = (w2c @ torch.cat([m, torch.ones_like(m[:, :1])], 1).T).T[:, :3]
+            tg = {"means3D": m, "unnorm_rotations": self.params["unnorm_rotations"].detach()}   # isotropic: no rotation
+            im, _, _ = Renderer(raster_settings=self.cam)(**transformed_params2rendervar(self.params, tg))
+            ds, _, _ = Renderer(raster_settings=self.cam)(
+                **transformed_params2depthplussilhouette(self.params, torch.eye(4, device="cuda"), tg))
+        rgb = (im.clamp(0, 1).permute(1, 2, 0).cpu().numpy() * 255).astype(np.uint8)
+        return rgb, ds[1].clamp(0, 1).cpu().numpy()
+
     def frame_relevancy(self):
         """Task relevancy of the latest camera frame from its compressed (PCA) features, HxW in [0, 1]."""
         return self.lfm.get_relevancy(self.last["feat_img"])[0]

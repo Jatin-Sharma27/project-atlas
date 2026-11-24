@@ -480,3 +480,23 @@ dispenser); final rule: any object centre within 2.5 m whose head noun equals a 
 object" (couch for warm-up) and "never saw it" (toilet). Both point to choosing among candidates *before* driving
 (render-before-drive, Step 5), or ranking the words by how well they fit the request instead of treating all four
 as equal answers.
+
+## Step 5: "imagine before driving", checked before running it (24 Nov 2026)
+
+**Idea (paper p. 13, "not investigated"):** before walking to a candidate, render the robot's own Gaussian map from the
+spot it would verify from and ask LLaVA about that view; skip the drive when the view is a clear no. Built
+(`AtlasMapper.render_view`, `AtlasAgent._imagine`; variants `ours+llm+imagine-log` / `ours+llm+imagine`): the render
+uses only the robot's map (holes stay black), and also logs a control (LLaVA on a crop of the current image) and the
+render's PSNR against the real camera at the current pose.
+
+**Why it was not run: on our agent there is nothing for it to save.** Measured on Step 4's ours + words episodes
+(24 episodes, 2638 steps, 40 candidate approaches), steps from picking a candidate to the first LLaVA look:
+27 of 40 within 3 steps (the candidate is usually first seen inside the 2.5 m verify distance), 13 drove > 5 steps,
+and **all 13 of those ended confirmed**. Steps spent driving to a candidate that was then rejected: **0 of 2638**.
+A gate that skips drives can only lose true answers here. The GPU smoke test (job 16644, cold s0 and warm s0) agrees:
+both candidates were within reach when picked, so no imagined view was ever needed.
+
+Why the paper's motivation does not carry over: ATLAS's own rule stops on the first LLaVA yes and never drives to
+check (Step 3); our Round 4 rule drives only to ~2.5 m and CLIP triggers within the 5 m depth range, so drives are
+short. The costly failures are the opposite kind: a wrong object **confirmed** (couch for "warm up") or the answer
+never seen (toilet). Code kept (off by default) for the record; no results claimed from it.
