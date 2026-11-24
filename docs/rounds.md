@@ -501,7 +501,7 @@ check (Step 3); our Round 4 rule drives only to ~2.5 m and CLIP triggers within 
 short. The costly failures are the opposite kind: a wrong object **confirmed** (couch for "warm up") or the answer
 never seen (toilet). Code kept (off by default) for the record; no results claimed from it.
 
-## More scenes, option 1: does "LLM words + our stop rule" hold in other houses? (24 Nov 2026, draft)
+## More scenes, option 1: does "LLM words + our stop rule" hold in other houses? (24 Nov 2026; lists approved as drafted, frozen)
 
 **Scene rule (fixed before any run).** The first rule ("every labelled HM3D val scene with a candidate answer for all
 8 tasks") picked 6 scenes (00814, 00815, 00823, 00839, 00862, 00891), **all with 2–3 floors**. The port is single-floor
