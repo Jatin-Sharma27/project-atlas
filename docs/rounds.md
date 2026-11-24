@@ -532,3 +532,58 @@ its scene has; none starts within reach (< 0.5 m).
 44 tasks; × 3 starts × 3 variants (paper, ours, ours + words) = 396 episodes (`hpc/part2_scenes.sbatch`, one job per
 scene). Words: the same Step 4 file (the LLM saw only the phrase). Meal is testable in one scene only (most scenes
 label no dining table); warm in three.
+
+---
+## Step 0 (done late, at the user's request): reproduce the paper's own numbers (24 Nov 2026)
+
+**Why:** a port is only a fair test bed if it reproduces what the paper measured. Every new idea is built on top of it.
+
+**How** (`scripts/reproduce_atlas.py`, job 16701, 65 min on one 24 GB MIG slice):
+
+- HM3D 00824, the scene of the paper's Table 6
+- the paper's PCA (`ipca_coco_indoor_24.pt`), every frame mapped, local-map radius 5 m (upstream defaults)
+- a fixed coverage path: 14 farthest-point waypoints, a 360° turn at each, 1,063 frames
+- the same path mapped with 2 m submaps, 5 m submaps and none
+
+Full table, sources and reasons: `docs/limitations_and_extensions.md`, "Reproduction". Plots:
+`outputs/plots/repro_table6.png`, `outputs/plots/repro_fig15.png`.
+
+| result | paper | ours | verdict |
+|---|---|---|---|
+| Table 6 peak GPU, 2 m / 5 m / none | 9.68 / 12.51 / 16.32 GB | 6.95 / 7.69 / 10.73 GB | ordering and ratio (1.54× vs 1.69×) reproduced |
+| render PSNR / SSIM / depth RMSE | 20.69 / 0.80 / 0.33 m (outdoor) | 22.8 / 0.79 / 0.12 m | reproduced |
+| Fig. 15 collision check | linear, > 1 s at 10⁷ | slope 1.19, 1.3 s at 10⁷ | reproduced |
+| 3D segmentation mIoU | 0.15 (ScanNet, 20 classes) | 0.021 (68 HM3D classes) | not comparable (ScanNet licence) |
+| time per frame | 0.21 s | 0.56 s | slower (quarter GPU) |
+
+**New findings:**
+
+1. **The r* cut-off does not speed up a GPU collision check.** Selecting the Gaussians within r* touches all of them, so it costs as much as checking them all.
+2. **Submaps cut peak memory by 35% here**, but this house fits the robot's 20 GB card even without them.
+3. **The 24-number features confuse close words:** "sofa", "bed" and "dining table" retrieve the same region (A67).
+
+Fig. 12 rendered empty on the first run because the region was in an offloaded submap (A67). It is being re-run on a map without submaps.
+
+## New direction: drop LLM words a robot-sized model scores as a poor fit (24 Nov 2026; method frozen before the run)
+
+**Why:** in Step 4, 6 of 13 wrong stops were a correct check of a wrong word (couch for "warm up", chair for "work on
+a laptop", microwave for "family meal"; A64). The robot's GPU has ~4 GB to spare, so whatever fixes this must run on
+the CPU or be small.
+
+**Offline check** (`scripts/task_fit.py`, CPU job 16707): four LLMs scored "would a <word> be a good answer to
+<task>?" on 704 labelled pairs (`outputs/part2/taskfit/report.md`).
+
+| model | AUC | replay: wrong stops removed / successes lost |
+|---|---|---|
+| 7B | 0.98 | 1 / 0 |
+| 3B | 0.76 | 9 / 7 |
+| 1.5B | 0.93 | 6 / 0 |
+| 0.5B | 0.70 | 4 / 0 |
+
+Replay basis: 18 wrong stops in 00824 + 00813. The 1.5B needs ~3 GB of RAM and 2.4 s on the CPU, once per task, before driving.
+
+**Frozen method** (`data/tasks/00824-Dd4bFSTQ8gi_decomposed_fit.json`, A68): `ours+llm+fit` uses the 7B words minus those the 1.5B scores below τ = 0.439. τ was chosen on 00824's labels only.
+
+**Test:** the 6 houses 00827–00880, held out (job 16762). 00824 and 00813 are reported apart (job 16763), because the model was picked after seeing their replay. Report: `scripts/part2_fit_report.py`.
+
+**Prediction written before the run:** fewer wrong stops for "work", "meal", "wash" and "toilet"; no change for "warm" (couch is kept). There is a risk of lost successes for "cook" where the microwave is the nearest answer.
