@@ -53,6 +53,43 @@ the robot's state is SE(2) with "height above the ground plane set to zero" (Sec
 plan up stairs, and the paper tests no multi-floor building. Our success measure is 2D too, hence single-floor houses
 (L9).
 
+## How correct are the LLM's words? (checked against the written answer rule)
+
+**What "correct" means.** One written rule decides which object categories answer each task:
+`ACCEPT` / `NOT` in `scripts/propose_answers.py` (for example: "rest" = bed, couch, sofa, armchair, ...; a plain chair,
+a stool or a desk chair are NOT answers). It was written and approved before the runs, and it is applied the same
+way to every house. It is a judgement: someone else could accept "chair" for "rest". Every number below is
+relative to this rule.
+
+| task | 7B words (prompt sees only the task phrase) | correct | after 1.5B fit (tau 0.439) | correct |
+|---|---|---|---|---|
+| rest | bed, couch, chair, ottoman | 2/4 | unchanged | 2/4 |
+| wash | sink, soap / paper towel / hand sanitizer dispenser | 1/4 | sink | 1/1 |
+| cold | refrigerator, freezer, icebox, cooler | 2/4 | unchanged | 2/4 |
+| meal | dining table, kitchen counter, refrigerator, microwave | 1/4 | dining table, kitchen counter | 1/2 |
+| toilet | toilet, bathroom vanity, toilet paper, bidet | 1/4 | toilet | 1/1 |
+| cook | oven, stove, microwave, refrigerator | 3/4 | oven, stove | 2/2 (lost microwave, a correct word) |
+| work | desk, chair, table, computer tower | 1/4 | desk, table | 1/2 |
+| warm | couch, radiator, blanket, fireplace | 1/4 | unchanged | 1/4 |
+| **all** | | **12/32 = 38%** | | **11/20 = 55%** |
+
+- The **first** word is correct for 7 of 8 tasks (not "warm": couch first, fireplace last).
+- The wrong words are not nonsense: they are things found *near* the answer (dispensers by a sink, a chair at a
+  desk). That is exactly what produced the "right check, wrong word" stops (L7).
+- The fit step removed 11 wrong words and 1 correct one (microwave for "cook").
+
+**The cut-off tau.** The 1.5B's fit score is P(yes) to "Would a {word} be a good answer?". tau is the value that
+maximises Youden's J (true-positive rate minus false-positive rate; Youden 1950) on house 00824's labels only, then
+applied unchanged everywhere. Ranking quality (ROC AUC over 704 task-object pairs, 55 answers): 1.5B 0.93 overall
+but **0.70 on the hard cases** (the 7B's own wrong words); 7B 0.98 / 0.76; 0.5B 0.70 / 0.46. The 3B's scores
+collapse (its tau came out 0.0002), which shows the threshold is model-specific and fragile.
+
+**Robustness, honestly.** Not established. Each word list comes from one prompt, one model, greedy decoding, one
+run: no paraphrases, no sampling, no second model agreeing. The fit model is weakest on exactly the cases that
+matter (AUC 0.70). What *is* robust so far is the downstream effect: with these words, success rose in all 5 new
+houses (28% -> 48%, p = 0.0001), because the stop check still verifies each candidate with the camera. The held-out
+fit run (job 16762) tests whether the pruning helps beyond that.
+
 ## Reproduction of the paper's numbers
 
 **Setup** (`scripts/reproduce_atlas.py`, job 16701, 65 min): HM3D 00824 (the paper's Table 6 scene), the paper's own
