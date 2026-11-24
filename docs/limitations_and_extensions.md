@@ -6,7 +6,7 @@ the robot's hardware budget it must respect, and what we did. The hardware is a 
 **The robot (paper Sec. IV.C, Table 2):** Clearpath Jackal; **RTX 4000 Ada SFF, 20 GB** GPU; Ryzen 5 3600 CPU; **32 GB
 RAM**; ZED 2i stereo camera (RGB, depth, visual-inertial odometry); mapping at **320×240, 1 Hz**; continuous planner
 1 Hz, discrete planner 0.2 Hz. Measured budget of our full stack on HM3D (mapping + CLIP-DINOiser + LLaVA-OV 0.5B +
-display heatmaps): **14–16 GB peak**, so roughly **4 GB of GPU headroom** and ~0.4 s per agent step (the robot maps at
+display heatmaps): **14–17 GB peak** (17.0 GB with words, 7 new houses), so roughly **3–4 GB of GPU headroom** and ~0.4 s per agent step (the robot maps at
 1 Hz, so a step budget of ~1 s).
 
 | # | limitation | stated by | evidence in simulation | status / what we did |
