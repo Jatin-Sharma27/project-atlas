@@ -32,6 +32,9 @@ from core.language_features import LanguageFeaturesManager  # noqa: E402
 p = argparse.ArgumentParser()
 p.add_argument("--scene", default="apartment_1")
 p.add_argument("--targets", nargs="+", default=["tv"])
+p.add_argument("--tasks-file", default=None,
+               help="abstract tasks (Part 2): --targets are task ids from this file; the robot gets the task phrase and "
+                    "success counts any accepted answer id (data/tasks/<scene>_abstract.json)")
 p.add_argument("--seeds", type=int, nargs="+", default=[0])
 # Variants: paper rule | ours | ablations (ours without contrastive scoring / without the crop check)
 VARIANTS = {"paper": dict(stop_rule="paper", contrastive=False, crop_verify=False),
@@ -89,13 +92,19 @@ def run_episode(agent, target, name, seed):
 
 
 
-for target in args.targets:
-    gt = GroundTruth(labels, target)
+TASKS = {t["id"]: t for t in json.load(open(args.tasks_file))["tasks"]} if args.tasks_file else {}
+for target_id in args.targets:
+    if TASKS:
+        spec = TASKS[target_id]
+        target = spec["task"]                                     # what the robot is told
+        gt = GroundTruth(labels, target, ids=[i for ids in spec["answers"].values() for i in ids])
+    else:
+        target, gt = target_id, GroundTruth(labels, target_id)
     for seed in args.seeds:
         for rule in args.rules:
             v = VARIANTS[rule]
             noise = f"_dn{args.depth_noise}_pd{args.pose_drift}" if args.depth_noise or args.pose_drift else ""
-            name = f"{args.scene}_{target.replace(' ', '_')}_s{seed}_{rule}{noise}"
+            name = f"{args.scene}_{target_id.replace(' ', '_')}_s{seed}_{rule}{noise}"
             done_path = os.path.join(args.out, name + ".json")
             if os.path.exists(done_path):                 # resume: keep finished episodes
                 res = json.load(open(done_path))
@@ -124,7 +133,9 @@ for target in args.targets:
                 torch.cuda.empty_cache()
                 continue
             res = agent.result
-            res.update(scene=args.scene, seed=seed, start=start, episode=name, variant=rule)
+            res.update(scene=args.scene, seed=seed, start=start, episode=name, variant=rule, task_id=target_id)
+            if res.get("end_position") is not None:               # which accepted answer it ended nearest
+                res["nearest_answer"] = list(gt.nearest(res["end_position"][:2]))
             json.dump(res, open(os.path.join(args.out, name + ".json"), "w"), indent=1)
             flat = {k: v for k, v in res.items() if k != "events"}
             rows.append(flat)

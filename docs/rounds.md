@@ -293,7 +293,7 @@ for ours is mostly small targets in far rooms and kitchen look-alikes. This is t
 Files: `outputs/part2/step1/report.{md,json}`, `episodes.csv`, videos `*_s0_*.mp4` (3 panels: camera, CLIP
 heatmap, LLaVA evidence + map + timeline); `python scripts/part2_step1_report.py`.
 
-## Step 2: the abstract task list, fixed before any run (24 Nov 2026, draft awaiting sign-off)
+## Step 2: the abstract task list, fixed before any run (24 Nov 2026, approved as drafted, frozen)
 
 **Why fix it first:** if the tasks or their accepted answers were chosen after seeing runs, any result could be
 tuned. So the list, the accepted answers (by HM3D object id) and the success rule are written down here and in
