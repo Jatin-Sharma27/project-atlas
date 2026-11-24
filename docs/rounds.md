@@ -587,3 +587,34 @@ Replay basis: 18 wrong stops in 00824 + 00813. The 1.5B needs ~3 GB of RAM and 2
 **Test:** the 6 houses 00827–00880, held out (job 16762). 00824 and 00813 are reported apart (job 16763), because the model was picked after seeing their replay. Report: `scripts/part2_fit_report.py`.
 
 **Prediction written before the run:** fewer wrong stops for "work", "meal", "wash" and "toilet"; no change for "warm" (couch is kept). There is a risk of lost successes for "cook" where the microwave is the nearest answer.
+
+## More scenes, result (option 1): 7 new single-floor HM3D houses (jobs 16673–16679)
+
+396 episodes: 7 houses (00813 00827 00848 00853 00871 00876 00880) × the frozen tasks each house has × 3 starts ×
+3 rules. Answer lists frozen and approved before any run. Report: `python scripts/part2_scenes_report.py` ->
+`outputs/part2/scenes/report.md`, plots `outputs/plots/part2_scenes_*.png`.
+
+| | paper's rule, phrase | ours, phrase | ours + LLM words |
+|---|---|---|---|
+| success (2 m) | 27/132 = 20% [14–28%] | 36/132 = 27% [20–35%] | **61/132 = 46% [38–55%]** |
+| wrong stops / out of steps | 105 / 0 | 73 / 23 | 68 / 3 |
+| SPL | 0.049 | 0.063 | 0.193 |
+| LLaVA accuracy at stops | 0.25 | 0.29 | 0.54 |
+| peak GPU memory | 15.9 GB | 16.5 GB | 17.0 GB (robot: 20 GB) |
+
+Paired tests (same task and start; house bootstrap; exact McNemar):
+
+- **ours + words vs ours**: +19 pts, houses [+11, +28], 28 won / 3 lost, p < 0.0001; positive in **all 7 houses**.
+- **ours + words vs paper**: +26 pts [+17, +38], 35 won / 1 lost, p < 0.0001; positive in all 7 houses.
+- **ours vs paper on abstract phrases**: +7 pts [−2, +16], 20 / 11, p = 0.15: not significant. Our check cuts wrong
+  stops (105 -> 73) but many of those episodes then run out of steps (23): checking cannot help when CLIP is
+  pointed at the wrong things by the phrase.
+
+**Predictions (Step 4 write-up) vs outcome.** Words help beyond 00824: confirmed and larger than on 00824 (+19 vs +21
+there, now significant). The 00824 result was not a one-house accident. The new main failure is the same as in Step
+4: 68 wrong stops remain with words, many beside an LLM word that is not an answer (chair for "work", table for
+"work", couch for "warm"), i.e. the L7 "right check, wrong word" case the fit test (jobs 16762/16763) targets.
+
+**Caveats.** Words are from one prompt, one model (7B, made once offline on a cluster GPU, no LLM loaded during
+runs) and are 12 of 32 correct under the written rule (`docs/limitations_and_extensions.md`). Single-floor houses
+only (L9). Peak GPU 17.0 GB fits the 20 GB card but leaves ~3 GB, less than the earlier 14–16 GB estimate.
