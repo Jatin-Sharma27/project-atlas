@@ -4,7 +4,8 @@ LIVE (needs the GPU; run on the cluster through hpc/live.sh, which also opens th
   python scripts/live.py --scene 00824-Dd4bFSTQ8gi --task rest --rule ours+llm --seed 1
     --task  a task id from data/tasks/<scene>_abstract.json (rest, wash, cold, meal, toilet, cook, work, warm),
             a labelled object category ("sofa", "toilet", ...), or any phrase (no success scoring then)
-    --rule  paper | ours | ours+llm     (+llm uses the stored LLM words, or --words "bed,couch,chair")
+    --rule  paper | ours | ours+llm | ours+llm+fit   (+llm uses the stored LLM words, or --words "bed,couch,chair";
+            +fit uses only the words the 1.5B model scored as a good fit, data/tasks/*_decomposed_fit.json)
   Open http://localhost:8765 : every frame as it is produced (camera | CLIP heatmap | what LLaVA's answer rests on |
   top-down map | live graph), a status panel (step, mode, distance to the nearest answer, CLIP, last LLaVA P(yes)) and
   the event log. At the end the page and the console show the metrics, and the graphs are written to --out.
@@ -38,7 +39,7 @@ sys.path.insert(0, ROOT)
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 p.add_argument("--scene", default="00824-Dd4bFSTQ8gi")
 p.add_argument("--task", default="rest")
-p.add_argument("--rule", default="ours+llm", choices=["paper", "ours", "ours+llm", "paper+llm"])
+p.add_argument("--rule", default="ours+llm", choices=["paper", "ours", "ours+llm", "paper+llm", "ours+llm+fit"])
 p.add_argument("--words", default=None, help="comma-separated object words for +llm (default: the stored LLM words)")
 p.add_argument("--seed", type=int, default=0)
 p.add_argument("--start-offset", type=int, default=10)
@@ -313,11 +314,11 @@ if args.task in TASKS:                                   # abstract task with fr
 elif os.path.exists(labels) and args.task in json.load(open(labels)):   # a labelled object category
     gt = GroundTruth(labels, args.task)
 decomp = None
-if args.rule.endswith("+llm"):
+if "+llm" in args.rule:
     if args.words:
         decomp = {phrase: {"words": [w.strip() for w in args.words.split(",") if w.strip()], "drop": []}}
     else:
-        for f in glob.glob("data/tasks/*_decomposed.json"):
+        for f in glob.glob("data/tasks/*_decomposed_fit.json" if args.rule.endswith("+fit") else "data/tasks/*_decomposed.json"):
             for x in json.load(open(f))["tasks"].values():
                 if x["task"] == phrase:
                     decomp = {phrase: {"words": x["words"], "drop": x.get("drop", [])}}
@@ -330,7 +331,7 @@ env = HabitatEnv(scene, seed=0, dataset_config=config, semantic=hm3d)
 lfm = LanguageFeaturesManager(feature_mode="pca", clip_dim=512, pca_dim=24, data_path=args.pca, region_rel_th=0.3)
 verifier = TaskVerifier()
 v = {"paper": (False, False, "paper"), "ours": (True, True, "ours"), "ours+llm": (True, True, "ours"),
-     "paper+llm": (False, False, "paper")}[args.rule]
+     "paper+llm": (False, False, "paper"), "ours+llm+fit": (True, True, "ours")}[args.rule]
 env.rng = np.random.default_rng(args.seed)
 env.sim.pathfinder.seed(args.seed + args.start_offset)        # the same starts as every Part 2 report
 env.reset_good()
