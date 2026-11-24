@@ -390,3 +390,44 @@ not a vibe. Steps 4–5 wait for the go-ahead.
 
 Files: `outputs/part2/step3/report.{md,json}`, `episodes.csv`, videos `*_s0_*.mp4`, final frames;
 `python scripts/part2_step3_report.py`.
+
+## Step 4: LLM decomposition (24 Nov 2026; method fixed before the full run)
+
+**Idea (paper Sec. VI.C):** "LLMs may be necessary to decompose the tasks into more manageable components." Step 3
+showed why: CLIP and LLaVA both work on object names, and the abstract phrase gives them none.
+
+**Method, three changes and nothing else:**
+1. **Words, once per task, before any run** (`scripts/decompose_tasks.py` → `data/tasks/00824-Dd4bFSTQ8gi_decomposed.json`).
+   The language part of LLaVA-OneVision 7B (already on the HPC; same family as the paper's checker) gets only the
+   phrase: *"A home robot is asked to find: "<task>". List up to 4 kinds of household objects that would satisfy
+   this request, most typical first."* No scene, map or answer list. Words kept as given, including ones that are
+   not accepted answers (e.g. meal → dining table, kitchen counter, refrigerator, microwave): that is the method's
+   real risk and is measured, not edited. The paper's own 0.5B checker was tried too and mostly could not do it
+   ("Sure, here are…", lost words; rest → bed, table, desk, chair).
+
+   | task | 7B words |
+   |---|---|
+   | place to rest | bed, couch, chair, ottoman |
+   | place to wash your hands | sink, soap dispenser, paper towel dispenser, hand sanitizer dispenser |
+   | place to keep food cold | refrigerator, freezer, icebox, cooler |
+   | place to eat a family meal | dining table, kitchen counter, refrigerator, microwave |
+   | place to use the bathroom | toilet, bathroom vanity, toilet paper, bidet |
+   | place to cook dinner | oven, stove, microwave, refrigerator |
+   | place to work on a laptop | desk, chair, table, computer tower |
+   | place to warm up on a cold evening | couch, radiator, blanket, fireplace |
+
+2. **CLIP scores the words.** Each word gets its own text class; ATLAS reads "column 1 of the softmax" as the task
+   in four places, so column 1 becomes the sum over the words (`atlas_sim/semantics.py`, `_MergedF`; one word =
+   unchanged, unit-tested in `tests/test_merged_softmax.py`). The ATLAS map, regions and planner are untouched.
+   **Confusers (fixes A63):** a confuser is dropped if it is an answer word or means the same thing. "Same" is set
+   from CLIP's own text similarity: same thing, two names ≥ 0.96 (sofa~couch 0.98, cushion~pillow 0.96); different
+   things ≤ 0.94 (table~dining table 0.94, table~desk 0.92, sofa~bed 0.87) → cut at 0.95. Dropped: rest → bed,
+   chair, sofa; meal → table; work → chair, table; warm → sofa; none elsewhere.
+3. **LLaVA is asked about the objects**: "Is there a bed, couch, chair or ottoman in this image?"
+
+**Smoke test** (rest, start 1, both rules): CLIP relevancy on the visible answers 0.46 (Step 3, ours: 0.013), the
+couch lights up and both rules succeed. That start is within reach of a couch, so it proves only that it runs.
+
+**Comparison (fixed now):** paper+LLM and ours+LLM, the 8 tasks × the same 3 starts (48 episodes,
+`hpc/part2_step4.sbatch`). Paired with Step 3 (same rule given the phrase: what the decomposition adds) and with
+Step 1 (concrete twin: how much of the gap it closes). Starts within reach of an answer reported separately (A58).

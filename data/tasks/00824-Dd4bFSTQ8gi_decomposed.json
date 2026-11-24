@@ -1,0 +1,884 @@
+{
+ "prompt": "A home robot is asked to find: \"{task}\". List up to 4 kinds of household objects that would satisfy this request, most typical first. Answer with the object names only, lowercase, separated by commas.",
+ "models": {
+  "7b": "/tmp/jatin.sharma.ug23-16432/llava-ov-7b",
+  "0.5b": "llava-hf/llava-onevision-qwen2-0.5b-ov-hf"
+ },
+ "use": "7b",
+ "tasks": {
+  "rest": {
+   "task": "place to rest",
+   "7b": {
+    "raw": "bed, couch, chair, ottoman",
+    "words": [
+     "bed",
+     "couch",
+     "chair",
+     "ottoman"
+    ]
+   },
+   "0.5b": {
+    "raw": "1. Bed\n2. Table\n3. Desk\n4. Chair",
+    "words": [
+     "bed",
+     "table",
+     "desk",
+     "chair"
+    ]
+   },
+   "words": [
+    "bed",
+    "couch",
+    "chair",
+    "ottoman"
+   ],
+   "drop": [
+    "bed",
+    "chair",
+    "sofa"
+   ]
+  },
+  "wash": {
+   "task": "place to wash your hands",
+   "7b": {
+    "raw": "sink, soap dispenser, paper towel dispenser, hand sanitizer dispenser",
+    "words": [
+     "sink",
+     "soap dispenser",
+     "paper towel dispenser",
+     "hand sanitizer dispenser"
+    ]
+   },
+   "0.5b": {
+    "raw": "Sure, here are the 4 most typical first household objects that would satisfy the request of placing a hand to wash:\n\n1. A sink\n2. A dish rack\n3. A paper towel",
+    "words": [
+     "sure",
+     "sink",
+     "dish rack",
+     "paper towel"
+    ]
+   },
+   "words": [
+    "sink",
+    "soap dispenser",
+    "paper towel dispenser",
+    "hand sanitizer dispenser"
+   ],
+   "drop": []
+  },
+  "cold": {
+   "task": "place to keep food cold",
+   "7b": {
+    "raw": "refrigerator, freezer, icebox, cooler",
+    "words": [
+     "refrigerator",
+     "freezer",
+     "icebox",
+     "cooler"
+    ]
+   },
+   "0.5b": {
+    "raw": "Sure, here are the 4 most typical first household objects that would satisfy the request of keeping food cold:\n\n1. Refrigerator\n2. Icebox\n3. Cold storage container\n4.",
+    "words": [
+     "sure",
+     "refrigerator",
+     "icebox",
+     "cold storage container"
+    ]
+   },
+   "words": [
+    "refrigerator",
+    "freezer",
+    "icebox",
+    "cooler"
+   ],
+   "drop": []
+  },
+  "meal": {
+   "task": "place to eat a family meal",
+   "7b": {
+    "raw": "dining table, kitchen counter, refrigerator, microwave",
+    "words": [
+     "dining table",
+     "kitchen counter",
+     "refrigerator",
+     "microwave"
+    ]
+   },
+   "0.5b": {
+    "raw": "Sure, here are the 4 most typical first household objects that would satisfy the request of placing a family meal:\n1. Kitchen cabinets\n2. Table\n3. Microwave\n4. Oven",
+    "words": [
+     "sure",
+     "kitchen cabinets",
+     "table",
+     "microwave"
+    ]
+   },
+   "words": [
+    "dining table",
+    "kitchen counter",
+    "refrigerator",
+    "microwave"
+   ],
+   "drop": [
+    "table"
+   ]
+  },
+  "toilet": {
+   "task": "place to use the bathroom",
+   "7b": {
+    "raw": "toilet, bathroom vanity, toilet paper, bidet",
+    "words": [
+     "toilet",
+     "bathroom vanity",
+     "toilet paper",
+     "bidet"
+    ]
+   },
+   "0.5b": {
+    "raw": "1. Toilet\n2. Sink\n3. Shower\n4. Toilet paper",
+    "words": [
+     "toilet",
+     "sink",
+     "shower",
+     "toilet paper"
+    ]
+   },
+   "words": [
+    "toilet",
+    "bathroom vanity",
+    "toilet paper",
+    "bidet"
+   ],
+   "drop": []
+  },
+  "cook": {
+   "task": "place to cook dinner",
+   "7b": {
+    "raw": "oven, stove, microwave, refrigerator",
+    "words": [
+     "oven",
+     "stove",
+     "microwave",
+     "refrigerator"
+    ]
+   },
+   "0.5b": {
+    "raw": "Sure, here are the 4 most typical first household objects that would satisfy the request of placing a dinner to cook:\n1. Kitchen cabinet\n2. Table\n3. Sink\n4. Microwave",
+    "words": [
+     "sure",
+     "kitchen cabinet",
+     "table",
+     "sink"
+    ]
+   },
+   "words": [
+    "oven",
+    "stove",
+    "microwave",
+    "refrigerator"
+   ],
+   "drop": []
+  },
+  "work": {
+   "task": "place to work on a laptop",
+   "7b": {
+    "raw": "desk, chair, table, computer tower",
+    "words": [
+     "desk",
+     "chair",
+     "table",
+     "computer tower"
+    ]
+   },
+   "0.5b": {
+    "raw": "Sure, here are the 4 most typical first household objects that would satisfy the request to place a laptop on a desk:\n\n1. A desk lamp\n2. A desk organizer\n3. A",
+    "words": [
+     "sure",
+     "desk lamp",
+     "desk organizer",
+     "a"
+    ]
+   },
+   "words": [
+    "desk",
+    "chair",
+    "table",
+    "computer tower"
+   ],
+   "drop": [
+    "chair",
+    "table"
+   ]
+  },
+  "warm": {
+   "task": "place to warm up on a cold evening",
+   "7b": {
+    "raw": "couch, radiator, blanket, fireplace",
+    "words": [
+     "couch",
+     "radiator",
+     "blanket",
+     "fireplace"
+    ]
+   },
+   "0.5b": {
+    "raw": "Sure, here are the 4 most typical first household objects that would satisfy the request of placing a warm-up spot on a cold evening:\n1. A radiator or heating pad\n2. A heater",
+    "words": [
+     "sure",
+     "radiator",
+     "heating pad",
+     "heater"
+    ]
+   },
+   "words": [
+    "couch",
+    "radiator",
+    "blanket",
+    "fireplace"
+   ],
+   "drop": [
+    "sofa"
+   ]
+  }
+ },
+ "clip_similarity": {
+  "rest": {
+   "bed": {
+    "sofa": 0.867,
+    "chair": 0.844,
+    "table": 0.835,
+    "lamp": 0.8,
+    "lampshade": 0.762,
+    "painting": 0.756,
+    "picture frame": 0.793,
+    "window": 0.785,
+    "door": 0.709,
+    "wall": 0.786,
+    "floor": 0.786,
+    "ceiling": 0.767,
+    "plant": 0.791,
+    "cabinet": 0.807,
+    "bed": 1.0,
+    "mirror": 0.749,
+    "cushion": 0.836
+   },
+   "couch": {
+    "sofa": 0.981,
+    "chair": 0.874,
+    "table": 0.806,
+    "lamp": 0.777,
+    "lampshade": 0.745,
+    "painting": 0.735,
+    "picture frame": 0.77,
+    "window": 0.752,
+    "door": 0.667,
+    "wall": 0.767,
+    "floor": 0.75,
+    "ceiling": 0.726,
+    "plant": 0.778,
+    "cabinet": 0.781,
+    "bed": 0.863,
+    "mirror": 0.719,
+    "cushion": 0.846
+   },
+   "chair": {
+    "sofa": 0.884,
+    "chair": 1.0,
+    "table": 0.861,
+    "lamp": 0.81,
+    "lampshade": 0.768,
+    "painting": 0.757,
+    "picture frame": 0.804,
+    "window": 0.773,
+    "door": 0.712,
+    "wall": 0.778,
+    "floor": 0.775,
+    "ceiling": 0.731,
+    "plant": 0.8,
+    "cabinet": 0.834,
+    "bed": 0.844,
+    "mirror": 0.758,
+    "cushion": 0.844
+   },
+   "ottoman": {
+    "sofa": 0.833,
+    "chair": 0.842,
+    "table": 0.82,
+    "lamp": 0.772,
+    "lampshade": 0.769,
+    "painting": 0.728,
+    "picture frame": 0.759,
+    "window": 0.721,
+    "door": 0.629,
+    "wall": 0.729,
+    "floor": 0.733,
+    "ceiling": 0.729,
+    "plant": 0.743,
+    "cabinet": 0.786,
+    "bed": 0.81,
+    "mirror": 0.747,
+    "cushion": 0.838
+   }
+  },
+  "wash": {
+   "sink": {
+    "sofa": 0.753,
+    "chair": 0.775,
+    "table": 0.81,
+    "lamp": 0.759,
+    "lampshade": 0.704,
+    "painting": 0.721,
+    "picture frame": 0.739,
+    "window": 0.752,
+    "door": 0.687,
+    "wall": 0.748,
+    "floor": 0.742,
+    "ceiling": 0.726,
+    "plant": 0.759,
+    "cabinet": 0.809,
+    "bed": 0.796,
+    "mirror": 0.761,
+    "cushion": 0.717
+   },
+   "soap dispenser": {
+    "sofa": 0.661,
+    "chair": 0.685,
+    "table": 0.656,
+    "lamp": 0.748,
+    "lampshade": 0.691,
+    "painting": 0.654,
+    "picture frame": 0.678,
+    "window": 0.659,
+    "door": 0.615,
+    "wall": 0.659,
+    "floor": 0.62,
+    "ceiling": 0.583,
+    "plant": 0.689,
+    "cabinet": 0.718,
+    "bed": 0.669,
+    "mirror": 0.681,
+    "cushion": 0.665
+   },
+   "paper towel dispenser": {
+    "sofa": 0.593,
+    "chair": 0.631,
+    "table": 0.587,
+    "lamp": 0.66,
+    "lampshade": 0.641,
+    "painting": 0.582,
+    "picture frame": 0.64,
+    "window": 0.596,
+    "door": 0.589,
+    "wall": 0.61,
+    "floor": 0.564,
+    "ceiling": 0.575,
+    "plant": 0.6,
+    "cabinet": 0.653,
+    "bed": 0.637,
+    "mirror": 0.614,
+    "cushion": 0.628
+   },
+   "hand sanitizer dispenser": {
+    "sofa": 0.597,
+    "chair": 0.63,
+    "table": 0.599,
+    "lamp": 0.679,
+    "lampshade": 0.629,
+    "painting": 0.606,
+    "picture frame": 0.652,
+    "window": 0.605,
+    "door": 0.584,
+    "wall": 0.623,
+    "floor": 0.577,
+    "ceiling": 0.538,
+    "plant": 0.652,
+    "cabinet": 0.654,
+    "bed": 0.608,
+    "mirror": 0.625,
+    "cushion": 0.595
+   }
+  },
+  "cold": {
+   "refrigerator": {
+    "sofa": 0.73,
+    "chair": 0.732,
+    "table": 0.733,
+    "lamp": 0.733,
+    "lampshade": 0.677,
+    "painting": 0.675,
+    "picture frame": 0.711,
+    "window": 0.722,
+    "door": 0.734,
+    "wall": 0.725,
+    "floor": 0.742,
+    "ceiling": 0.69,
+    "plant": 0.725,
+    "cabinet": 0.787,
+    "bed": 0.77,
+    "mirror": 0.71,
+    "cushion": 0.674
+   },
+   "freezer": {
+    "sofa": 0.708,
+    "chair": 0.7,
+    "table": 0.666,
+    "lamp": 0.703,
+    "lampshade": 0.672,
+    "painting": 0.664,
+    "picture frame": 0.706,
+    "window": 0.716,
+    "door": 0.677,
+    "wall": 0.687,
+    "floor": 0.669,
+    "ceiling": 0.664,
+    "plant": 0.68,
+    "cabinet": 0.751,
+    "bed": 0.726,
+    "mirror": 0.667,
+    "cushion": 0.677
+   },
+   "icebox": {
+    "sofa": 0.649,
+    "chair": 0.673,
+    "table": 0.662,
+    "lamp": 0.664,
+    "lampshade": 0.624,
+    "painting": 0.648,
+    "picture frame": 0.661,
+    "window": 0.692,
+    "door": 0.66,
+    "wall": 0.691,
+    "floor": 0.647,
+    "ceiling": 0.639,
+    "plant": 0.642,
+    "cabinet": 0.751,
+    "bed": 0.67,
+    "mirror": 0.662,
+    "cushion": 0.635
+   },
+   "cooler": {
+    "sofa": 0.738,
+    "chair": 0.762,
+    "table": 0.732,
+    "lamp": 0.731,
+    "lampshade": 0.703,
+    "painting": 0.719,
+    "picture frame": 0.743,
+    "window": 0.724,
+    "door": 0.651,
+    "wall": 0.713,
+    "floor": 0.695,
+    "ceiling": 0.689,
+    "plant": 0.745,
+    "cabinet": 0.768,
+    "bed": 0.732,
+    "mirror": 0.719,
+    "cushion": 0.739
+   }
+  },
+  "meal": {
+   "dining table": {
+    "sofa": 0.804,
+    "chair": 0.835,
+    "table": 0.939,
+    "lamp": 0.789,
+    "lampshade": 0.764,
+    "painting": 0.75,
+    "picture frame": 0.778,
+    "window": 0.758,
+    "door": 0.66,
+    "wall": 0.744,
+    "floor": 0.777,
+    "ceiling": 0.766,
+    "plant": 0.76,
+    "cabinet": 0.819,
+    "bed": 0.825,
+    "mirror": 0.747,
+    "cushion": 0.769
+   },
+   "kitchen counter": {
+    "sofa": 0.734,
+    "chair": 0.739,
+    "table": 0.816,
+    "lamp": 0.751,
+    "lampshade": 0.708,
+    "painting": 0.707,
+    "picture frame": 0.73,
+    "window": 0.755,
+    "door": 0.674,
+    "wall": 0.744,
+    "floor": 0.781,
+    "ceiling": 0.742,
+    "plant": 0.747,
+    "cabinet": 0.822,
+    "bed": 0.772,
+    "mirror": 0.723,
+    "cushion": 0.706
+   },
+   "refrigerator": {
+    "sofa": 0.73,
+    "chair": 0.732,
+    "table": 0.733,
+    "lamp": 0.733,
+    "lampshade": 0.677,
+    "painting": 0.675,
+    "picture frame": 0.711,
+    "window": 0.722,
+    "door": 0.734,
+    "wall": 0.725,
+    "floor": 0.742,
+    "ceiling": 0.69,
+    "plant": 0.725,
+    "cabinet": 0.787,
+    "bed": 0.77,
+    "mirror": 0.71,
+    "cushion": 0.674
+   },
+   "microwave": {
+    "sofa": 0.737,
+    "chair": 0.749,
+    "table": 0.743,
+    "lamp": 0.775,
+    "lampshade": 0.744,
+    "painting": 0.721,
+    "picture frame": 0.769,
+    "window": 0.78,
+    "door": 0.667,
+    "wall": 0.723,
+    "floor": 0.693,
+    "ceiling": 0.695,
+    "plant": 0.738,
+    "cabinet": 0.79,
+    "bed": 0.767,
+    "mirror": 0.753,
+    "cushion": 0.746
+   }
+  },
+  "toilet": {
+   "toilet": {
+    "sofa": 0.762,
+    "chair": 0.815,
+    "table": 0.775,
+    "lamp": 0.777,
+    "lampshade": 0.722,
+    "painting": 0.74,
+    "picture frame": 0.773,
+    "window": 0.755,
+    "door": 0.732,
+    "wall": 0.787,
+    "floor": 0.769,
+    "ceiling": 0.729,
+    "plant": 0.781,
+    "cabinet": 0.797,
+    "bed": 0.795,
+    "mirror": 0.769,
+    "cushion": 0.744
+   },
+   "bathroom vanity": {
+    "sofa": 0.723,
+    "chair": 0.743,
+    "table": 0.758,
+    "lamp": 0.737,
+    "lampshade": 0.69,
+    "painting": 0.703,
+    "picture frame": 0.73,
+    "window": 0.727,
+    "door": 0.676,
+    "wall": 0.71,
+    "floor": 0.716,
+    "ceiling": 0.696,
+    "plant": 0.724,
+    "cabinet": 0.805,
+    "bed": 0.776,
+    "mirror": 0.77,
+    "cushion": 0.673
+   },
+   "toilet paper": {
+    "sofa": 0.737,
+    "chair": 0.755,
+    "table": 0.724,
+    "lamp": 0.752,
+    "lampshade": 0.75,
+    "painting": 0.703,
+    "picture frame": 0.741,
+    "window": 0.701,
+    "door": 0.667,
+    "wall": 0.752,
+    "floor": 0.706,
+    "ceiling": 0.71,
+    "plant": 0.73,
+    "cabinet": 0.727,
+    "bed": 0.758,
+    "mirror": 0.715,
+    "cushion": 0.746
+   },
+   "bidet": {
+    "sofa": 0.598,
+    "chair": 0.663,
+    "table": 0.626,
+    "lamp": 0.615,
+    "lampshade": 0.572,
+    "painting": 0.575,
+    "picture frame": 0.607,
+    "window": 0.575,
+    "door": 0.54,
+    "wall": 0.61,
+    "floor": 0.593,
+    "ceiling": 0.561,
+    "plant": 0.613,
+    "cabinet": 0.615,
+    "bed": 0.633,
+    "mirror": 0.597,
+    "cushion": 0.578
+   }
+  },
+  "cook": {
+   "oven": {
+    "sofa": 0.769,
+    "chair": 0.793,
+    "table": 0.766,
+    "lamp": 0.771,
+    "lampshade": 0.726,
+    "painting": 0.735,
+    "picture frame": 0.768,
+    "window": 0.775,
+    "door": 0.692,
+    "wall": 0.749,
+    "floor": 0.759,
+    "ceiling": 0.727,
+    "plant": 0.763,
+    "cabinet": 0.819,
+    "bed": 0.796,
+    "mirror": 0.735,
+    "cushion": 0.757
+   },
+   "stove": {
+    "sofa": 0.784,
+    "chair": 0.806,
+    "table": 0.807,
+    "lamp": 0.811,
+    "lampshade": 0.757,
+    "painting": 0.746,
+    "picture frame": 0.787,
+    "window": 0.78,
+    "door": 0.699,
+    "wall": 0.772,
+    "floor": 0.789,
+    "ceiling": 0.759,
+    "plant": 0.785,
+    "cabinet": 0.84,
+    "bed": 0.819,
+    "mirror": 0.751,
+    "cushion": 0.764
+   },
+   "microwave": {
+    "sofa": 0.737,
+    "chair": 0.749,
+    "table": 0.743,
+    "lamp": 0.775,
+    "lampshade": 0.744,
+    "painting": 0.721,
+    "picture frame": 0.769,
+    "window": 0.78,
+    "door": 0.667,
+    "wall": 0.723,
+    "floor": 0.693,
+    "ceiling": 0.695,
+    "plant": 0.738,
+    "cabinet": 0.79,
+    "bed": 0.767,
+    "mirror": 0.753,
+    "cushion": 0.746
+   },
+   "refrigerator": {
+    "sofa": 0.73,
+    "chair": 0.732,
+    "table": 0.733,
+    "lamp": 0.733,
+    "lampshade": 0.677,
+    "painting": 0.675,
+    "picture frame": 0.711,
+    "window": 0.722,
+    "door": 0.734,
+    "wall": 0.725,
+    "floor": 0.742,
+    "ceiling": 0.69,
+    "plant": 0.725,
+    "cabinet": 0.787,
+    "bed": 0.77,
+    "mirror": 0.71,
+    "cushion": 0.674
+   }
+  },
+  "work": {
+   "desk": {
+    "sofa": 0.803,
+    "chair": 0.854,
+    "table": 0.918,
+    "lamp": 0.795,
+    "lampshade": 0.736,
+    "painting": 0.751,
+    "picture frame": 0.795,
+    "window": 0.781,
+    "door": 0.704,
+    "wall": 0.777,
+    "floor": 0.785,
+    "ceiling": 0.737,
+    "plant": 0.79,
+    "cabinet": 0.867,
+    "bed": 0.846,
+    "mirror": 0.762,
+    "cushion": 0.766
+   },
+   "chair": {
+    "sofa": 0.884,
+    "chair": 1.0,
+    "table": 0.861,
+    "lamp": 0.81,
+    "lampshade": 0.768,
+    "painting": 0.757,
+    "picture frame": 0.804,
+    "window": 0.773,
+    "door": 0.712,
+    "wall": 0.778,
+    "floor": 0.775,
+    "ceiling": 0.731,
+    "plant": 0.8,
+    "cabinet": 0.834,
+    "bed": 0.844,
+    "mirror": 0.758,
+    "cushion": 0.844
+   },
+   "table": {
+    "sofa": 0.806,
+    "chair": 0.861,
+    "table": 1.0,
+    "lamp": 0.792,
+    "lampshade": 0.749,
+    "painting": 0.759,
+    "picture frame": 0.776,
+    "window": 0.776,
+    "door": 0.682,
+    "wall": 0.772,
+    "floor": 0.797,
+    "ceiling": 0.754,
+    "plant": 0.771,
+    "cabinet": 0.856,
+    "bed": 0.835,
+    "mirror": 0.763,
+    "cushion": 0.791
+   },
+   "computer tower": {
+    "sofa": 0.67,
+    "chair": 0.725,
+    "table": 0.682,
+    "lamp": 0.726,
+    "lampshade": 0.679,
+    "painting": 0.667,
+    "picture frame": 0.697,
+    "window": 0.725,
+    "door": 0.641,
+    "wall": 0.707,
+    "floor": 0.666,
+    "ceiling": 0.664,
+    "plant": 0.729,
+    "cabinet": 0.742,
+    "bed": 0.705,
+    "mirror": 0.678,
+    "cushion": 0.663
+   }
+  },
+  "warm": {
+   "couch": {
+    "sofa": 0.981,
+    "chair": 0.874,
+    "table": 0.806,
+    "lamp": 0.777,
+    "lampshade": 0.745,
+    "painting": 0.735,
+    "picture frame": 0.77,
+    "window": 0.752,
+    "door": 0.667,
+    "wall": 0.767,
+    "floor": 0.75,
+    "ceiling": 0.726,
+    "plant": 0.778,
+    "cabinet": 0.781,
+    "bed": 0.863,
+    "mirror": 0.719,
+    "cushion": 0.846
+   },
+   "radiator": {
+    "sofa": 0.75,
+    "chair": 0.76,
+    "table": 0.714,
+    "lamp": 0.767,
+    "lampshade": 0.731,
+    "painting": 0.709,
+    "picture frame": 0.772,
+    "window": 0.771,
+    "door": 0.677,
+    "wall": 0.728,
+    "floor": 0.711,
+    "ceiling": 0.692,
+    "plant": 0.74,
+    "cabinet": 0.763,
+    "bed": 0.751,
+    "mirror": 0.748,
+    "cushion": 0.737
+   },
+   "blanket": {
+    "sofa": 0.789,
+    "chair": 0.782,
+    "table": 0.78,
+    "lamp": 0.757,
+    "lampshade": 0.746,
+    "painting": 0.758,
+    "picture frame": 0.769,
+    "window": 0.73,
+    "door": 0.661,
+    "wall": 0.759,
+    "floor": 0.741,
+    "ceiling": 0.722,
+    "plant": 0.764,
+    "cabinet": 0.771,
+    "bed": 0.837,
+    "mirror": 0.728,
+    "cushion": 0.847
+   },
+   "fireplace": {
+    "sofa": 0.8,
+    "chair": 0.804,
+    "table": 0.781,
+    "lamp": 0.775,
+    "lampshade": 0.73,
+    "painting": 0.748,
+    "picture frame": 0.791,
+    "window": 0.776,
+    "door": 0.694,
+    "wall": 0.794,
+    "floor": 0.781,
+    "ceiling": 0.761,
+    "plant": 0.77,
+    "cabinet": 0.793,
+    "bed": 0.794,
+    "mirror": 0.745,
+    "cushion": 0.76
+   }
+  }
+ },
+ "clip_reference_pairs": {
+  "sofa~couch": 0.981,
+  "cushion~pillow": 0.96,
+  "sofa~armchair": 0.903,
+  "sofa~bed": 0.867,
+  "table~desk": 0.918,
+  "table~dining table": 0.939,
+  "chair~stool": 0.901,
+  "cabinet~refrigerator": 0.787,
+  "lamp~fireplace": 0.775,
+  "bed~couch": 0.863
+ },
+ "drop_rule": "drop a confuser whose CLIP text similarity to an answer word is >= 0.95 (same thing, another name: sofa~couch 0.981, cushion~pillow 0.96) or that contains / is contained in an answer word"
+}

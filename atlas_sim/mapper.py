@@ -62,10 +62,12 @@ class AtlasMapper:
         self.last = {}   # latest frame's features etc. (for visualization / termination check)
 
     # --- task ---------------------------------------------------------------------------
-    def set_task(self, task):
-        """Change the language target; re-scores every stored submap (ATLAS `set_task_cb`)."""
-        from atlas_sim.semantics import negatives_for, set_vocabulary
-        self.vocabulary = set_vocabulary(self.lfm, task, negatives_for(task) if self.contrastive else ())
+    def set_task(self, task, words=None, drop=()):
+        """Change the language target; re-scores every stored submap (ATLAS `set_task_cb`).
+        words (Part 2 Step 4): the LLM's object words for an abstract task; CLIP scores them instead of the phrase."""
+        from atlas_sim.semantics import confusers_for, negatives_for, set_vocabulary
+        neg = (confusers_for(words, drop) if words else negatives_for(task)) if self.contrastive else ()
+        self.vocabulary = set_vocabulary(self.lfm, task, neg, positives=words)
         if not self.first:
             self.lfm.recompute_submap_relevancy(self.submap_manager, self.first_cam2world)
             with torch.no_grad():
