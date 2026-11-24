@@ -331,3 +331,9 @@ shares its 3 starts with its concrete twin from Step 1, a direct "same start, ab
 **Step 3 plan (needs GPU, ask first):** the unchanged agent, paper's rule vs ours, these 8 tasks × 3 starts
 (offset 10), 400 steps: 48 episodes, about 60–70 min on one 24 GB slice. Also before running (CPU): check each
 accepted answer is reachable within 2 m of the walkable area.
+
+**Reachability (checked 24 Nov on CPU, before any run; `scripts/check_answers_reachable.py` →
+`outputs/part2/step2/reachability.json`):** all 22 accepted objects have walkable floor within 0.42 m and are
+reachable from all 3 starts, so every task is possible. Two starts begin close to an answer: start 3 is a 1.9 m walk
+from the oven ("place to cook dinner") and 2.4 m from a sofa chair ("place to rest"). These stay, because the list
+is frozen, and the Step 3 report will flag them (as A58 did for Part 1's starts within reach).
