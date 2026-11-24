@@ -22,6 +22,8 @@ What each part reproduces, and how faithfully:
   fig15    Fig. 15: GPU time to collision-check a 5 m trajectory (140 points) against N Gaussians, N = 1e5 .. 1e7
            (paper: linear; > 1 s at 1e7 on an RTX 4000 Ada). The checker is not in the released code; written here
            from the paper's Eq. 2-4 (chance constraint, union bound, isotropic Gaussians).
+  fig12    Fig. 12: a query selects the most relevant region node (ATLAS's own submap regions); the map is rendered
+           from a standpoint facing it, next to the simulator's real image from the same pose (left map, right real).
   rstar    Eq. 4 / Fig. 7 / Table 2: the cut-off radius r* by bisection for the paper's values (r0 0.7 m, c 1.5,
            rho 1250 m^-3, delta 0.001) and Fig. 7's (c 1, delta 1e-4 and 0.838), with the paper's claim "~370k of
            ~2.5M Gaussians need checking" compared with the share inside r* in our map.
@@ -158,7 +160,7 @@ if want("fig15"):
     save()
 
 # =====================================================================================================================
-NEED_MAP = any(want(k) for k in ("table6", "time", "render", "seg2d", "seg3d"))
+NEED_MAP = any(want(k) for k in ("table6", "time", "render", "seg2d", "seg3d", "fig12"))
 if NEED_MAP:
     from atlas_sim.habitat_env import HabitatEnv
     from atlas_sim.mapper import AtlasMapper
@@ -331,7 +333,7 @@ if NEED_MAP:
             print(f"   -> {({k: v for k, v in st.items() if 'trace' not in k})}", flush=True)
             save()
 
-    if any(want(k) for k in ("render", "seg2d", "seg3d")):
+    if any(want(k) for k in ("render", "seg2d", "seg3d", "fig12")):
         print("== map with 2 m submaps + render / segmentation checks", flush=True)
         st, m = run_map(2.0, keep=True, eval_every=25)
         ev = st.pop("render_eval")
@@ -405,6 +407,50 @@ if NEED_MAP:
             RES["seg3d"] = {"gaussians_scored": int(okk.sum()), "gaussians_total": int(len(okk)), **res3}
             print("seg3d:", RES["seg3d"], flush=True)
             save()
+        if want("fig12") and m is not None:
+            # Fig. 12: query -> ATLAS's own region nodes (submap.regions after set_task) -> the most relevant region ->
+            # a standpoint 1.5-3 m away on walkable floor, facing it -> render the MAP there vs the simulator's image.
+            import imageio.v2 as imageio
+            nav = [np.asarray(x) for x in env.navigable_samples(1500)]
+            nav_a = np.array([habitat_to_atlas(x)[:2] for x in nav])
+            tiles, f12 = [], []
+            for q in ("sofa", "bed", "refrigerator", "toilet", "dining table", "fireplace"):
+                m.set_task(q)
+                regs = [(np.asarray(r[0]), float(r[1])) for s_ in m.submap_manager.submaps for r in s_.regions]
+                if not regs:
+                    continue
+                centre, rel = max(regs, key=lambda r: r[1])
+                dd = np.linalg.norm(nav_a - centre[:2], axis=1)
+                ok = np.flatnonzero((dd > 1.5) & (dd < 3.0))
+                if len(ok) == 0:
+                    continue
+                best = None
+                for i in ok[:40]:                                  # the standpoint whose real view sees most of it
+                    for yaw in range(0, 360, 15):
+                        rgb_, depth_, c2w_ = env.reset(nav[i], yaw_deg=yaw)
+                        fwd = c2w_[:3, 2][:2] / max(np.linalg.norm(c2w_[:3, 2][:2]), 1e-6)
+                        to = (centre[:2] - c2w_[:2, 3]) / max(np.linalg.norm(centre[:2] - c2w_[:2, 3]), 1e-6)
+                        if fwd @ to > 0.97 and (best is None or dd[i] < best[0]):
+                            best = (dd[i], rgb_, depth_, c2w_)
+                if best is None:
+                    continue
+                _, rgb_, depth_, c2w_ = best
+                im, d, sil, _ = render_all(m, c2w_)
+                rim = (im.permute(1, 2, 0).cpu().numpy() * 255).astype(np.uint8)
+                gt = torch.from_numpy(rgb_).cuda().float().permute(2, 0, 1) / 255
+                psnr = 10 * math.log10(1 / max(((im - gt) ** 2).mean().item(), 1e-10))
+                near = sorted(objs, key=lambda o: np.linalg.norm(np.asarray(o["center"][:2]) - centre[:2]))
+                near = [o["category"] for o in near if o["category"] not in SKIP][:3]
+                f12.append({"query": q, "region_relevancy": round(rel, 3), "region_xy": centre[:2].round(2).tolist(),
+                            "nearest_labelled_objects": near, "standpoint_m": round(float(best[0]), 2),
+                            "psnr": round(psnr, 2), "coverage": round(float((sil > 0.5).float().mean()), 3)})
+                tiles.append(np.hstack([rim, rgb_]))
+                print("fig12", f12[-1], flush=True)
+            m.set_task("sofa")
+            RES["fig12"] = f12
+            if tiles:
+                imageio.imwrite(os.path.join(args.out, "fig12_render_vs_real.jpg"), np.vstack(tiles), quality=88)
+            save()
     env.close()
 
 # =====================================================================================================================
@@ -439,6 +485,10 @@ if "fig15" in RES:
         sl = np.polyfit(np.log10([x["gaussians"] for x in f15]), np.log10([x["ms_all"] for x in f15]), 1)[0]
         L.append(f"| Fig. 15 collision check vs N | linear, > 1 s at 1e7 | log-log slope {sl:.2f}; "
                  + ", ".join(f"{x['gaussians']:.0e}: {x['ms_all']} ms (r* culled {x['ms_r*']} ms)" for x in f15) + " | yes (our GPU) |")
+if "fig12" in RES:
+    L.append("| Fig. 12 render of the most relevant region | qualitative | " + "; ".join(
+        f"{x['query']}: region beside {', '.join(x['nearest_labelled_objects'])} (PSNR {x['psnr']})" for x in RES["fig12"])
+        + " (`fig12_render_vs_real.jpg`, left map / right real) | yes, qualitatively |")
 if "rstar" in RES:
     L.append(f"| Eq. 4 r* (Table 2 values) | not stated | {RES['rstar']} | computed |")
 L += ["", "Not reproducible here: Table 3 (real robot; our simulated competitive ratio is in Part 1), Table 5 (needs the "
