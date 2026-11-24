@@ -12,7 +12,17 @@ ALIASES = {"tv": ["tv", "tv_monitor"], "chest of drawers": ["chest_of_drawers"],
 
 
 class GroundTruth:
-    def __init__(self, label_file, task):
+    def __init__(self, label_file, task, ids=None):
+        """`ids`: accept exactly these dataset objects (abstract tasks, Part 2 Step 2: the answers are fixed by
+        object id in data/tasks/<scene>_abstract.json, possibly of several categories)."""
+        if ids is not None:
+            objs = [o for o in json.load(open(label_file.replace(".json", "_objects.json"))) if o["id"] in set(ids)]
+            assert len(objs) == len(set(ids)), f"answer ids missing from the label file: {sorted(ids)}"
+            self.pts = np.asarray([o["center"] for o in objs], dtype=float)
+            self.half = np.asarray([[o["size"][0] / 2, o["size"][2] / 2] for o in objs], dtype=float)
+            self.ids = [int(o["id"]) for o in objs]
+            self.categories = [o["category"] for o in objs]
+            return
         labels = json.load(open(label_file))
         keys = ALIASES.get(task, [task])
         key = next((k for k in keys if k in labels), None)
@@ -29,6 +39,13 @@ class GroundTruth:
             self.pts = np.asarray([o["center"] for o in boxes], dtype=float)
             self.half = np.asarray([[o["size"][0] / 2, o["size"][2] / 2] for o in boxes], dtype=float)
             self.ids = [int(o["id"]) for o in boxes if "id" in o]
+        self.categories = [key] * len(self.pts)
+
+    def nearest(self, pos_xy):
+        """(category, id, distance) of the accepted object nearest a position: which answer the robot reached."""
+        gap = np.maximum(np.abs(self.pts[:, :2] - np.asarray(pos_xy)[None]) - self.half, 0)
+        i = int(np.argmin(np.linalg.norm(gap, axis=1)))
+        return self.categories[i], (self.ids[i] if self.ids else None), round(float(np.linalg.norm(gap[i])), 2)
 
     def dist_xy(self, pos_xy):
         """Distance on the floor plane from a position to the nearest object footprint (0 inside it)."""
