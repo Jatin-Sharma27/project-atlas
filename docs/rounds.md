@@ -292,3 +292,42 @@ for ours is mostly small targets in far rooms and kitchen look-alikes. This is t
 
 Files: `outputs/part2/step1/report.{md,json}`, `episodes.csv`, videos `*_s0_*.mp4` (3 panels: camera, CLIP
 heatmap, LLaVA evidence + map + timeline); `python scripts/part2_step1_report.py`.
+
+## Step 2: the abstract task list, fixed before any run (24 Nov 2026, draft awaiting sign-off)
+
+**Why fix it first:** if the tasks or their accepted answers were chosen after seeing runs, any result could be
+tuned. So the list, the accepted answers (by HM3D object id) and the success rule are written down here and in
+`data/tasks/00824-Dd4bFSTQ8gi_abstract.json` before a single abstract episode runs.
+
+**Where the idea comes from:** the paper's limitations (Sec. VI.C, p. 17): *"specific tasks such as 'find a bench'
+are well-defined in semantics, whereas a more abstract task like 'find a place to rest' may require further
+reasoning ... LLMs may be necessary to decompose the tasks."*
+
+**Rules:** each task is a noun phrase, so the existing prompts read naturally ("Is there a place to rest in this
+image?"); no task names its answer; answers are judged from the category alone, from the Step 0 label list;
+success = stop within 2 m of any accepted answer (Step 1's rule). Starts depend only on the seed, so each task
+shares its 3 starts with its concrete twin from Step 1, a direct "same start, abstract vs concrete" comparison.
+
+| task | accepted answers (00824) | not accepted (judgement calls) | concrete twin (Step 1) |
+|---|---|---|---|
+| place to rest (the paper's example) | 3 beds, 3 couches, 2 sofa chairs, cushioned bench | dining/desk chairs, stools | sofa, bed |
+| place to wash your hands | 3 sinks (kitchen, 2 bathroom) | | sink |
+| place to keep food cold | refrigerator | the cupboard above it | refrigerator |
+| place to eat a family meal | dining table | kitchen counter with 2 stools | dining table |
+| place to use the bathroom | 2 toilets | | toilet |
+| place to cook dinner | stove, oven, microwave | | none |
+| place to work on a laptop | desk (in a bedroom) | dining table | none |
+| place to warm up on a cold evening | fireplace | | none |
+
+**Predictions written before running (to check in Step 3):**
+1. Our contrastive CLIP (Round 4) adds a fixed list of "confuser" words, among them *sofa*, *bed* and *table*.
+   For "place to rest" the confusers ARE the answers, so pixels on a bed or couch are pulled to the confuser
+   class and the heatmap should go dark on exactly the right objects. The same applies, more weakly, to *table*
+   for the family meal and the laptop. Expect ours to lose more from concrete → abstract than the paper's rule.
+2. The paper's rule asks LLaVA about the whole view; abstract phrases are easier to say "yes" to ("a place to rest"
+   fits any room with a chair), so expect even more early stops than its 8 stop-shorts in Step 1.
+3. Single-answer tasks in far rooms (laptop → desk in a bedroom; fireplace) should be the hardest for both.
+
+**Step 3 plan (needs GPU, ask first):** the unchanged agent, paper's rule vs ours, these 8 tasks × 3 starts
+(offset 10), 400 steps: 48 episodes, about 60–70 min on one 24 GB slice. Also before running (CPU): check each
+accepted answer is reachable within 2 m of the walkable area.
