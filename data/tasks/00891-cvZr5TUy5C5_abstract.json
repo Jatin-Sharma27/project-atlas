@@ -1,0 +1,160 @@
+{
+ "status": "DRAFT (not frozen): proposed from labels before any run in this scene",
+ "scene": "00891-cvZr5TUy5C5",
+ "source": "ATLAS paper Sec. VI.C (p. 17): specific tasks such as 'find a bench' are well-defined in semantics, whereas a more abstract task like 'find a place to rest' may require further reasoning ... LLMs may be necessary to decompose the tasks",
+ "rules": [
+  "Each task is a noun phrase, so both prompts read naturally: CLIP 'a photo of a <task>', LLaVA 'Is there a <task> in this image?' (atlas_sim/vlm.py).",
+  "No task names its answer: the phrase never contains an answer category or its alias.",
+  "An answer is an object a typical person would use for the stated purpose as it stands, judged from the category alone; chosen from the Step 0 label list (A61), never from any run.",
+  "Success = the robot stops within 2 m of ANY answer object (same 2 m rule as Step 1, Anderson 2018). The report also names which answer it reached.",
+  "Starts depend only on the seed (run_eval.py, seed + offset 10), so each task shares its 3 starts with its concrete twin from Step 1."
+ ],
+ "tasks": [
+  {
+   "id": "rest",
+   "task": "place to rest",
+   "kind": "several kinds of answer",
+   "answers": {
+    "bed": [
+     230,
+     253,
+     342,
+     520
+    ],
+    "couch": [
+     55,
+     709
+    ],
+    "sofa chair": [
+     306,
+     308,
+     487,
+     488
+    ],
+    "armchair": [
+     31,
+     33,
+     620,
+     621
+    ]
+   },
+   "not_answers": {
+    "chair": "plain chair",
+    "dining chair": "made for eating, not resting",
+    "desk chair": "made for working"
+   },
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  },
+  {
+   "id": "wash",
+   "task": "place to wash your hands",
+   "kind": "one kind of answer",
+   "answers": {
+    "sink": [
+     171,
+     870
+    ]
+   },
+   "not_answers": null,
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  },
+  {
+   "id": "cold",
+   "task": "place to keep food cold",
+   "kind": "one kind of answer",
+   "answers": {
+    "refrigerator": [
+     123
+    ]
+   },
+   "not_answers": null,
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  },
+  {
+   "id": "meal",
+   "task": "place to eat a family meal",
+   "kind": "one kind of answer",
+   "answers": {
+    "dining table": [
+     133
+    ]
+   },
+   "not_answers": {
+    "table": "plain table: purpose unknown"
+   },
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  },
+  {
+   "id": "toilet",
+   "task": "place to use the bathroom",
+   "kind": "one kind of answer",
+   "answers": {
+    "toilet": [
+     269,
+     284,
+     405,
+     566,
+     858
+    ]
+   },
+   "not_answers": null,
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  },
+  {
+   "id": "cook",
+   "task": "place to cook dinner",
+   "kind": "several kinds of answer",
+   "answers": {
+    "stove": [
+     145
+    ],
+    "oven": [
+     124
+    ],
+    "microwave": [
+     146
+    ]
+   },
+   "not_answers": null,
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  },
+  {
+   "id": "work",
+   "task": "place to work on a laptop",
+   "kind": "several kinds of answer",
+   "answers": {
+    "desk": [
+     806
+    ],
+    "computer desk": [
+     205
+    ]
+   },
+   "not_answers": {
+    "dining table": "possible, but not what the house is set up for",
+    "table": "plain table"
+   },
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  },
+  {
+   "id": "warm",
+   "task": "place to warm up on a cold evening",
+   "kind": "one kind of answer",
+   "answers": {
+    "fireplace": [
+     484
+    ]
+   },
+   "not_answers": null,
+   "twin": [],
+   "why": "drafted by scripts/propose_answers.py from the Step 0 labels; see ACCEPT/NOT"
+  }
+ ]
+}

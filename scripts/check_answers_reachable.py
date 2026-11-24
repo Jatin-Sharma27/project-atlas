@@ -57,5 +57,7 @@ for t in tasks:
     for r in rows:
         print("   ", r)
 env.close()
-os.makedirs("outputs/part2/step2", exist_ok=True)
-json.dump(out, open("outputs/part2/step2/reachability.json", "w"), indent=1)
+# 00824 keeps its Step 2 path; the other scenes (more-scenes study) go next to their category lists
+f = "outputs/part2/step2/reachability.json" if args.scene == "00824-Dd4bFSTQ8gi" else f"outputs/part2/scenes/{args.scene}_reachability.json"
+os.makedirs(os.path.dirname(f), exist_ok=True)
+json.dump(out, open(f, "w"), indent=1)
