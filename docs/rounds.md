@@ -337,3 +337,56 @@ accepted answer is reachable within 2 m of the walkable area.
 reachable from all 3 starts, so every task is possible. Two starts begin close to an answer: start 3 is a 1.9 m walk
 from the oven ("place to cook dinner") and 2.4 m from a sofa chair ("place to rest"). These stay, because the list
 is frozen, and the Step 3 report will flag them (as A58 did for Part 1's starts within reach).
+
+## Step 3: where the unchanged agent fails on abstract tasks (24 Nov 2026)
+
+**Question:** with nothing changed, how do the paper's rule and ours do on the 8 frozen abstract tasks, and how much
+does the wording alone cost compared with the concrete word from the same start?
+**Design:** fixed in Step 2. Job 16287 (~72 min): 8 tasks × 3 starts × 2 rules = 48 episodes, 400 steps.
+
+| | Paper's rule | Ours | source |
+|---|---|---|---|
+| success (2 m to any frozen answer) | 4/24 = 17% [7–36%] | 4/24 = 17% [7–36%] | Anderson 2018; Wilson 1927 |
+| … of which started within reach (A58) | **all 4** | 2 | shortest walk < 0.5 m |
+| success on the other 19 starts | **0/19** | 2/19 | |
+| wrong stops / out of steps | 20 / 0 | 12 / 8 | Part 1 |
+| competitive ratio SP/PL (successes) | none defined | 0.62 (2 of 4) | ATLAS Table 3: 0.59 |
+| peak GPU memory | 15.3 GB | 14.7 GB | ATLAS Table 6: 9.68 GB (mapping only) |
+
+Ours − paper: 0 points [−17, +17], 2 episodes each way, McNemar p = 1.0. **The +44 point lead from Step 1 is gone.**
+
+**The cost of the wording, same start and rule** (Step 1 twin; "place to rest" pairs with both sofa and bed):
+
+| rule | concrete word | abstract phrase | difference | McNemar |
+|---|---|---|---|---|
+| Paper's | 17% | 28% | +11 [0, +32] | p = 0.5 (only from starts within reach) |
+| Ours | **61%** | **11%** | **−50 [−75, −20]** | **p = 0.004** (9 lost, 0 gained, 18 pairs) |
+
+The paper states abstract tasks are harder (Sec. VI.C) but does not measure it; here, for our agent, saying "place
+to wash your hands" instead of "sink" costs 50 points from identical starts.
+
+**Checking Step 2's written predictions:**
+1. **Confirmed, strongly.** Mean CLIP relevancy on visible answers for "place to rest": ours **0.013** vs the paper's
+   plain CLIP 0.417, and vs 0.692 when ours was asked for "sofa" / "bed". Our confuser list contains the answers, so
+   beds and couches go dark (`outputs/plots/part2_step3_clip.png`; the video `*_rest_s0_ours.mp4` shows a dark map
+   with beds in view and LLaVA never asked). All 3 "rest" episodes run out of steps, two of them 0.6–0.9 m from a
+   bed or couch. Recorded as A63.
+2. **Partly.** The paper's rule did not stop short more often (3, vs 8 in Step 1); it stopped at **non-answers**
+   instead: 17 of its 20 failures, e.g. all 3 "place to keep food cold" episodes stopped 3.7–7.4 m from
+   the fridge on an LLaVA "yes". Abstract phrases are easy to say "yes" to anywhere roughly right.
+3. **Confirmed.** Laptop → the desk in a bedroom: 0 of 6 for both rules; the fireplace: only ours, once, from the
+   start nearest the living room.
+
+**Where each rule fails** (`outputs/plots/part2_step3_outcomes.png`, `part2_step3_tasks.png`): the paper's rule
+says "found" at the wrong place (17 of 20). Ours fails three ways: the CLIP blind spot above ("rest"), LLaVA
+accepting the right room but not the right object (fridge, toilet, sink stops 3–9 m away), and running out of steps
+on far single answers (laptop, fireplace). Toilets: 0 of 6 for both, and the toilet was never once seen.
+
+**Takeaway, and what Step 4 must do:** the unchanged ATLAS (paper's rule) has no real abstract-task ability here (0
+of 19 starts not already beside an answer), and our Part 1 improvements stop helping, because they assume the task
+names one object. A fix has to (a) turn the phrase into concrete object words before CLIP sees it (the
+decomposition the paper suggests), (b) keep those words out of the confuser list, and (c) let LLaVA check an object,
+not a vibe. Steps 4–5 wait for the go-ahead.
+
+Files: `outputs/part2/step3/report.{md,json}`, `episodes.csv`, videos `*_s0_*.mp4`, final frames;
+`python scripts/part2_step3_report.py`.
