@@ -423,6 +423,20 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 ## 17
 
+**The one point:** before building anything new, we checked whether the paper's own numbers hold in our port. The trends that are about the robot's hardware (memory, collision-check time) do; the segmentation score does not transfer, for reasons we can name.
+
+**How:** the paper's house (00824, the scene of its Table 6), the paper's own 24-number compression model, every frame mapped (the released code's setting), and a fixed camera path that covers the house (1,063 frames). The same path is mapped three times: with 2 m submaps, 5 m submaps and none.
+
+**Memory (Table 6):** 7.0 / 7.7 / 10.7 GB at the peak, against the paper's 9.7 / 12.5 / 16.3. The order is the same, and the gap between "no submaps" and "2 m" is 1.54× for us and 1.69× in the paper. The absolute numbers differ because the paper's camera path isn't published. All of them fit the robot's 20 GB card. The right plot shows why submaps help: without them all 1.8 million Gaussians stay on the GPU, with them at most 1.2 million.
+
+**Render quality:** images rendered from the map, compared with the camera, reach PSNR 22.8 and SSIM 0.79 (the paper reports 20.7 and 0.80 outdoors). Depth error is 0.12 m (paper 0.33 m outdoors; indoor depth is easier).
+
+**Collision check (Fig. 15):** the time grows linearly with the number of Gaussians and passes 1 s at 10 million, as in the paper. **New:** the paper's r* cut-off ("only check Gaussians close to the path") does not make it faster on a GPU, because finding the close ones already touches every Gaussian. It would need a spatial index.
+
+**Not reproduced:** 3D segmentation mIoU is 0.02 against the paper's 0.15, because HM3D labels 68 fine classes and ScanNet (the paper's dataset) needs a licence we don't have. The same weakness shows up in region search: "sofa", "bed" and "dining table" all retrieve the same bedroom, which is why our stop rule lets LLaVA decide. Tables 3 and 5 need the real robot.
+
+## 18
+
 **The one point:** before testing anything new, we checked the port still works in the paper's own house, and we fixed the abstract tasks and their right answers in writing before any run.
 
 **Step 1 (concrete words, 00824):** six objects (sofa, bed, toilet, sink, refrigerator, dining table), 3 starts, both rules. Ours 61% vs the paper's 17%, +44 points, p = 0.008, an even bigger gap than in Part 1. The paper's rule mostly said "found" with the object on screen but 2–6 m away.
@@ -433,7 +447,7 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **Reachability:** a CPU check confirmed every accepted object is within 0.42 m of walkable floor and reachable from every start, so a failure can't be blamed on an impossible task.
 
-## 18
+## 19
 
 **The one point:** abstract wording breaks both agents, and the failure of ours is caused by our own Part 1 fix.
 
@@ -445,7 +459,7 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **Why it matters:** it is a design assumption breaking (the task names one object), not a bug, and it tells us exactly what the fix must do: give CLIP object words, and keep those words out of the look-alike list.
 
-## 19
+## 20
 
 **The one point:** letting an LLM turn the phrase into object words recovers most of what abstract wording cost, but only for our stop rule.
 
@@ -455,7 +469,7 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **Honest caveat:** +21 points with p = 0.18 on 24 pairs: the direction is clear but one house is not enough, which is why we ran seven more (next slides). The 0.5B model the paper uses as its checker could not do the decomposition reliably.
 
-## 20
+## 21
 
 **The one point:** the remaining mistakes come from the words, not the stop check; and the paper's other idea (render before driving) has nothing to save on our agent.
 

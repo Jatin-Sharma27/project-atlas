@@ -22,11 +22,12 @@ Each slide below has **Say** (the spoken script, timed) and **Understand it** (w
 | 14 | What these results do not show yet | 0:25 |
 | 15 | Part 1 as a journey: each round's answer raised the next question | 0:35 |
 | 16 | From fixing ATLAS to extending it: tasks its authors say it can't do | 0:35 |
-| 17 | Eight abstract tasks on the paper's own house, answers fixed before any run | 0:40 |
-| 18 | Abstract wording costs our agent 50 points, and our own fix hides the answers | 0:45 |
-| 19 | LLM words: ours 4 → 9 of 24, the paper's rule stays at 4 | 0:50 |
-| 20 | What's left: wrong LLM words; imagining before driving saves nothing | 0:40 |
-| | **Total** | **14:00** |
+| 17 | Reproducing ATLAS: memory and collision-check trends hold; segmentation does not transfer | 0:45 |
+| 18 | Eight abstract tasks on the paper's own house, answers fixed before any run | 0:40 |
+| 19 | Abstract wording costs our agent 50 points, and our own fix hides the answers | 0:45 |
+| 20 | LLM words: ours 4 → 9 of 24, the paper's rule stays at 4 | 0:50 |
+| 21 | What's left: wrong LLM words; imagining before driving saves nothing | 0:40 |
+| | **Total** | **14:45** |
 
 ## 1. ATLAS Navigator in a Habitat simulation  (0:45)
 
@@ -557,11 +558,32 @@ The catch: this wall-mounted monitor fooled both rules into calling it a TV. If 
 
 Then move straight to what happened (slides 17 onward). Every problem and fix is a numbered entry (A1–A65) in `docs/engineering_log.md`.
 
-## 17. Eight abstract tasks on the paper's own house, answers fixed before any run  (0:40)
+## 17. Reproducing ATLAS: memory and collision-check trends hold; segmentation does not transfer  (0:45)
 
 ### Say
 
-**[11:05–11:45]** First the paper's own house, 00824, before anything new. With the concrete word, sofa, sink, toilet, our Part 1 rule wins again, by 44 points, more than in Part 1. Then we wrote down eight abstract tasks, each a place to do something, with every accepted object picked by its ID in the house's labels. All of that was fixed before a single abstract run, together with three predictions. The first one says our own Part 1 fix will hurt: its look-alike list contains bed and sofa, which are exactly the answers for 'place to rest'.
+**[11:05–11:50]** Before building anything new, we checked whether ATLAS's own numbers hold in our port. We used the paper's house, its compression model and its settings. Memory first: with two-metre submaps the map needs 7 GB at its peak, with five-metre submaps 7.7, without submaps 10.7. The paper reports 9.7, 12.5 and 16.3. The ordering and the roughly 1.5 times gap are the same; the gigabytes differ because their camera path isn't published. Rendered views from the map reach a PSNR of 23, close to the paper's 21. The collision check grows linearly with the number of Gaussians and passes one second at ten million, as in their Figure 15. Two things didn't carry over. 3D segmentation is 0.02 against their 0.15, because HM3D has 68 fine classes and ScanNet needs a licence. And the r-star cut-off that is supposed to speed up the collision check doesn't on a GPU: finding the nearby Gaussians already touches all of them.
+*(159 words)*
+
+### Understand it
+
+**The one point:** before building anything new, we checked whether the paper's own numbers hold in our port. The trends that are about the robot's hardware (memory, collision-check time) do; the segmentation score does not transfer, for reasons we can name.
+
+**How:** the paper's house (00824, the scene of its Table 6), the paper's own 24-number compression model, every frame mapped (the released code's setting), and a fixed camera path that covers the house (1,063 frames). The same path is mapped three times: with 2 m submaps, 5 m submaps and none.
+
+**Memory (Table 6):** 7.0 / 7.7 / 10.7 GB at the peak, against the paper's 9.7 / 12.5 / 16.3. The order is the same, and the gap between "no submaps" and "2 m" is 1.54× for us and 1.69× in the paper. The absolute numbers differ because the paper's camera path isn't published. All of them fit the robot's 20 GB card. The right plot shows why submaps help: without them all 1.8 million Gaussians stay on the GPU, with them at most 1.2 million.
+
+**Render quality:** images rendered from the map, compared with the camera, reach PSNR 22.8 and SSIM 0.79 (the paper reports 20.7 and 0.80 outdoors). Depth error is 0.12 m (paper 0.33 m outdoors; indoor depth is easier).
+
+**Collision check (Fig. 15):** the time grows linearly with the number of Gaussians and passes 1 s at 10 million, as in the paper. **New:** the paper's r* cut-off ("only check Gaussians close to the path") does not make it faster on a GPU, because finding the close ones already touches every Gaussian. It would need a spatial index.
+
+**Not reproduced:** 3D segmentation mIoU is 0.02 against the paper's 0.15, because HM3D labels 68 fine classes and ScanNet (the paper's dataset) needs a licence we don't have. The same weakness shows up in region search: "sofa", "bed" and "dining table" all retrieve the same bedroom, which is why our stop rule lets LLaVA decide. Tables 3 and 5 need the real robot.
+
+## 18. Eight abstract tasks on the paper's own house, answers fixed before any run  (0:40)
+
+### Say
+
+**[11:50–12:30]** First the paper's own house, 00824, before anything new. With the concrete word, sofa, sink, toilet, our Part 1 rule wins again, by 44 points, more than in Part 1. Then we wrote down eight abstract tasks, each a place to do something, with every accepted object picked by its ID in the house's labels. All of that was fixed before a single abstract run, together with three predictions. The first one says our own Part 1 fix will hurt: its look-alike list contains bed and sofa, which are exactly the answers for 'place to rest'.
 *(97 words)*
 
 ### Understand it
@@ -576,11 +598,11 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **Reachability:** a CPU check confirmed every accepted object is within 0.42 m of walkable floor and reachable from every start, so a failure can't be blamed on an impossible task.
 
-## 18. Abstract wording costs our agent 50 points, and our own fix hides the answers  (0:45)
+## 19. Abstract wording costs our agent 50 points, and our own fix hides the answers  (0:45)
 
 ### Say
 
-**[11:45–12:30]** Then the unchanged agent on the abstract tasks. The paper's rule gets four of twenty-four, but all four started right next to an answer; from the other nineteen starts, zero. Ours drops from 61 to 11 percent on the same starts: just saying 'place to wash your hands' instead of 'sink' costs 50 points. And prediction one came true. Look at the video: couches and beds are in view, the green band at the bottom, but the heatmap stays dark blue, LLaVA is never asked, and it runs out of steps. Our look-alike list was pushing the answers into the 'not this' column. The paper names this limit; this is its first measurement.
+**[12:30–13:15]** Then the unchanged agent on the abstract tasks. The paper's rule gets four of twenty-four, but all four started right next to an answer; from the other nineteen starts, zero. Ours drops from 61 to 11 percent on the same starts: just saying 'place to wash your hands' instead of 'sink' costs 50 points. And prediction one came true. Look at the video: couches and beds are in view, the green band at the bottom, but the heatmap stays dark blue, LLaVA is never asked, and it runs out of steps. Our look-alike list was pushing the answers into the 'not this' column. The paper names this limit; this is its first measurement.
 *(114 words)*
 
 ### Understand it
@@ -595,11 +617,11 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **Why it matters:** it is a design assumption breaking (the task names one object), not a bug, and it tells us exactly what the fix must do: give CLIP object words, and keep those words out of the look-alike list.
 
-## 19. LLM words: ours 4 → 9 of 24, the paper's rule stays at 4  (0:50)
+## 20. LLM words: ours 4 → 9 of 24, the paper's rule stays at 4  (0:50)
 
 ### Say
 
-**[12:30–13:20]** So we did what the paper suggests and let a language model break the task down, once, before any run, seeing only the phrase. The 7-billion-parameter model turns 'place to rest' into bed, couch, chair, ottoman. CLIP scores those words, the look-alike list drops anything that means the same, and LLaVA is asked about the objects. Same start as before: now the couch lights up and it succeeds. Over all 24: ours goes from 4 to 9, and closes 89 percent of the gap back to the concrete words. The paper's rule gets exactly the same four as before: its heatmap improves too, but it still stops on the first yes, so better words can't help it. That's the second time the stop rule turns out to be the bottleneck.
+**[13:15–14:05]** So we did what the paper suggests and let a language model break the task down, once, before any run, seeing only the phrase. The 7-billion-parameter model turns 'place to rest' into bed, couch, chair, ottoman. CLIP scores those words, the look-alike list drops anything that means the same, and LLaVA is asked about the objects. Same start as before: now the couch lights up and it succeeds. Over all 24: ours goes from 4 to 9, and closes 89 percent of the gap back to the concrete words. The paper's rule gets exactly the same four as before: its heatmap improves too, but it still stops on the first yes, so better words can't help it. That's the second time the stop rule turns out to be the bottleneck.
 *(131 words)*
 
 ### Understand it
@@ -612,11 +634,11 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **Honest caveat:** +21 points with p = 0.18 on 24 pairs: the direction is clear but one house is not enough, which is why we ran seven more (next slides). The 0.5B model the paper uses as its checker could not do the decomposition reliably.
 
-## 20. What's left: wrong LLM words; imagining before driving saves nothing  (0:40)
+## 21. What's left: wrong LLM words; imagining before driving saves nothing  (0:40)
 
 ### Say
 
-**[13:20–14:00]** What's left is mostly the words themselves. For 'warm up on a cold evening' the model listed couch first. CLIP finds a couch, LLaVA is right that it is a couch, and the robot stops there. Six of our thirteen wrong stops are like that: the check is right, the word is wrong. We also built the paper's other idea, rendering a view of a candidate from the robot's own map before driving to it. Before spending GPU hours we measured how much it could save: zero. Every long drive ended in a correct confirmation, because candidates are usually picked within reach. So we report it as a measured negative and didn't run it.
+**[14:05–14:45]** What's left is mostly the words themselves. For 'warm up on a cold evening' the model listed couch first. CLIP finds a couch, LLaVA is right that it is a couch, and the robot stops there. Six of our thirteen wrong stops are like that: the check is right, the word is wrong. We also built the paper's other idea, rendering a view of a candidate from the robot's own map before driving to it. Before spending GPU hours we measured how much it could save: zero. Every long drive ended in a correct confirmation, because candidates are usually picked within reach. So we report it as a measured negative and didn't run it.
 *(115 words)*
 
 ### Understand it

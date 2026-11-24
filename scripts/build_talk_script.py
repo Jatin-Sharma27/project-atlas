@@ -12,8 +12,23 @@ import sys
 D = os.path.join("docs", "presentation", "talk")
 
 
+def retime(s):
+    """Rewrite each slide's "[start–end]" note prefix from the cumulative data-time values (slides get inserted)."""
+    out, t, pos = [], 0, 0
+    for m in re.finditer(r'<section class="slide[^"]*" data-time="(\d+):(\d+)" data-notes="<b>\[[^\]]*\]</b>', s):
+        d = int(m.group(1)) * 60 + int(m.group(2))
+        a, b = f"{t // 60}:{t % 60:02d}", f"{(t + d) // 60}:{(t + d) % 60:02d}"
+        out.append(s[pos:m.start()] + re.sub(r"<b>\[[^\]]*\]</b>", f"<b>[{a}–{b}]</b>", m.group(0)))
+        pos, t = m.end(), t + d
+    return "".join(out) + s[pos:]
+
+
 def main():
     s = open(os.path.join(D, "index.html"), encoding="utf-8").read()
+    s2 = retime(s)
+    if s2 != s:
+        open(os.path.join(D, "index.html"), "w", encoding="utf-8", newline=chr(10)).write(s2)
+        s = s2
     slides = re.findall(r'<section class="slide[^"]*" data-time="([^"]+)" data-notes="([^"]*)">(.*?)</section>', s, re.S)
     ex = open(os.path.join(D, "explanations.md"), encoding="utf-8").read()
     expl = {int(n): body.strip() for n, body in re.findall(r"^## (\d+)\s*\n(.*?)(?=^## \d+|\Z)", ex, re.S | re.M)}
