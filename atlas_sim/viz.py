@@ -75,8 +75,10 @@ def llava_tile(llava):
         tile = np.full((PANEL_H, PANEL_W, 3), DARK, np.uint8)
         _label(tile, "LLaVA: not asked yet", (10, 130))
         return tile
-    why = llava["why"] / max(llava["why"].max(), 1e-6)
-    tile = relevancy_overlay(llava["image"], why)
+    if llava.get("why") is None:      # Part 2 Step 5: the imagined view, shown as rendered (black = never mapped)
+        tile = np.ascontiguousarray(llava["image"]).copy()
+    else:
+        tile = relevancy_overlay(llava["image"], llava["why"] / max(llava["why"].max(), 1e-6))
     if llava["box"] is not None:
         x0, y0, s = llava["box"]
         cv2.rectangle(tile, (x0, y0), (x0 + s - 1, y0 + s - 1), (255, 90, 255), 2)
@@ -122,7 +124,7 @@ def compose(rgb, relevancy, topdown_img, task, step, status, info="", llava=None
     cam, rel, lla = rgb.copy(), relevancy_overlay(rgb, relevancy), llava_tile(llava)
     _label(cam, "Agent camera", (8, 18))
     _label(rel, f"{clip_label}: {clip_words}" if clip_words else f"{clip_label}: '{task}'", (8, 18))
-    _label(lla, "LLaVA: what its answer rests on", (8, 18))
+    _label(lla, (llava or {}).get("title", "LLaVA: what its answer rests on"), (8, 18))
     _label(topdown_img, "map | stars: yellow explore, green semantic, magenta checking | x rejected | cyan = real target",
            (8, 18), 0.45)
     header = np.full((HEADER_H, MAP_W, 3), DARK, np.uint8)

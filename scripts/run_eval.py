@@ -43,7 +43,11 @@ VARIANTS = {"paper": dict(stop_rule="paper", contrastive=False, crop_verify=Fals
             "ours-nocrop": dict(stop_rule="ours", contrastive=True, crop_verify=False),
             # Part 2 Step 4: the same two rules, given the LLM's object words instead of the abstract phrase
             "paper+llm": dict(stop_rule="paper", contrastive=False, crop_verify=False, llm=True),
-            "ours+llm": dict(stop_rule="ours", contrastive=True, crop_verify=True, llm=True)}
+            "ours+llm": dict(stop_rule="ours", contrastive=True, crop_verify=True, llm=True),
+            # Part 2 Step 5: imagine before driving. -log renders and asks but decides as ours+llm (measures agreement);
+            # +imagine skips a drive when the imagined view is a clear no.
+            "ours+llm+imagine-log": dict(stop_rule="ours", contrastive=True, crop_verify=True, llm=True, imagine=True),
+            "ours+llm+imagine": dict(stop_rule="ours", contrastive=True, crop_verify=True, llm=True, imagine_gate=True)}
 p.add_argument("--rules", nargs="+", default=["paper", "ours"], choices=list(VARIANTS))
 p.add_argument("--decomposition", default=None, help="LLM object words per task (scripts/decompose_tasks.py), "
                "used by the +llm variants")
@@ -131,7 +135,8 @@ for target_id in args.targets:
                                max_steps=args.steps, depth_noise=args.depth_noise, pose_drift=args.pose_drift,
                                noise_seed=seed, log_dir=os.path.join(args.out, name + "_log"),
                                log=lambda m: print("   ", m, flush=True),
-                               decomposition=DECOMP if v.get("llm") else None)
+                               decomposition=DECOMP if v.get("llm") else None,
+                               imagine=v.get("imagine", False), imagine_gate=v.get("imagine_gate", False))
             print(f"== {name}: start {start}", flush=True)
             t0 = time.time()
             try:

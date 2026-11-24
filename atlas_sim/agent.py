@@ -36,7 +36,8 @@ class AtlasAgent:
                  max_steps=500, check_rel=0.6, min_trigger_pct=0.3, confirm=2, p_yes_th=0.5, paper_check_depth=2.5,
                  stuck_steps=20, stuck_dist=0.3, approach_dist=2.5, final_dist=1.2, face_tol_deg=15, max_approach_steps=80,
                  reject_radius=1.0, llava_maps=True, crop_verify=True, depth_noise=0.0, pose_drift=0.0,
-                 noise_seed=0, log_dir=None, log=print, decomposition=None):
+                 noise_seed=0, log_dir=None, log=print, decomposition=None, imagine=False, imagine_gate=False,
+                 imagine_no=0.3, imagine_cover=0.5):
         assert stop_rule in ("paper", "ours")
         self.env, self.mapper, self.verifier, self.stop_rule, self.gt = env, mapper, verifier, stop_rule, gt
         self.crop_verify = crop_verify       # ablation: False = ask LLaVA about the whole image after walking up
@@ -62,6 +63,13 @@ class AtlasAgent:
         self.candidates = np.array([habitat_to_atlas(p)[:2] for p in env.navigable_samples()])
         self.task = None
         self.decomposition = decomposition or {}   # Part 2 Step 4: {task phrase: {"words": [...], "drop": [...]}}
+        # Part 2 Step 5, "imagine before driving": before walking to a candidate, render the robot's own map from the
+        # spot it would verify from and ask LLaVA about that view. imagine = render + ask + log (decisions unchanged);
+        # imagine_gate = also skip the drive when the render is a clear no (P(yes) < imagine_no, the same threshold
+        # as the real first look) AND the map covers the crop (mean silhouette >= imagine_cover). Both fixed before runs.
+        self.imagine, self.imagine_gate = imagine or imagine_gate, imagine_gate
+        self.imagine_no, self.imagine_cover = imagine_no, imagine_cover
+        self._cur = None
 
     def set_task(self, task):
         """Set or change the target mid-episode; the same map is re-scored, nothing is rebuilt."""
@@ -110,6 +118,7 @@ class AtlasAgent:
             pos = (T @ np.append(self.env.position_atlas(), 1.0))[:2]
             heading = math.atan2(c2w_b[1, 2], c2w_b[0, 2])        # camera forward (+z) projected on the ground
             self._belief_pos = pos
+            self._cur = (rgb, c2w_b)                              # what the robot sees now (Step 5's "here" crop)
             sem = self.env.semantic_frame() if (self.gt and getattr(self.env, "semantic", False)) else None
             uvs = self.gt.project(c2w, depth, self.env.intrinsics, sem=sem) if self.gt else []   # ground truth only
             if uvs and first_seen is None:
@@ -189,6 +198,7 @@ class AtlasAgent:
                     # verification distance scored real finds as false stops (2 m success radius; A48).
                     end_reason = f"VLM confirmed (mean P(yes) {p_mean:.2f})"
                     self.events["approaches"][-1]["outcome"] = f"confirmed, mean P(yes) {p_mean:.2f}"
+                    self.events["approaches"][-1]["looks"] = list(self._looks)
                     ray = self.target[:2] - pos
                     self.goal = self.target[:2] - ray / max(np.linalg.norm(ray), 1e-6) * self.final_dist
                     self.goal_kind, self.mode, self._final_step = "final", "final", step
@@ -347,11 +357,62 @@ class AtlasAgent:
                  + (f", {a['dist_to_target_m']} m from the real {self.task}" if self.gt is not None else ""))
         if self.goal is None:            # not near walkable floor: verify from here
             self.mode = "face"
+        elif self.imagine and self.verifier is not None and self._cur is not None and                 np.linalg.norm(self._belief_pos - self.goal) > 0.5 and self._imagine(step, a):
+            self._reject(step, "imagined view: clearly no")
+
+    def _imagine(self, step, a):
+        """Step 5: render the map from the verify standpoint (self.goal, camera height, facing the candidate) and ask
+        LLaVA the crop question there. Also asks about a crop of the CURRENT image (control: does rendering add
+        anything over looking harder at what is already in view?). Returns True when the drive should be skipped."""
+        rgb, c2w = self._cur
+        eye = np.array([self.goal[0], self.goal[1], c2w[2, 3]])
+        f = np.append(self.target[:2] - self.goal, 0.0)
+        f /= max(np.linalg.norm(f), 1e-6)
+        right = np.cross(f, [0.0, 0.0, 1.0])
+        right /= max(np.linalg.norm(right), 1e-6)
+        C = np.eye(4)
+        C[:3, 0], C[:3, 1], C[:3, 2], C[:3, 3] = right, np.cross(f, right), f, eye   # x right, y down, z forward
+        img, sil = self.mapper.render_view(C)
+        q = self.verifier.question(self.check_phrase, crop=True)
+        out = {"standpoint": eye[:2].round(2).tolist(), "from_m": round(float(np.linalg.norm(self._belief_pos - self.goal)), 2)}
+        box, hbox = self._crop_box(C), self._crop_box(c2w)
+        if img is not None and box is not None:
+            x0, y0, s = box
+            out["cover"] = round(float(sil[y0:y0 + s, x0:x0 + s].mean()), 3)
+            out["p_render"] = round(self.verifier.p_yes(img[y0:y0 + s, x0:x0 + s], q), 3)
+        here, here_sil = self.mapper.render_view(c2w)           # fidelity: the map rendered where the camera IS
+        if here is not None:                                      # (PSNR on covered pixels; SplaTAM reports PSNR)
+            m = here_sil > 0.5
+            if m.any():
+                mse = float(np.mean((here[m].astype(np.float32) - rgb[m].astype(np.float32)) ** 2))
+                out["psnr_here"] = round(10 * np.log10(255.0 ** 2 / max(mse, 1e-6)), 2)
+        if hbox is not None:
+            x0, y0, s = hbox
+            out["p_here"] = round(self.verifier.p_yes(rgb[y0:y0 + s, x0:x0 + s], q), 3)
+        gate = bool(self.imagine_gate and out.get("p_render") is not None and out["cover"] >= self.imagine_cover
+                    and out["p_render"] < self.imagine_no)
+        out["skipped_drive"] = gate
+        a["imagine"] = out
+        self.log(f"[step {step}] imagined view from {out['from_m']} m away: P(yes) render {out.get('p_render')}, "
+                 f"here {out.get('p_here')}, map cover {out.get('cover')}" + (" -> skip the drive" if gate else ""))
+        if img is not None:
+            tile = img.copy()
+            if box is not None:
+                x0, y0, s = box
+                tile[y0:y0 + 2, x0:x0 + s] = tile[y0 + s - 2:y0 + s, x0:x0 + s] = (255, 0, 255)
+                tile[y0:y0 + s, x0:x0 + 2] = tile[y0:y0 + s, x0 + s - 2:x0 + s] = (255, 0, 255)
+            self.llava_panel = {"image": tile, "why": None, "box": None, "step": step,
+                                "p_yes": out.get("p_render") or 0.0, "title": "Imagined view (robot's own map)"}
+            if self.log_dir:
+                sil3 = (np.repeat(sil[..., None], 3, 2) * 255).astype(np.uint8)
+                imageio.imwrite(os.path.join(self.log_dir, "vlm", f"step{step:04d}_imagine.jpg"), np.hstack([rgb, tile, sil3]))
+        return gate
 
     def _reject(self, step, why):
         self.rejected.append(self.target)
         if self.events["approaches"]:
             self.events["approaches"][-1]["outcome"] = f"rejected: {why}"
+            self.events["approaches"][-1]["looks"] = list(getattr(self, "_looks", []))
         self.mode, self.target, self.goal, self.yes_streak = "search", None, None, 0
 
     def _crop_box(self, c2w):
