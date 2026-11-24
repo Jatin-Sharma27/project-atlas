@@ -34,8 +34,19 @@ display heatmaps): **14–16 GB peak**, so roughly **4 GB of GPU headroom** and 
 | small LLM that scores word fit | no | no | yes: Qwen2.5-1.5B (ours+llm+fit) |
 
 So every "+llm" number is our addition, reported apart from the paper's rule and from our stop rule without words.
-The paper does not say why it left the LLM out; hardware is our guess, and the budget above shows why it matters:
-on the robot the 7B could only run on the CPU, before the robot moves, using 19.5 of the 32 GB RAM.
+The paper never says in one sentence "no LLM because of the hardware", but it builds every design choice around the
+robot's limited compute: "deployment on resource-constrained robots" (Sec. I), "a SWaP-constrained platform" (Sec. I,
+III), PCA instead of a learned decoder because decoding "is difficult to implement on the limited computational budget
+available on a robot" (Sec. III.A), "mapping and planning online despite compute constraints" (Sec. VI.A), and it
+calls the LLM decomposer "another layer of complexity" (Sec. VI.C). Reading that as a hardware reason is consistent
+with the text. The budget above shows why: on the robot the 7B could only run on the CPU, before the robot moves,
+using 19.5 of the 32 GB RAM.
+
+**No model is trained.** The 7B and the 1.5B are used as downloaded (inference only). The only fitted value is the
+1.5B's yes/no threshold τ = 0.439, one number picked on 00824's labels. In the simulation runs no LLM is loaded at
+all: the words and their fit scores were computed once beforehand and are read from frozen JSON files
+(`data/tasks/*_decomposed*.json`), so the runs' GPU memory is the same as without words. On a robot this step would
+run on the CPU when the task arrives, before driving.
 
 **Planning is 2D, the map is 3D.** The map stores 3D Gaussians, so a bed upstairs would be in the map once seen, but
 the robot's state is SE(2) with "height above the ground plane set to zero" (Sec. III.B.2): a wheeled Jackal cannot
