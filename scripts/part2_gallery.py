@@ -20,13 +20,18 @@ import numpy as np  # noqa: E402
 
 OUT = "outputs/part2"
 SECTIONS = [  # (title, folder(s) of episodes, report.md, plots)
+    ("Step 0 · reproduction of the paper's numbers, 00824", [], "outputs/repro/report.md", "repro_*"),
     ("Step 1 · concrete words, 00824", ["outputs/part2/step1"], "outputs/part2/step1/report.md", "part2_step1_*"),
     ("Step 3 · abstract phrase, unchanged agent, 00824", ["outputs/part2/step3"], "outputs/part2/step3/report.md", "part2_step3_*"),
     ("Step 4 · LLM words, 00824", ["outputs/part2/step4"], "outputs/part2/step4/report.md", "part2_step4_*"),
     ("More houses · 7 single-floor HM3D scenes", sorted(glob.glob("outputs/part2/scenes/0*-*")),
      "outputs/part2/scenes/report.md", "part2_scenes_*"),
+    ("New direction · drop words a 1.5B model scores as a poor fit (episodes are in the house sections above)", [],
+     "outputs/part2/fit/report.md", "part2_fit_*"),
+    ("Task-fit scores of robot-sized LLMs (offline, CPU)", [], "outputs/part2/taskfit/report.md", "none"),
 ]
-NAME = {"paper": "paper's rule", "ours": "ours", "paper+llm": "paper + words", "ours+llm": "ours + words"}
+NAME = {"paper": "paper's rule", "ours": "ours", "paper+llm": "paper + words", "ours+llm": "ours + words",
+        "ours+llm+fit": "ours + fit words (1.5B)"}
 
 
 def timeline(r, path):
