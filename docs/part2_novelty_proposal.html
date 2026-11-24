@@ -1,0 +1,327 @@
+<title>Atlas Part 2 Novelty Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: a single reading column (~72ch) with a sticky contents rail on wide screens; each contribution is a brief with the same labelled parts */
+:root{
+  --bg:#f6f7f6; --surface:#ffffff; --fg:#1b2422; --muted:#5a6663; --line:#d9dfdc;
+  --accent:#1f6f66; --accent-soft:#e1efec; --warn:#9a5b12; --warn-soft:#f7ecdc; --bad:#a23b2c;
+  --display:"Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121816; --surface:#19211f; --fg:#e3ebe8; --muted:#9aa8a4; --line:#2c3734;
+  --accent:#5cc2b3; --accent-soft:#1d3330; --warn:#e3a95c; --warn-soft:#33281a; --bad:#ec8b7b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121816; --surface:#19211f; --fg:#e3ebe8; --muted:#9aa8a4; --line:#2c3734;
+  --accent:#5cc2b3; --accent-soft:#1d3330; --warn:#e3a95c; --warn-soft:#33281a; --bad:#ec8b7b; color-scheme:dark}
+
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.65;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 4rem}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:200px minmax(0,1fr);gap:3rem}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)} nav.toc{display:none}}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 2rem);align-self:start;font-size:.85rem;padding-top:3.2rem}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:.45rem}
+nav.toc a{color:var(--muted);text-decoration:none}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--accent)}
+main{min-width:0;max-width:74ch}
+header{padding-block:3rem 1.5rem;border-bottom:1px solid var(--line);margin-bottom:2rem}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.2}
+h1{font-size:2.3rem;margin:.4rem 0 .8rem}
+h2{font-size:1.55rem;margin:3.2rem 0 .8rem;padding-top:.4rem}
+h3{font-size:1.1rem;margin:1.8rem 0 .4rem}
+.lede{font-size:1.1rem;color:var(--muted);margin:0}
+p{margin:.7rem 0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);padding:.05em .35em;border-radius:4px}
+strong{font-weight:600}
+.tag{display:inline-block;font-family:var(--mono);font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;
+  padding:.15rem .55rem;border-radius:999px;border:1px solid var(--accent);color:var(--accent);margin-right:.4rem;vertical-align:middle}
+.tag.warn{border-color:var(--warn);color:var(--warn)}
+.idea-head{display:flex;gap:.9rem;align-items:baseline;flex-wrap:wrap}
+.idea-head .letter{font-family:var(--display);font-weight:700;font-size:2.4rem;color:var(--accent);line-height:1}
+.idea-head h2{margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0 1rem}
+.part{border-left:2px solid var(--line);padding-left:1rem;margin:1.2rem 0}
+.part > .label{font-family:var(--mono);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.callout{background:var(--accent-soft);border-radius:8px;padding:1rem 1.2rem;margin:1.2rem 0}
+.callout.warn{background:var(--warn-soft)}
+.callout > :first-child{margin-top:0}.callout > :last-child{margin-bottom:0}
+.tbl{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:.55rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.yes{color:var(--accent);font-weight:600}.no{color:var(--bad);font-weight:600}.part-ok{color:var(--warn);font-weight:600}
+ol.steps,ul.plain{padding-left:1.3rem}
+ol.steps li,ul.plain li{margin:.35rem 0}
+.diagram{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre.mermaid{margin:0;background:transparent}
+.small{font-size:.85rem;color:var(--muted)}
+.ask{border:1px solid var(--accent);border-radius:8px;padding:1.2rem 1.4rem;margin-top:2rem}
+.ask h2{margin-top:0}
+ol.refs{padding-left:1.3rem;font-size:.9rem}
+ol.refs li{margin:.3rem 0}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#summary">Summary</a></li>
+    <li><a href="#changed">What changed since v1</a></li>
+    <li><a href="#problem">The problem we measured</a></li>
+    <li><a href="#reasoning">Inspiration and reasoning</a></li>
+    <li><a href="#c1">1. Look-alike-aware check</a></li>
+    <li><a href="#c2">2. 3D size check</a></li>
+    <li><a href="#c3">3. Check on drawn views</a></li>
+    <li><a href="#position">Where it sits in the literature</a></li>
+    <li><a href="#abstract">How abstract tasks fit</a></li>
+    <li><a href="#eval">Evaluation</a></li>
+    <li><a href="#plan">Four-week plan</a></li>
+    <li><a href="#risks">Risks and fallbacks</a></li>
+    <li><a href="#decide">Decision needed</a></li>
+    <li><a href="#refs">Sources</a></li>
+  </ol>
+</nav>
+
+<main>
+<header>
+  <div class="eyebrow">Project Atlas · Part 2 proposal · v2 · 24 Nov 2026</div>
+  <h1>A stop check that knows about look-alikes</h1>
+  <p class="lede">The plan for the next month: combine two published ideas with ATLAS's 3D map, aimed at the failure we measured most often in Part 1 (stopping at an object that looks like the target), and test it on MP3D, ReplicaCAD and HM3D.</p>
+</header>
+
+<section id="summary">
+<h2>Summary</h2>
+<div class="callout">
+<p><strong>The problem.</strong> In every Part 1 house, most failures were false stops at a look-alike: an armchair taken for a sofa, a desk monitor for a TV. LLaVA said "yes" to about 55% of wrong candidates, and a 14× larger LLaVA was no better (AUC 0.75 vs 0.76). The checker is not short of model size. It is being asked a yes/no question, which these models are biased to answer "yes".</p>
+<p><strong>The fix, in two parts:</strong></p>
+<ol class="steps">
+  <li><strong>Ask about the look-alikes too.</strong> Instead of "Is there a sofa?", ask one yes/no question for the target and one for each look-alike (armchair, bench, bed), and stop only if the target is the single "yes". The method is borrowed from Binary Verification (Hu &amp; Liu 2025), which found this beats both open-ended and multiple-choice questions. What's new is the list of choices: the look-alikes our Part 1 contrastive step already uses for CLIP.</li>
+  <li><strong>Check the size in 3D.</strong> An image cannot show whether an object is 0.9 m or 2 m wide. ATLAS's map can. We compare the candidate's size in the map with typical sizes from an LLM, an idea borrowed from object SLAM (2025) and, in our search, not yet used for the stop decision in navigation.</li>
+</ol>
+<p><strong>Optional third part:</strong> check candidates on views drawn from ATLAS's map before driving to them, to save path length.</p>
+<p><strong>Cost:</strong> parts 1 and 2 are first tested on stop checks already logged in Part 1, with no new episodes. Live runs come after that. Total about 15 GPU hours.</p>
+</div>
+</section>
+
+<section id="changed">
+<h2>What changed since v1</h2>
+<p>Version 1 of this page proposed four ideas without a literature check. The check showed that three of them were already published:</p>
+<div class="tbl"><table>
+  <thead><tr><th>v1 idea</th><th>Already done by</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>LLM turns an abstract task into objects</td><td>Demand-Driven Navigation (NeurIPS 2023), InstructNav, CogDDN, TP-MDDN</td><td class="no">Dropped as a headline</td></tr>
+    <tr><td>Calibrated (conformal) stopping</td><td>Explore until Confident (2024), CPNAV, CovNav (2026)</td><td class="no">Dropped</td></tr>
+    <tr><td>Check candidates on views drawn from the map</td><td>GSMem, 3DGSNav, SplatSearch, GaussNav</td><td class="part-ok">Kept as optional part 3, as a combination</td></tr>
+    <tr><td>More scenes</td><td>Evidence, not a contribution</td><td class="yes">Kept, as part of evaluation</td></tr>
+  </tbody>
+</table></div>
+<p>The search also found that our Part 1 stop rule (drive closer, check twice) resembles <strong>CLOSER</strong> (Wu et al., Oct 2026), <strong>STRIVE</strong> (2025) and <strong>ZONDA</strong> (2026). The deck should cite them.</p>
+<p>Version 2 starts from a failure we measured, then asks which published methods address it and what ATLAS's map adds that they lack.</p>
+</section>
+
+<section id="problem">
+<h2>The problem we measured</h2>
+<p>Part 1, our stop rule, in the unseen houses (<code>docs/rounds.md</code>, Part 1 summary):</p>
+<div class="tbl"><table>
+  <thead><tr><th>House</th><th>Success</th><th>False stop</th><th>Competitive ratio</th></tr></thead>
+  <tbody>
+    <tr><td>MP3D 17DRP5sb8fy</td><td class="num">67%</td><td class="num">33%</td><td class="num">0.44</td></tr>
+    <tr><td>ReplicaCAD apt_0</td><td class="num">89%</td><td class="num">11%</td><td class="num">0.48</td></tr>
+    <tr><td>ReplicaCAD apt_3</td><td class="num">56%</td><td class="num">28%</td><td class="num">0.46</td></tr>
+  </tbody>
+</table></div>
+<p>What the MP3D episode logs (<code>outputs/round6/mp3d/</code>) show about the failures:</p>
+<ul class="plain">
+  <li><strong>False stops are mostly sofa and bed.</strong> LLaVA confirmed the wrong object on a close-up crop with P(yes) between 0.70 and 0.96. It was confidently wrong, not unsure.</li>
+  <li><strong>Most happen at the first candidate</strong> (41–58 steps, one approach). The robot finds a look-alike, walks to it, and LLaVA says yes.</li>
+  <li><strong>Path is also lost on rejected candidates.</strong> For example, toilet seed 1 made 4 approaches and drove 24.4 m where the shortest path was 4.2 m. This is why the competitive ratio is low.</li>
+</ul>
+<p>Across all Part 1 houses, about 55% of wrong candidates got a "yes" from LLaVA, and LLaVA 7B separated right from wrong no better than 0.5B (Round 6).</p>
+</section>
+
+<section id="reasoning">
+<h2>Inspiration and reasoning</h2>
+<ol class="steps">
+  <li><strong>Our own Round 4 result.</strong> CLIP gave a "tv" score of 0.998 to a dark lampshade. The fix was to make CLIP compare the target against look-alikes instead of against "background" alone. It worked: that contrastive step is one of the two parts of our rule that ablations showed both matter (Round 5).</li>
+  <li><strong>The same flaw remains one step later.</strong> LLaVA is still asked an isolated yes/no question about the target, so it never weighs the target against what else the object could be.</li>
+  <li><strong>The literature explains why yes/no fails.</strong> POPE (Li et al. 2023) showed that vision-language models answer "yes" too often about objects. Later work traces the bias to the language part of the model (POPEv2, AAAI 2026). Simple decoding tricks do not remove it (Mirage of Performance Gains, NeurIPS 2025). This matches our measurement that a bigger LLaVA did not help.</li>
+  <li><strong>The literature also offers a fix.</strong> Binary Verification (Hu &amp; Liu 2025) turns a question into a short list of options and asks one True/False question per option. On referring-expression tasks this beat multiple choice by 2.6–9.6 points for GPT-4o, and also helped LLaVA-13B (34.7 → 44.6 on RefCOCO val). Treating "uncertain" as False reduced false positives.</li>
+  <li><strong>Some look-alikes differ mainly in size</strong> (armchair vs sofa, monitor vs TV). Images are weak at size; a 3D map is good at it. Object SLAM already uses LLM size priors to fix object estimates (2025, centroid error −59.6%, size error −70.1%). Our search found no navigation system using size to decide whether to stop.</li>
+  <li><strong>ATLAS has the 3D information.</strong> Its map stores every observed surface as Gaussians with 3D positions and a relevance score for the task, so a candidate's size can be measured directly.</li>
+</ol>
+<p>So each part combines a published, tested method with something ATLAS specifically provides, and each targets a failure we measured ourselves.</p>
+</section>
+
+<!-- ============ 1 ============ -->
+<section id="c1">
+<div class="idea-head"><span class="letter">1</span><h2>Look-alike-aware check</h2></div>
+<div class="meta"><span class="tag">Main contribution</span><span class="tag">~1 week</span><span class="tag">Tested on logs first</span><span class="tag">Low risk</span></div>
+
+<div class="part"><div class="label">How it works</div>
+<div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  C["Candidate crop<br/>within 3 m"] --> Q["One yes/no question each:<br/>sofa? armchair? bench? bed?"]
+  Q --> R{"Pattern of yes answers"}
+  R -- "only target is yes" --> S["Stop"]
+  R -- "only a look-alike is yes" --> X["Reject, keep searching"]
+  R -- "several yes" --> M["Multiple-choice question<br/>among the yes options"]
+  R -- "none yes" --> X
+  M -- "target chosen" --> S
+  M -- "other chosen" --> X
+</pre>
+</div>
+<ol class="steps">
+  <li><strong>The options.</strong> The target plus its look-alikes. For concrete targets, we use the contrastive list Part 1 already gives CLIP (<code>atlas_sim/semantics.py</code>), filtered to objects of similar kind. For abstract tasks, we use the "not accepted" objects frozen in Step 2 (for example, dining chair and stool for "place to rest").</li>
+  <li><strong>The questions.</strong> One yes/no question to LLaVA per option, on the same 3 m crop our rule already uses, keeping the probability of "yes" for each.</li>
+  <li><strong>The decision.</strong> Follow Binary Verification's rules: a single "yes" decides; several "yes" answers lead to one multiple-choice question among them; none means reject.</li>
+</ol>
+</div>
+
+<div class="part"><div class="label">What is borrowed and what is new</div>
+<ul class="plain">
+  <li><strong>Borrowed:</strong> the per-option yes/no method and its decision rules (Binary Verification); the explanation of yes-bias (POPE).</li>
+  <li><strong>New:</strong> using it as a navigation stop check, with the options set to the target's look-alikes. CLOSER, the closest navigation work, uses look-alikes only as training examples for a fine-tuned 7B model and asks about the target alone when running. Ours needs no training and lists the look-alikes when it asks.</li>
+</ul>
+</div>
+
+<div class="part"><div class="label">How we test it cheaply</div>
+<p>Round 6 saved the crops LLaVA was shown at every stop check, with ground truth for whether the target was there. We re-ask those crops with the new questions and compare the yes/no rule against the per-option rule on the same crops: false-yes rate, missed targets and AUC. This takes minutes of GPU, not new episodes, and covers MP3D and both ReplicaCAD houses.</p>
+<p><strong>Go/no-go:</strong> if the per-option rule does not lower the false-yes rate on the logged crops, we stop here and report that as a finding before spending GPU on live runs.</p>
+</div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="c2">
+<div class="idea-head"><span class="letter">2</span><h2>3D size check from ATLAS's map</h2></div>
+<div class="meta"><span class="tag">Second contribution</span><span class="tag">~1 week</span><span class="tag warn">Medium risk</span></div>
+
+<div class="part"><div class="label">How it works</div>
+<ol class="steps">
+  <li><strong>Measure.</strong> Take the Gaussians in ATLAS's map that are relevant to the task and lie near the candidate. Measure their extent with robust percentiles, so stray points do not inflate the size.</li>
+  <li><strong>Expect.</strong> Ask an LLM once per category for a typical size range (sofa about 1.8–2.4 m wide, armchair about 0.7–1.0 m). These are cached, so it is a handful of calls per task, not per step.</li>
+  <li><strong>Combine.</strong> A candidate whose size falls clearly outside the target's range, and inside a look-alike's range, is rejected even if LLaVA says yes. An object only partly seen is marked "size unknown" and the check is skipped, so partial views cannot cause false rejections.</li>
+</ol>
+</div>
+<div class="part"><div class="label">What is borrowed and what is new</div>
+<ul class="plain">
+  <li><strong>Borrowed:</strong> LLM-derived size priors for objects (Real-Time Indoor Object SLAM with LLM-Enhanced Priors, 2025).</li>
+  <li><strong>New:</strong> using a size measured in a language-embedded 3D map to decide whether to stop. CLOSER uses 2D mask and depth cues only. Our search found no navigation system that checks size.</li>
+</ul>
+</div>
+<div class="part"><div class="label">Main risk and how we test it first</div>
+<p>Sizes measured from a map built live may be noisy. We test this before relying on it: HM3D and MP3D give each object's true extent from geometry (the method we built in Step 0, A61). After one mapping run, we compare map-measured sizes with true sizes for sofas, beds, chairs, TVs and monitors. If the error is too large to separate look-alikes, part 2 becomes a measured negative result and the time moves to part 3.</p>
+</div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="c3">
+<div class="idea-head"><span class="letter">3</span><h2>Check on views drawn from the map</h2></div>
+<div class="meta"><span class="tag warn">Optional</span><span class="tag">~1 week if time allows</span></div>
+<div class="part"><div class="label">What it fixes and where it comes from</div>
+<p>It targets the path lost on rejected candidates (competitive ratio 0.44–0.48). The robot draws the candidate from ATLAS's map at a closer viewpoint and runs parts 1 and 2 on that view. If the candidate fails, the drive is saved.</p>
+<p>Sources: GSMem, 3DGSNav, SplatSearch and GaussNav do this with Gaussian-splat maps, and the ATLAS paper names it as not yet investigated (p. 13). The combination with ATLAS's map reuse, checking a candidate remembered from an earlier episode without crossing the house, is ours.</p>
+<p>This does not fix look-alikes: a drawn view of an armchair still looks like a sofa. That is why it is third.</p>
+</div>
+</section>
+
+<section id="position">
+<h2>Where it sits in the literature</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Work</th><th>What it does</th><th>Difference from ours</th></tr></thead>
+  <tbody>
+    <tr><td>ATLAS (Ong et al. 2025)</td><td>One yes/no LLaVA answer ends the task</td><td>The base system we improve</td></tr>
+    <tr><td>CLOSER (Wu et al. 2026)</td><td>Fine-tuned 7B checker with yes/no/uncertain; moves for better views; VLFM false stops on HM3D v2: 19.4% → 6.4%</td><td>Needs training on 108 scenes; asks only about the target when running; 2D cues only. Ours: no training, look-alikes listed in the question, 3D size</td></tr>
+    <tr><td>STRIVE (2025), ZONDA (2026)</td><td>VLM re-checks detections; checks several views together</td><td>Still asks about the target alone</td></tr>
+    <tr><td>Binary Verification (Hu &amp; Liu 2025)</td><td>One True/False question per option beats multiple choice</td><td>Tested on images, not robots; we apply it to stopping</td></tr>
+    <tr><td>POPE (Li et al. 2023) and follow-ups</td><td>Measure and explain VLM yes-bias</td><td>Explain our ~55% false-yes rate</td></tr>
+    <tr><td>Object SLAM with LLM priors (2025)</td><td>LLM size priors improve object estimates</td><td>Used for mapping, not for deciding to stop</td></tr>
+    <tr><td>GSMem, 3DGSNav, SplatSearch, GaussNav</td><td>Check candidates on views drawn from a splat map</td><td>Part 3 borrows this; our addition is map reuse</td></tr>
+  </tbody>
+</table></div>
+<p class="small">"Not found" means not found in our searches on 24 Nov 2026, which covered the main threads but were not a full survey.</p>
+</section>
+
+<section id="abstract">
+<h2>How abstract tasks fit</h2>
+<p>Abstract tasks become a test condition, not a separate project. Step 2 already froze, for each abstract task, the right answers and the objects that are wrong but plausible ("place to rest": dining chair, stool, desk chair). Those wrong objects are exactly the look-alike options part 1 needs. Step 3 (the unchanged robot on the 8 abstract tasks) is still the baseline for this condition.</p>
+</section>
+
+<section id="eval">
+<h2>Evaluation</h2>
+<h3>Stage 1: on logged stop checks (cheap)</h3>
+<p>Re-ask every saved Part 1 crop (MP3D, ReplicaCAD apt_0 and apt_3, apartment). Compare: yes/no (Part 1) vs per-option (part 1) vs per-option + size (parts 1 + 2). Report false-yes rate, missed targets and AUC with confidence intervals.</p>
+<h3>Stage 2: live runs</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Scenes</th><th>Why</th><th>Episodes</th></tr></thead>
+  <tbody>
+    <tr><td>MP3D 17DRP5sb8fy</td><td>Directly answers "is the MP3D failure fixed?"</td><td class="num">18 per variant</td></tr>
+    <tr><td>ReplicaCAD apt_0, apt_3</td><td>The other Part 1 houses, for a before/after comparison</td><td class="num">36 per variant</td></tr>
+    <tr><td>HM3D 00824 + 4–5 more scenes</td><td>ATLAS's own dataset; concrete and abstract tasks</td><td class="num">~100–150 per variant</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Variants:</strong> the paper's rule, our Part 1 rule, + part 1, + parts 1 and 2 (and + part 3 if built). Same starts for all, so comparisons are paired.</p>
+<p><strong>Metrics</strong>, each with the source used in Part 1: success and SPL (Anderson et al. 2018); false stop (ours); competitive ratio (ATLAS Table 3); Wilson intervals, cluster bootstrap, McNemar test. CLOSER's reported numbers are used only as a reference point. It needs a fine-tuned model, and it was tested on different systems.</p>
+</section>
+
+<section id="plan">
+<h2>Four-week plan</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Week</th><th>Work</th><th>Go/no-go</th><th>GPU</th></tr></thead>
+  <tbody>
+    <tr><td class="num">1</td><td>Step 3 baseline · build part 1 · stage 1 on logged crops · map-size accuracy test for part 2</td><td>Part 1 must lower false-yes on logs; map sizes must separate sofa/armchair</td><td class="num">~2–3 h</td></tr>
+    <tr><td class="num">2</td><td>Build part 2 · stage 1 with size · live re-run on MP3D and ReplicaCAD</td><td>Live false stops must drop</td><td class="num">~4 h</td></tr>
+    <tr><td class="num">3</td><td>Freeze task lists for 4–5 new HM3D scenes · live runs, concrete and abstract</td><td></td><td class="num">~7–8 h</td></tr>
+    <tr><td class="num">4</td><td>Statistics, failure videos, engineering log, write-up, deck (cite CLOSER/STRIVE/ZONDA) · part 3 if time</td><td></td><td class="num">~1–2 h</td></tr>
+  </tbody>
+</table></div>
+<p class="small">About 15 GPU hours. November has about 20 of 30 hours left; the larger week-3 runs can use December's quota. Each job stays under 4 hours, and each GPU run is asked for first.</p>
+</section>
+
+<section id="risks">
+<h2>Risks and fallbacks</h2>
+<div class="tbl"><table>
+  <thead><tr><th>If this happens</th><th>We still have</th></tr></thead>
+  <tbody>
+    <tr><td>LLaVA 0.5B says "yes" to every option</td><td>The multiple-choice fallback; and a measured result that the yes-bias survives this method at small model size</td></tr>
+    <tr><td>Map-measured sizes are too noisy</td><td>A measured negative result for size checks on live maps; time moves to part 3</td></tr>
+    <tr><td>Many more questions per check slow the robot</td><td>Look-alike lists are short (3–5 options), and questions run only at stop checks (2–6 per episode in Part 1)</td></tr>
+    <tr><td>Fewer false stops but more missed targets</td><td>Report both; the trade-off curve is itself a result</td></tr>
+    <tr><td>A closer paper turns up</td><td>Cite it and narrow the claim to what remains new (training-free, look-alike options, 3D size, inside ATLAS)</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<section id="decide" class="ask">
+<h2>Decision needed</h2>
+<ol class="steps">
+  <li><strong>Approve the scope:</strong> parts 1 and 2, with part 3 only if time allows.</li>
+  <li><strong>First action:</strong> the Step 3 baseline run (about 70 min of GPU) and the stage 1 replay of logged crops (a few minutes of GPU). Both need your OK.</li>
+</ol>
+</section>
+
+<section id="refs">
+<h2>Sources</h2>
+<ol class="refs">
+  <li>Ong et al., ATLAS Navigator, 2025. <a href="https://arxiv.org/abs/2502.20386">arXiv 2502.20386</a></li>
+  <li>Wu et al., CLOSER: Evidence-Aware Active Visual Verification for Embodied Object-Goal Navigation, Oct 2026. <a href="https://arxiv.org/abs/2610.28476">arXiv 2610.28476</a></li>
+  <li>Hu &amp; Liu, Binary Verification for Zero-Shot Vision, 2025. <a href="https://arxiv.org/abs/2511.10983">arXiv 2511.10983</a></li>
+  <li>Li et al., Evaluating Object Hallucination in Large Vision-Language Models (POPE), EMNLP 2023.</li>
+  <li>POPEv2 / Obliviate, AAAI 2026. <a href="https://arxiv.org/pdf/2508.04567v1.pdf">arXiv 2508.04567</a></li>
+  <li>The Mirage of Performance Gains: Why Contrastive Decoding Fails to Address Multimodal Hallucination, 2025. <a href="https://arxiv.org/abs/2504.10020">arXiv 2504.10020</a></li>
+  <li>Real-Time Indoor Object SLAM with LLM-Enhanced Priors, 2025. <a href="https://arxiv.org/html/2509.21602">arXiv 2509.21602</a></li>
+  <li>STRIVE, 2025. <a href="https://arxiv.org/abs/2505.06729">arXiv 2505.06729</a> · ZONDA, 2026. <a href="https://arxiv.org/html/2607.21025">arXiv 2607.21025</a></li>
+  <li>GSMem <a href="https://arxiv.org/pdf/2603.19137">2603.19137</a> · 3DGSNav <a href="https://arxiv.org/pdf/2602.12159">2602.12159</a> · SplatSearch <a href="https://arxiv.org/pdf/2511.12972">2511.12972</a> · GaussNav <a href="https://arxiv.org/html/2403.11625v1">2403.11625</a></li>
+  <li>Explore until Confident <a href="https://arxiv.org/abs/2403.15941">2403.15941</a> · CPNAV <a href="https://arxiv.org/pdf/2611.10366">2611.10366</a> · CovNav <a href="https://arxiv.org/html/2610.27677">2610.27677</a></li>
+  <li>Demand-Driven Navigation <a href="https://arxiv.org/pdf/2309.08138">2309.08138</a> · InstructNav <a href="https://arxiv.org/pdf/2406.04882">2406.04882</a> · CogDDN <a href="https://arxiv.org/pdf/2507.11334">2507.11334</a> · TP-MDDN <a href="https://arxiv.org/pdf/2511.17225">2511.17225</a></li>
+  <li>Anderson et al., On Evaluation of Embodied Navigation Agents, 2018.</li>
+</ol>
+</section>
+</main>
+</div>
