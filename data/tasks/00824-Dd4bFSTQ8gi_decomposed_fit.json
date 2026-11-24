@@ -1,0 +1,161 @@
+{
+ "frozen": "2026-11-24, before any run with it",
+ "rule": "Step 4's 7B words for each phrase; a word is kept only if the robot-sized Qwen2.5-1.5B-Instruct scores its task fit >= tau. Fit = sigmoid(logsumexp(yes) - logsumexp(no)) for 'A person asks a home robot to find \"{task}\". Would a {obj} be a good answer? Answer yes or no.' tau = 0.439, chosen by Youden's J on the development house 00824's labels only (scripts/task_fit.py). Model chosen after the offline replay on 00824 + 00813 episodes; the 6 houses 00827-00880 are held out.",
+ "source": "outputs/part2/taskfit/taskfit.json",
+ "tau": 0.439,
+ "fit_model": "qwen2.5-1.5b-instruct (CPU, bf16, ~2.9 GB; runs once per task before driving)",
+ "tasks": {
+  "rest": {
+   "task": "place to rest",
+   "words": [
+    "bed",
+    "couch",
+    "chair",
+    "ottoman"
+   ],
+   "drop": [
+    "bed",
+    "chair",
+    "sofa"
+   ],
+   "pruned": [],
+   "fit": {
+    "bed": 0.778,
+    "couch": 0.7319,
+    "chair": 0.8359,
+    "ottoman": 0.5007
+   }
+  },
+  "wash": {
+   "task": "place to wash your hands",
+   "words": [
+    "sink"
+   ],
+   "drop": [],
+   "pruned": [
+    "soap dispenser",
+    "paper towel dispenser",
+    "hand sanitizer dispenser"
+   ],
+   "fit": {
+    "sink": 0.9048,
+    "soap dispenser": 0.349,
+    "paper towel dispenser": 0.0294,
+    "hand sanitizer dispenser": 0.2453
+   }
+  },
+  "cold": {
+   "task": "place to keep food cold",
+   "words": [
+    "refrigerator",
+    "freezer",
+    "icebox",
+    "cooler"
+   ],
+   "drop": [],
+   "pruned": [],
+   "fit": {
+    "refrigerator": 0.9628,
+    "freezer": 0.9581,
+    "icebox": 0.439,
+    "cooler": 0.8936
+   }
+  },
+  "meal": {
+   "task": "place to eat a family meal",
+   "words": [
+    "dining table",
+    "kitchen counter"
+   ],
+   "drop": [
+    "table"
+   ],
+   "pruned": [
+    "refrigerator",
+    "microwave"
+   ],
+   "fit": {
+    "dining table": 0.6228,
+    "kitchen counter": 0.8357,
+    "refrigerator": 0.2022,
+    "microwave": 0.0536
+   }
+  },
+  "toilet": {
+   "task": "place to use the bathroom",
+   "words": [
+    "toilet"
+   ],
+   "drop": [],
+   "pruned": [
+    "bathroom vanity",
+    "toilet paper",
+    "bidet"
+   ],
+   "fit": {
+    "toilet": 0.4694,
+    "bathroom vanity": 0.1648,
+    "toilet paper": 0.0015,
+    "bidet": 0.0677
+   }
+  },
+  "cook": {
+   "task": "place to cook dinner",
+   "words": [
+    "oven",
+    "stove"
+   ],
+   "drop": [],
+   "pruned": [
+    "microwave",
+    "refrigerator"
+   ],
+   "fit": {
+    "oven": 0.439,
+    "stove": 0.7986,
+    "microwave": 0.0854,
+    "refrigerator": 0.3782
+   }
+  },
+  "work": {
+   "task": "place to work on a laptop",
+   "words": [
+    "desk",
+    "table"
+   ],
+   "drop": [
+    "chair",
+    "table"
+   ],
+   "pruned": [
+    "chair",
+    "computer tower"
+   ],
+   "fit": {
+    "desk": 0.7553,
+    "chair": 0.3781,
+    "table": 0.4693,
+    "computer tower": 0.0535
+   }
+  },
+  "warm": {
+   "task": "place to warm up on a cold evening",
+   "words": [
+    "couch",
+    "radiator",
+    "blanket",
+    "fireplace"
+   ],
+   "drop": [
+    "sofa"
+   ],
+   "pruned": [],
+   "fit": {
+    "couch": 0.6519,
+    "radiator": 0.8359,
+    "blanket": 0.532,
+    "fireplace": 0.8522
+   }
+  }
+ }
+}
