@@ -544,7 +544,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
 </section>
 <section class="slide" data-time="0:45" data-notes="<b>[11:05–11:50]</b> Before building anything new, we checked whether ATLAS's own numbers hold in our port. We used the paper's house, its compression model and its settings. Memory first: with two-metre submaps the map needs 7 GB at its peak, with five-metre submaps 7.7, without submaps 10.7. The paper reports 9.7, 12.5 and 16.3. The ordering and the roughly 1.5 times gap are the same, but the gigabytes are about 30 percent lower, so we count this as partial; the paper's camera path comes from HOV-SG, and we are re-running on it. The collision check grows linearly with the number of Gaussians and passes one second at ten million, as in their Figure 15, and the collision radius from their Equation 4 comes out at 5.1 metres against their 5. Several things are not comparable: render quality, because the paper only reports it outdoors; time per frame, because our GPU differs; and 3D segmentation, 0.02 against their 0.15, because HM3D has 68 fine classes and ScanNet needs a licence. Finally, the r-star cut-off that is supposed to speed up the collision check doesn't on a GPU: finding the nearby Gaussians already touches all of them.">
   <div class="kicker">Part 2 · Step 0: reproduce the paper first</div>
-  <h2>Reproducing ATLAS: collision check reproduced, memory partly, the rest not comparable</h2>
+  <h2>Reproducing ATLAS: collision check reproduced, memory not on the paper's own camera path, the rest not comparable</h2>
   <div style="display:grid;grid-template-rows:1.15fr 1fr;gap:12px;min-height:0;flex:1">
     <div class="figbox"><img class="fig" src="img/repro_table6.png" alt="Table 6 reproduction on HM3D 00824: peak GPU memory 7.0, 7.7 and 10.7 GB for 2 m, 5 m and no submaps against the paper's 9.7, 12.5 and 16.3, all under the robot's 20 GB; with submaps at most 1.2 million Gaussians stay on the GPU, without them 1.8 million."></div>
     <div class="cols" style="grid-template-columns:1fr 1fr 0.9fr;min-height:0">
@@ -552,7 +552,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
         <h3>Reproduced</h3>
         <ul class="tight"><li><b>Fig. 15</b>: linear, 1.3 s at 10⁷ Gaussians</li>
         <li><b>Eq. 4</b>: collision radius r* = 5.1 m (paper 5 m)</li>
-        <li><b>Table 6, partial</b>: ordering holds (1.54× vs 1.69×), GB ~30% lower; re-run on the paper's camera path (HOV-SG) under way</li></ul>
+        <li><b>Table 6, partial at best</b>: on our path the ordering holds (1.54× vs 1.69×), GB ~30% lower; on the paper's own camera path (HOV-SG poses) 9.2 / 8.5 / 9.8 GB: 2 m matches, ordering does not (not reproduced)</li></ul>
         <p class="small muted" style="margin:0">00824, the paper's PCA, every frame mapped, 1,063 frames</p>
       </div>
       <div class="card warn" style="gap:4px">

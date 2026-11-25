@@ -51,8 +51,8 @@ if R:
     trj = R.get("trajectory", {})
     add(S, "Table 6: peak GPU memory, 2 m / 5 m / no submaps (GB)", "9.68 / 12.51 / 16.32", ours, "PARTIAL", src,
         f"Ordering holds (none/2 m = {ratio:.2f}x vs {pratio:.2f}x); absolute values ~30% lower. Our own camera path "
-        f"({trj.get('frames')} frames, {trj.get('path_m')} m) instead of the paper's. Re-run on HOV-SG's published 00824 "
-        "poses (the paper's stated source) is PENDING.")
+        f"({trj.get('frames')} frames, {trj.get('path_m')} m) instead of the paper's. The re-run on HOV-SG's published 00824 "
+        "poses (the paper's stated source) is the next row; it does not keep this ordering.")
     add(S, "Mapping time per frame (s)", str(P["time_per_frame_s"]), f"{t6['2m']['time_per_frame_s_median']} (median, 2 m)",
         "NOT COMPARABLE", src, f"Different GPU: {R.get('gpu')} vs RTX 4000 Ada SFF.")
     for kind in ("train", "next"):
@@ -104,7 +104,11 @@ if H and H.get("table6"):
         "REPRODUCED" if order and within else "PARTIAL" if order else "NOT REPRODUCED",
         "outputs/repro_hovsg/repro.json (job 17009)",
         "Criterion (fixed before the run): REPRODUCED if 2 m < 5 m < none AND each value within 15% of the paper's; "
-        f"PARTIAL if only the ordering holds. {trh.get('frames', '?')} frames, rendered 1080x720 and resized to 320x240.")
+        f"PARTIAL if only the ordering holds. {trh.get('frames', '?')} frames, rendered 1080x720 and resized to 320x240. "
+        "Gaussians at the end: " + " / ".join(f"{t6h[k]['gaussians_total_end'] / 1e6:.2f} M" for k in ("2m", "5m", "none"))
+        + " (without submaps the map stays at ~1.2 M Gaussians, so memory does not grow as in the paper; with submaps, "
+          "revisited areas are mapped again into new submaps). Memory sampled between frames ends at 4.6-4.7 GB in all "
+          "three; the peaks are transient spikes within a frame's optimisation.")
 add(S, "Table 3: real-robot experiments, competitive ratio 0.59 (SP) / 0.56 (GT)", "0.59 / 0.56", "-",
     "NOT REPRODUCIBLE", "paper", "Real robot, outdoor, GPS ground truth.")
 add(S, "Table 5: loop-closure-aware submap update (VIO / PGO / LiDAR)", "PSNR 12.6-14.3 dB", "-", "NOT REPRODUCIBLE",
