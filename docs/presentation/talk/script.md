@@ -22,7 +22,7 @@ Each slide below has **Say** (the spoken script, timed) and **Understand it** (w
 | 14 | What these results do not show yet | 0:25 |
 | 15 | Part 1 as a journey: each round's answer raised the next question | 0:35 |
 | 16 | From fixing ATLAS to extending it: tasks its authors say it can't do | 0:35 |
-| 17 | Reproducing ATLAS: memory and collision-check trends hold; segmentation does not transfer | 0:45 |
+| 17 | Reproducing ATLAS: collision check reproduced, memory partly, the rest not comparable | 0:45 |
 | 18 | Eight abstract tasks on the paper's own house, answers fixed before any run | 0:40 |
 | 19 | Abstract wording costs our agent 50 points, and our own fix hides the answers | 0:45 |
 | 20 | LLM words: ours 4 → 9 of 24, the paper's rule stays at 4 | 0:50 |
@@ -558,12 +558,12 @@ The catch: this wall-mounted monitor fooled both rules into calling it a TV. If 
 
 Then move straight to what happened (slides 17 onward). Every problem and fix is a numbered entry (A1–A65) in `docs/engineering_log.md`.
 
-## 17. Reproducing ATLAS: memory and collision-check trends hold; segmentation does not transfer  (0:45)
+## 17. Reproducing ATLAS: collision check reproduced, memory partly, the rest not comparable  (0:45)
 
 ### Say
 
-**[11:05–11:50]** Before building anything new, we checked whether ATLAS's own numbers hold in our port. We used the paper's house, its compression model and its settings. Memory first: with two-metre submaps the map needs 7 GB at its peak, with five-metre submaps 7.7, without submaps 10.7. The paper reports 9.7, 12.5 and 16.3. The ordering and the roughly 1.5 times gap are the same; the gigabytes differ because their camera path isn't published. Rendered views from the map reach a PSNR of 23, close to the paper's 21. The collision check grows linearly with the number of Gaussians and passes one second at ten million, as in their Figure 15. Two things didn't carry over. 3D segmentation is 0.02 against their 0.15, because HM3D has 68 fine classes and ScanNet needs a licence. And the r-star cut-off that is supposed to speed up the collision check doesn't on a GPU: finding the nearby Gaussians already touches all of them.
-*(159 words)*
+**[11:05–11:50]** Before building anything new, we checked whether ATLAS's own numbers hold in our port. We used the paper's house, its compression model and its settings. Memory first: with two-metre submaps the map needs 7 GB at its peak, with five-metre submaps 7.7, without submaps 10.7. The paper reports 9.7, 12.5 and 16.3. The ordering and the roughly 1.5 times gap are the same, but the gigabytes are about 30 percent lower, so we count this as partial; the paper's camera path comes from HOV-SG, and we are re-running on it. The collision check grows linearly with the number of Gaussians and passes one second at ten million, as in their Figure 15, and the collision radius from their Equation 4 comes out at 5.1 metres against their 5. Several things are not comparable: render quality, because the paper only reports it outdoors; time per frame, because our GPU differs; and 3D segmentation, 0.02 against their 0.15, because HM3D has 68 fine classes and ScanNet needs a licence. Finally, the r-star cut-off that is supposed to speed up the collision check doesn't on a GPU: finding the nearby Gaussians already touches all of them.
+*(194 words)*
 
 ### Understand it
 

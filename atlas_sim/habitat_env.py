@@ -84,6 +84,18 @@ class HabitatEnv:
                 break
         return self.reset(best, yaw_deg=self.rng.uniform(0, 360))
 
+    def observe_at_sensor_pose(self, position, quat_xyzw):
+        """Render every sensor at an exact camera pose (Habitat world frame), as HOV-SG's
+        gen_hm3dsem_walks_from_poses.py does: sensor states set directly, not inferred from the agent body."""
+        from habitat_sim.utils.common import quat_from_coeffs
+        state = self.agent.get_state()
+        q = quat_from_coeffs(np.asarray(quat_xyzw, dtype=np.float64))
+        for k in state.sensor_states:
+            state.sensor_states[k].position = np.asarray(position, dtype=np.float64)
+            state.sensor_states[k].rotation = q
+        self.agent.set_state(state, reset_sensors=True, infer_sensor_states=False)
+        return self.observe()
+
     def save_state(self):
         return self.agent.get_state()
 

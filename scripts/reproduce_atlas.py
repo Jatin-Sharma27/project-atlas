@@ -51,6 +51,8 @@ p.add_argument("--scene", default="00824-Dd4bFSTQ8gi")
 p.add_argument("--parts", nargs="+", default=["all"])
 p.add_argument("--waypoints", type=int, default=14)
 p.add_argument("--max-frames", type=int, default=1400)
+p.add_argument("--trajectory", choices=["ours", "hovsg"], default="ours", help="camera path: our coverage walk, or HOV-SG's recorded poses (the paper's Table 6 source)")
+p.add_argument("--hovsg-poses", default="data/hovsg_poses/00824-Dd4bFSTQ8gi.txt")
 p.add_argument("--pca", default=os.path.join(atlas_sim.ROOT, "third_party", "atlas", "models", "ipca_coco_indoor_24.pt"))
 p.add_argument("--out", default="outputs/repro")
 args = p.parse_args()
@@ -180,45 +182,77 @@ if NEED_MAP:
     cats = sorted({o["category"] for o in objs} - {"unknown"})
     id2cat = {o["id"]: cats.index(o["category"]) for o in objs if o["category"] in cats}
 
-    # --- deterministic coverage trajectory ----------------------------------------------------------------------
-    env.sim.pathfinder.seed(123)
-    cand = np.array([env.sim.pathfinder.get_random_navigable_point() for _ in range(3000)])
-    cand = cand[np.abs(cand[:, 1] - np.median(cand[:, 1])) < 0.5]                        # the (single) floor
-    wps = [cand[0]]
-    for _ in range(args.waypoints - 1):                                                  # farthest-point spread
-        d = np.min(np.linalg.norm(cand[:, None, [0, 2]] - np.array(wps)[None, :, [0, 2]], axis=2), axis=1)
-        wps.append(cand[int(np.argmax(d))])
-    order, left = [0], list(range(1, len(wps)))                                          # nearest-neighbour tour
-    while left:
-        j = min(left, key=lambda k: env.geodesic(wps[order[-1]], wps[k]))
-        order.append(j)
-        left.remove(j)
-    frames = []
-    rgb, depth, c2w = env.reset(wps[order[0]], yaw_deg=0)
+    INTR, W, H = env.intrinsics, env.width, env.height        # camera model the mapper is given
+    if args.trajectory == "hovsg":
+        # The paper's Table 6 data: "following the method in [9] (HOV-SG) to generate ground truth observations and
+        # poses". HOV-SG publishes its recorded 00824 camera poses (hovsg/data/hm3dsem/metadata/poses, 2,253 frames)
+        # and renders them at 1080x720, Habitat's default 90 deg HFOV; ATLAS resizes every image to 320x240
+        # (Table 2). So: render at 1080x720, resize to 320x240 (area for RGB, nearest for depth / ids), and give the
+        # mapper the resized intrinsics (fx = 540*320/1080 = 160, fy = 540*240/720 = 180).
+        import cv2
+        from scipy.spatial.transform import Rotation
+        assert set(args.parts) <= {"table6", "time"}, "--trajectory hovsg: Table 6 / time only (other parts use env's camera)"
+        P = np.loadtxt(args.hovsg_poses).reshape(-1, 4, 4)
+        hi = HabitatEnv(glob.glob(os.path.join(SD, split, args.scene, "*.basis.glb"))[0], width=1080, height=720,
+                        hfov=90.0, seed=0, semantic=True,
+                        dataset_config=glob.glob(os.path.join(SD, split, f"hm3d_annotated_{split}_basis.scene_dataset_config.json"))[0])
+        f0 = hi.intrinsics[0]
+        INTR, W, H = (f0 * 320 / 1080, f0 * 240 / 720, 160.0, 120.0), 320, 240
+        frames = []
+        for T in P[:args.max_frames]:
+            rgb, depth, c2w = hi.observe_at_sensor_pose(T[:3, 3], Rotation.from_matrix(T[:3, :3]).as_quat())
+            sem = hi.semantic_frame()
+            frames.append((cv2.resize(rgb, (320, 240), interpolation=cv2.INTER_AREA),
+                           cv2.resize(depth, (320, 240), interpolation=cv2.INTER_NEAREST), c2w,
+                           cv2.resize(sem.astype(np.int32), (320, 240), interpolation=cv2.INTER_NEAREST).astype(np.int64)))
+        hi.close()
+        path_len = float(np.linalg.norm(np.diff(P[:len(frames), :3, 3], axis=0), axis=1).sum())
+        RES["trajectory"] = {"source": "HOV-SG recorded poses (" + os.path.basename(args.hovsg_poses) + ")",
+                             "frames": len(frames), "path_m": round(path_len, 1), "render": "1080x720 HFOV 90 -> 320x240",
+                             "intrinsics_320x240": [round(x, 2) for x in INTR],
+                             "navigable_area_m2": round(float(env.sim.pathfinder.navigable_area), 1)}
+        print("trajectory:", RES["trajectory"], flush=True)
 
-    def grab():
-        frames.append((rgb, depth, c2w, env.semantic_frame().copy()))
+    if args.trajectory == "ours":
+        # --- deterministic coverage trajectory ----------------------------------------------------------------------
+        env.sim.pathfinder.seed(123)
+        cand = np.array([env.sim.pathfinder.get_random_navigable_point() for _ in range(3000)])
+        cand = cand[np.abs(cand[:, 1] - np.median(cand[:, 1])) < 0.5]                        # the (single) floor
+        wps = [cand[0]]
+        for _ in range(args.waypoints - 1):                                                  # farthest-point spread
+            d = np.min(np.linalg.norm(cand[:, None, [0, 2]] - np.array(wps)[None, :, [0, 2]], axis=2), axis=1)
+            wps.append(cand[int(np.argmax(d))])
+        order, left = [0], list(range(1, len(wps)))                                          # nearest-neighbour tour
+        while left:
+            j = min(left, key=lambda k: env.geodesic(wps[order[-1]], wps[k]))
+            order.append(j)
+            left.remove(j)
+        frames = []
+        rgb, depth, c2w = env.reset(wps[order[0]], yaw_deg=0)
 
-    for wi in order:
-        goal = wps[wi]
-        for _ in range(300):
-            a = env.next_action(goal)
-            if a is None or a == "unreachable" or len(frames) >= args.max_frames:
-                break
-            rgb, depth, c2w = env.step(a)
-            grab()
-        for _ in range(36):                                                               # 360 deg look-around
-            if len(frames) >= args.max_frames:
-                break
-            rgb, depth, c2w = env.step("turn_left")
-            grab()
-    path_len = float(sum(np.linalg.norm(frames[i + 1][2][:3, 3] - frames[i][2][:3, 3]) for i in range(len(frames) - 1)))
-    RES["trajectory"] = {"frames": len(frames), "waypoints": len(wps), "path_m": round(path_len, 1),
-                         "navigable_area_m2": round(float(env.sim.pathfinder.navigable_area), 1)}
-    print("trajectory:", RES["trajectory"], flush=True)
+        def grab():
+            frames.append((rgb, depth, c2w, env.semantic_frame().copy()))
+
+        for wi in order:
+            goal = wps[wi]
+            for _ in range(300):
+                a = env.next_action(goal)
+                if a is None or a == "unreachable" or len(frames) >= args.max_frames:
+                    break
+                rgb, depth, c2w = env.step(a)
+                grab()
+            for _ in range(36):                                                               # 360 deg look-around
+                if len(frames) >= args.max_frames:
+                    break
+                rgb, depth, c2w = env.step("turn_left")
+                grab()
+        path_len = float(sum(np.linalg.norm(frames[i + 1][2][:3, 3] - frames[i][2][:3, 3]) for i in range(len(frames) - 1)))
+        RES["trajectory"] = {"frames": len(frames), "waypoints": len(wps), "path_m": round(path_len, 1),
+                             "navigable_area_m2": round(float(env.sim.pathfinder.navigable_area), 1)}
+        print("trajectory:", RES["trajectory"], flush=True)
 
     lfm = LanguageFeaturesManager(feature_mode="pca", clip_dim=512, pca_dim=24, data_path=args.pca, region_rel_th=0.3)
-    fx, fy, cx, cy = env.intrinsics
+    fx, fy, cx, cy = INTR
 
     def param_bytes(prm):
         return sum(v.numel() * v.element_size() for v in prm.values() if torch.is_tensor(v) and v.is_cuda)
@@ -233,7 +267,7 @@ if NEED_MAP:
         """Map every frame; returns stats (+ the mapper if keep). eval_every > 0: render checks on the way."""
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
-        m = AtlasMapper(env.intrinsics, env.width, env.height, pca_path=args.pca, local_map_radius=5.0,
+        m = AtlasMapper(INTR, W, H, pca_path=args.pca, local_map_radius=5.0,
                         submap_distance=submap_distance, max_frames=len(frames) + 5, lfm=lfm)
         times, mem, n_local, n_total, ev = [], [], [], [], []
         try:
@@ -413,23 +447,39 @@ if NEED_MAP:
             # Fig. 12: query -> ATLAS's own region nodes (submap.regions after set_task) -> the most relevant region ->
             # a standpoint 1.5-3 m away on walkable floor, facing it -> render the MAP there vs the simulator's image.
             import imageio.v2 as imageio
-            # render_all draws only GPU-resident Gaussians; with 2 m submaps the region usually sits in an offloaded
-            # submap (first run: coverage 0.0 for all six queries). Fig. 12 therefore uses one map without submaps.
+            # Two facts of ATLAS's code shape this (A67, A70):
+            #  - region nodes are built when a submap is OFFLOADED (paper Sec. III.A.3), so a map without submaps has
+            #    none (2nd run: every query skipped, nothing written) -> choose regions on the 2 m submap map;
+            #  - render_all draws only GPU-resident Gaussians, and the chosen region usually sits in an offloaded
+            #    submap (1st run: coverage 0.0) -> render on a second map built without submaps.
+            QUERIES = ("sofa", "bed", "refrigerator", "toilet", "dining table", "fireplace")
+            if m is True:                                   # --parts fig12 alone: build the 2 m map now
+                _, m = run_map(2.0, keep=True)
+            chosen = {}
+            for q in QUERIES:
+                m.set_task(q)
+                regs = [(np.asarray(r[0]), float(r[1])) for s_ in m.submap_manager.submaps for r in (getattr(s_, "regions", None) or [])]
+                print(f"fig12 {q}: {len(regs)} region nodes", flush=True)
+                if regs:
+                    chosen[q] = max(regs, key=lambda r: r[1])
+            if not chosen:
+                raise RuntimeError("fig12: no region nodes in the 2 m map; nothing to show")
             del m
             torch.cuda.empty_cache()
             _, m = run_map(1e9, keep=True)
             nav = [np.asarray(x) for x in env.navigable_samples(1500)]
             nav_a = np.array([habitat_to_atlas(x)[:2] for x in nav])
             tiles, f12 = [], []
-            for q in ("sofa", "bed", "refrigerator", "toilet", "dining table", "fireplace"):
-                m.set_task(q)
-                regs = [(np.asarray(r[0]), float(r[1])) for s_ in m.submap_manager.submaps for r in s_.regions]
-                if not regs:
+            for q in QUERIES:
+                if q not in chosen:
+                    print(f"fig12 {q}: skipped (no region)", flush=True)
                     continue
-                centre, rel = max(regs, key=lambda r: r[1])
+                m.set_task(q)
+                centre, rel = chosen[q]
                 dd = np.linalg.norm(nav_a - centre[:2], axis=1)
                 ok = np.flatnonzero((dd > 1.5) & (dd < 3.0))
                 if len(ok) == 0:
+                    print(f"fig12 {q}: skipped (no walkable standpoint 1.5-3 m away)", flush=True)
                     continue
                 best = None
                 for i in ok[:40]:                                  # the standpoint whose real view sees most of it
@@ -440,6 +490,7 @@ if NEED_MAP:
                         if fwd @ to > 0.97 and (best is None or dd[i] < best[0]):
                             best = (dd[i], rgb_, depth_, c2w_)
                 if best is None:
+                    print(f"fig12 {q}: skipped (no view facing the region)", flush=True)
                     continue
                 _, rgb_, depth_, c2w_ = best
                 im, d, sil, _ = render_all(m, c2w_)
@@ -455,9 +506,10 @@ if NEED_MAP:
                 print("fig12", f12[-1], flush=True)
             m.set_task("sofa")
             RES["fig12"] = f12
-            if tiles:
-                imageio.imwrite(os.path.join(args.out, "fig12_render_vs_real.jpg"), np.vstack(tiles), quality=88)
             save()
+            if not tiles or max(x["coverage"] for x in f12) < 0.2:
+                raise RuntimeError(f"fig12: no usable render (tiles {len(tiles)}, coverage {[x['coverage'] for x in f12]})")
+            imageio.imwrite(os.path.join(args.out, "fig12_render_vs_real.jpg"), np.vstack(tiles), quality=88)
     env.close()
 
 # =====================================================================================================================
