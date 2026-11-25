@@ -59,6 +59,8 @@ p.add_argument("--robot-size", type=float, default=0.6, help="atlas planner foot
 p.add_argument("--final-dist", type=float, default=0.7,
                help="ours: after the check says yes, drive to this distance from the object (official success needs the "
                     "robot within ~1 m of it: view points <= 1 m + 0.1 m; the port's 1.2 m stopped 1.11-1.14 m away)")
+p.add_argument("--vlm-quant", choices=["fp16", "4bit"], default="fp16",
+               help="4bit = LLaVA-OV 0.5B loaded exactly as upstream (bitsandbytes NF4)")
 p.add_argument("--out", required=True)
 args = p.parse_args()
 os.makedirs(args.out, exist_ok=True)
@@ -73,7 +75,8 @@ split = next(sp for sp in ("val", "minival") if os.path.isdir(os.path.join(SD, s
 env = HabitatEnv(glob.glob(os.path.join(SD, split, args.scene, "*.basis.glb"))[0], seed=0, semantic=True,
                  dataset_config=glob.glob(os.path.join(SD, split, f"hm3d_annotated_{split}_basis.scene_dataset_config.json"))[0])
 lfm = LanguageFeaturesManager(feature_mode="pca", clip_dim=512, pca_dim=24, data_path=args.pca, region_rel_th=0.3)
-verifier = TaskVerifier()
+verifier = TaskVerifier(quant=args.vlm_quant)
+print(f"== stop-check model: LLaVA-OV 0.5B {verifier.quant}", flush=True)
 labels = os.path.join("data", "targets", f"{args.scene}.json")
 
 
@@ -143,7 +146,8 @@ for k, ep in enumerate(episodes):
                    official={"success": ok, "stopped": stopped, "dist_to_goal_m": round(d_end, 3),
                              "geodesic_start_m": g0, "spl": round(ok * g0 / max(pl, g0), 4) if ok else 0.0,
                              "success_distance_m": args.success_distance, "max_steps": args.steps,
-                             "final_dist_m": args.final_dist})
+                             "final_dist_m": args.final_dist, "vlm": verifier.quant,
+                             "exploration": "own-map frontiers" if lp else "navmesh samples"})
         json.dump(res, open(done, "w"), indent=1)
         rows.append(res)
         print(f"   -> official success {ok} (dist to view point {d_end:.2f} m, stopped {stopped}) | port success "

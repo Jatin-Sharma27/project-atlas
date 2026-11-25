@@ -147,6 +147,17 @@ class Explorer:
     def coverage_cells(self):
         return len(self.observed)
 
+    def goal_frontier(self, frontiers_xy, position_xy):
+        """Closest frontier of the robot's OWN map (no simulator knowledge) farther than min_goal_dist, not failed."""
+        if frontiers_xy is None or len(frontiers_xy) == 0:
+            return None
+        c = np.asarray(frontiers_xy, float)
+        d = np.linalg.norm(c - np.asarray(position_xy), axis=1)
+        ok = d > self.min_goal_dist
+        for f in self.failed:
+            ok &= np.linalg.norm(c - f, axis=1) > 0.75
+        return c[ok][np.argmin(d[ok])] if ok.any() else None
+
     def goal(self, candidates_xy, position_xy):
         """Closest candidate whose cell (and neighbours) are unobserved; None when everything is explored."""
         c = np.asarray(candidates_xy)

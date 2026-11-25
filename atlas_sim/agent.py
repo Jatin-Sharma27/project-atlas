@@ -490,6 +490,28 @@ class AtlasAgent:
         return max(spots, key=lambda s: s[1])[0] if spots else None
 
     # --- search: plan / explore ---------------------------------------------------------------
+    def _map_frontiers(self):
+        """Frontier cells of the robot's own Gaussian map (used with ATLAS's planner; ATLAS itself has no exploration
+        term, A8/A76): floor cells (Gaussians < floor + 0.15 m) with no obstacle Gaussian (floor + 0.15 .. 1.5 m) within
+        one cell, next to a cell where the map has nothing at all."""
+        m = self.mapper
+        if m.first:
+            return None
+        world = m.local_means_world()
+        world = (world if torch.is_tensor(world) else torch.as_tensor(world)).detach().float().cpu().numpy()
+        floor = float(self.env.position[1])
+        cell = self.explorer.cell
+        z = world[:, 2]
+        ij = np.floor(world[:, :2] / cell).astype(np.int64)
+        fl = {tuple(c) for c in np.unique(ij[z < floor + 0.15], axis=0)}
+        ob = {tuple(c) for c in np.unique(ij[(z >= floor + 0.15) & (z < floor + 1.5)], axis=0)}
+        known = fl | ob
+        near_ob = {(a + da, b + db) for a, b in ob for da in (-1, 0, 1) for db in (-1, 0, 1)}
+        fr = [(a, b) for a, b in fl - near_ob
+              if any((a + da, b + db) not in known for da, db in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+        return (np.asarray(fr, float) + 0.5) * cell if fr else None
+
+
     def _observe_cells(self, depth, c2w):
         h, w = depth.shape
         fx, fy, cx, cy = self.env.intrinsics
@@ -509,7 +531,10 @@ class AtlasAgent:
             self.goal_kind = "semantic"
             self._next_waypoint()
             return True
-        g = self.explorer.goal(self.candidates, pos)
+        if self.lp is not None:      # ATLAS planner: explore to frontiers of the robot's own map, not navmesh samples
+            g = self.explorer.goal_frontier(self._map_frontiers(), pos)
+        else:
+            g = self.explorer.goal(self.candidates, pos)
         if g is not None:
             self.goal, self.goal_kind = g, "explore"
             self._snap()

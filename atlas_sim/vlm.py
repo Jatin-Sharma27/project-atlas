@@ -1,7 +1,7 @@
 """Task-completion check with a vision-language model, as in the paper (LLaVA-OneVision 0.5B), plus measurements.
 
-PORT: loaded in fp16 instead of upstream's 4-bit bitsandbytes (0.5B params fit easily in 24 GB, and it avoids a
-bitsandbytes build for Blackwell).
+PORT: fp16 by default (rounds 1-7); quant="4bit" loads it exactly as upstream (bitsandbytes NF4), used for the
+official ObjectNav runs with ATLAS's planner.
 
 Round 4 additions (ours):
   - p_yes(): the answer as a probability, from the logits of the first answer token ("Yes" vs "No").
@@ -17,11 +17,25 @@ MODEL_ID = "llava-hf/llava-onevision-qwen2-0.5b-ov-hf"
 
 
 class TaskVerifier:
-    def __init__(self, model_id=MODEL_ID):
+    def __init__(self, model_id=MODEL_ID, quant=None):
+        """quant=None: fp16 (earlier rounds). quant="4bit": exactly upstream (atlasnav language_features._load_vlm:
+        bitsandbytes NF4, fp16 compute). If bitsandbytes fails on this GPU, falls back to fp16 and says so in .quant."""
         from transformers import AutoProcessor, LlavaOnevisionForConditionalGeneration
         self.processor = AutoProcessor.from_pretrained(model_id)
-        self.model = LlavaOnevisionForConditionalGeneration.from_pretrained(
-            model_id, torch_dtype=torch.float16, low_cpu_mem_usage=True).cuda().eval()
+        self.quant = "fp16"
+        if quant == "4bit":
+            try:
+                from transformers import BitsAndBytesConfig
+                q = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.float16)
+                self.model = LlavaOnevisionForConditionalGeneration.from_pretrained(
+                    model_id, torch_dtype=torch.float16, low_cpu_mem_usage=True, quantization_config=q,
+                    device_map={"": torch.cuda.current_device()}).eval()
+                self.quant = "4bit-nf4"
+            except Exception as e:                                   # noqa: BLE001
+                print(f"[TaskVerifier] 4-bit load failed ({type(e).__name__}: {e}); using fp16", flush=True)
+        if self.quant == "fp16":
+            self.model = LlavaOnevisionForConditionalGeneration.from_pretrained(
+                model_id, torch_dtype=torch.float16, low_cpu_mem_usage=True).cuda().eval()
         tok = self.processor.tokenizer
         ids = lambda words: sorted({tok.encode(w, add_special_tokens=False)[0] for w in words})
         self.yes_ids, self.no_ids = ids(["Yes", "yes", " Yes", " yes"]), ids(["No", "no", " No", " no"])
