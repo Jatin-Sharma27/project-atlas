@@ -1,0 +1,2 @@
+02be54923437f47eb3a907cbb926418fb3e43af3 Sun Nov 30 14:12:01 2025 -0500
+Vendored from https://github.com/tyuezhan/mpl_py (mpl_py/src/mpl), the local planner submodule of atlasnav. planner.py / planner_ros.py (ROS node, RViz) dropped; atlas_sim/local_planner.py replaces them. rospy.py = clock shim only.

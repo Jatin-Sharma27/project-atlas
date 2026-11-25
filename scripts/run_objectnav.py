@@ -34,6 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import atlas_sim  # noqa: E402,F401
 from atlas_sim.agent import AtlasAgent  # noqa: E402
 from atlas_sim.habitat_env import HabitatEnv  # noqa: E402
+from atlas_sim.local_planner import AtlasLocalPlanner  # noqa: E402
 from atlas_sim.mapper import AtlasMapper  # noqa: E402
 from atlas_sim.metrics import GroundTruth  # noqa: E402
 from atlas_sim.vlm import TaskVerifier  # noqa: E402
@@ -52,6 +53,9 @@ p.add_argument("--success-distance", type=float, default=0.1)
 p.add_argument("--limit", type=int, default=0, help="first N episodes only (0 = all)")
 p.add_argument("--videos", type=int, default=0, help="record videos for the first N episodes")
 p.add_argument("--pca", default="models/pca_habitat_24.pt")
+p.add_argument("--local-planner", choices=["navmesh", "atlas"], default="navmesh",
+               help="navmesh = Habitat follower (privileged); atlas = the paper's motion-primitive planner on the robot's map")
+p.add_argument("--robot-size", type=float, default=0.6, help="atlas planner footprint (upstream yaml 1.2 m cannot pass 0.9 m doors)")
 p.add_argument("--out", required=True)
 args = p.parse_args()
 os.makedirs(args.out, exist_ok=True)
@@ -90,7 +94,7 @@ for k, ep in enumerate(episodes):
     yaw = math.degrees(2 * math.atan2(q[1], q[3]))
     for rule in args.rules:
         v = VARIANTS[rule]
-        name = f"{args.scene}_ep{ep['episode_id']}_{cat}_{rule}"
+        name = f"{args.scene}_ep{ep['episode_id']}_{cat}_{rule}" + ("_atlasLP" if args.local_planner == "atlas" else "")
         done = os.path.join(args.out, name + ".json")
         if os.path.exists(done):
             rows.append(json.load(open(done)))
@@ -100,8 +104,9 @@ for k, ep in enumerate(episodes):
         d0_check = geodesic_to_viewpoints(env.sim.get_agent(0).get_state().position, goals)
         torch.cuda.reset_peak_memory_stats()
         mapper = AtlasMapper(env.intrinsics, env.width, env.height, pca_path=args.pca, contrastive=v["contrastive"], lfm=lfm)
+        lp = AtlasLocalPlanner(env, robot_size=args.robot_size) if args.local_planner == "atlas" else None
         agent = AtlasAgent(env, mapper, verifier, stop_rule=v["stop_rule"], crop_verify=v["crop_verify"], gt=gt,
-                           max_steps=args.steps, log=lambda m: print("   ", m, flush=True))
+                           max_steps=args.steps, log=lambda m: print("   ", m, flush=True), local_planner=lp)
         print(f"== {name}: '{WORD[cat]}', geodesic {ep['info']['geodesic_distance']:.2f} m (recomputed {d0_check:.2f})", flush=True)
         t0 = time.time()
         try:
@@ -126,6 +131,8 @@ for k, ep in enumerate(episodes):
         ok = bool(stopped and d_end <= args.success_distance)
         g0 = ep["info"]["geodesic_distance"]
         pl = float(res.get("path_length_m") or 0.0)
+        res["local_planner"] = lp.summary() if lp else "navmesh"
+        res["habitat_collisions"] = res.get("collision_steps")
         res.update(scene=args.scene, episode=name, episode_id=ep["episode_id"], category=cat, word=WORD[cat],
                    variant=rule, start=list(map(float, ep["start_position"])),
                    official={"success": ok, "stopped": stopped, "dist_to_goal_m": round(d_end, 3),
