@@ -37,7 +37,7 @@ class AtlasAgent:
                  stuck_steps=20, stuck_dist=0.3, approach_dist=2.5, final_dist=1.2, face_tol_deg=15, max_approach_steps=80,
                  reject_radius=1.0, llava_maps=True, crop_verify=True, depth_noise=0.0, pose_drift=0.0,
                  noise_seed=0, log_dir=None, log=print, decomposition=None, imagine=False, imagine_gate=False,
-                 imagine_no=0.3, imagine_cover=0.5):
+                 imagine_no=0.3, imagine_cover=0.5, local_planner=None):
         assert stop_rule in ("paper", "ours")
         self.env, self.mapper, self.verifier, self.stop_rule, self.gt = env, mapper, verifier, stop_rule, gt
         self.crop_verify = crop_verify       # ablation: False = ask LLaVA about the whole image after walking up
@@ -57,6 +57,9 @@ class AtlasAgent:
         if log_dir:
             os.makedirs(os.path.join(log_dir, "vlm"), exist_ok=True)
         self.planner, self.explorer = TopoPlanner(), Explorer()
+        # local_planner: None = Habitat's navmesh follower (privileged); an AtlasLocalPlanner = the paper's motion-
+        # primitive planner on the robot's own Gaussian map (atlas_sim/local_planner.py)
+        self.lp, self._lp_goal = local_planner, None
         grid, origin = env.topdown(0.05)
         self.topdown = TopDown(grid, origin, 0.05)
         self.navigable_area_m2 = float(grid.sum()) * 0.05 ** 2
@@ -523,6 +526,9 @@ class AtlasAgent:
         self._snap()
 
     def _snap(self):
+        if self.lp is not None:                 # no navmesh snapping: the map-based planner goes to the raw goal
+            self.goal_hab = self.goal
+            return
         self.goal_hab = self.env.snap_goal(self.goal) if self.goal is not None else None
         if self.goal is not None and self.goal_hab is None:
             self.explorer.failed.append(self.goal)
@@ -531,7 +537,15 @@ class AtlasAgent:
     def _next_action(self, step):
         if self.goal is None or self.goal_hab is None:
             return "turn_left"
-        a = self.env.next_action(self.goal_hab)
+        if self.lp is not None:
+            path = [np.asarray(self.goal)] + (list(self.waypoints) if self.goal_kind == "semantic" else [])
+            self.lp.final_tol = self.lp.p["ftr_goal_tol"] if self.goal_kind in ("semantic", "explore") else self.lp.p["goal_tol"]
+            key = (self.goal_kind, tuple(np.round(np.asarray(self.goal, float), 2)))
+            replan = key != self._lp_goal or step % self.map_every == 0      # paper: continuous planner at 1 Hz
+            self._lp_goal = key
+            a = self.lp.next_action(self.mapper, path, replan)
+        else:
+            a = self.env.next_action(self.goal_hab)
         if a is None or a == "unreachable":    # reached (or can't reach) this waypoint
             if self.goal_kind == "final":      # at the object (or as close as walkable): report next step
                 self.goal = None
