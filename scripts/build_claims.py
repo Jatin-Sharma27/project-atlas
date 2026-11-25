@@ -88,7 +88,9 @@ if R:
     ok12 = [x for x in f12 if x.get("coverage", 0) >= 0.2]
     add(S, "Fig. 12: render of the most relevant region vs the real view", "qualitative",
         f"{len(ok12)} usable renders" if f12 else "no output", "REPRODUCED" if ok12 else "PENDING", src,
-        "Runs 1-2 failed (A67, A70: offloaded submap; no region nodes without submaps). Fixed run: job 17007.")
+        "Render vs real view: reproduced (outputs/repro/fig12_render_vs_real.jpg, job 17007; runs 1-2 failed, A67/A70). "
+        "Retrieval of the right region: 2 of 6 queries (bed, dining table); sofa -> bedroom, refrigerator / toilet / "
+        "fireplace -> unrelated regions (24-number PCA features, L5).")
 add(S, "Table 3: real-robot experiments, competitive ratio 0.59 (SP) / 0.56 (GT)", "0.59 / 0.56", "-",
     "NOT REPRODUCIBLE", "paper", "Real robot, outdoor, GPS ground truth.")
 add(S, "Table 5: loop-closure-aware submap update (VIO / PGO / LiDAR)", "PSNR 12.6-14.3 dB", "-", "NOT REPRODUCIBLE",
