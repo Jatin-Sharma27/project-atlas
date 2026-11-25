@@ -52,7 +52,8 @@ p.add_argument("--steps", type=int, default=500)
 p.add_argument("--success-distance", type=float, default=0.1)
 p.add_argument("--limit", type=int, default=0, help="N episodes evenly spaced through the file (0 = all)")
 p.add_argument("--videos", type=int, default=0, help="record videos for the first N episodes")
-p.add_argument("--pca", default="models/pca_habitat_24.pt")
+p.add_argument("--pca", default=os.path.join("third_party", "atlas", "models", "ipca_coco_indoor_24.pt"),
+               help="default: the paper's released PCA (rounds 1-7 used our Habitat refit models/pca_habitat_24.pt, A6)")
 p.add_argument("--local-planner", choices=["navmesh", "atlas"], default="navmesh",
                help="navmesh = Habitat follower (privileged); atlas = the paper's motion-primitive planner on the robot's map")
 p.add_argument("--robot-size", type=float, default=0.6, help="atlas planner footprint (upstream yaml 1.2 m cannot pass 0.9 m doors)")
@@ -147,7 +148,8 @@ for k, ep in enumerate(episodes):
                              "geodesic_start_m": g0, "spl": round(ok * g0 / max(pl, g0), 4) if ok else 0.0,
                              "success_distance_m": args.success_distance, "max_steps": args.steps,
                              "final_dist_m": args.final_dist, "vlm": verifier.quant,
-                             "exploration": "own-map frontiers" if lp else "navmesh samples"})
+                             "exploration": "own-map frontiers" if lp else "navmesh samples",
+                             "pca": os.path.basename(args.pca)})
         json.dump(res, open(done, "w"), indent=1)
         rows.append(res)
         print(f"   -> official success {ok} (dist to view point {d_end:.2f} m, stopped {stopped}) | port success "
