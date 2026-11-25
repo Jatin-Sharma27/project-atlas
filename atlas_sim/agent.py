@@ -539,7 +539,8 @@ class AtlasAgent:
             return "turn_left"
         if self.lp is not None:
             path = [np.asarray(self.goal)] + (list(self.waypoints) if self.goal_kind == "semantic" else [])
-            self.lp.final_tol = self.lp.p["ftr_goal_tol"] if self.goal_kind in ("semantic", "explore") else self.lp.p["goal_tol"]
+            self.lp.final_tol = (self.lp.p["ftr_goal_tol"] if self.goal_kind in ("semantic", "explore")
+                                 else 0.25 if self.goal_kind == "final" else self.lp.p["goal_tol"])
             key = (self.goal_kind, tuple(np.round(np.asarray(self.goal, float), 2)))
             replan = key != self._lp_goal or step % self.map_every == 0      # paper: continuous planner at 1 Hz
             self._lp_goal = key
