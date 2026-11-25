@@ -33,7 +33,7 @@ def _wrap(a):
 
 class AtlasAgent:
     def __init__(self, env, mapper, verifier=None, stop_rule="ours", gt=None, map_every=4, replan_every=2,
-                 max_steps=500, check_rel=0.6, min_trigger_pct=0.3, confirm=2, p_yes_th=0.5, paper_check_depth=2.5,
+                 max_steps=500, check_rel=0.6, min_trigger_pct=0.3, confirm=2, p_yes_th=0.5, paper_check_depth=2.5, paper_upstream=False,
                  stuck_steps=20, stuck_dist=0.3, approach_dist=2.5, final_dist=1.2, face_tol_deg=15, max_approach_steps=80,
                  reject_radius=1.0, llava_maps=True, crop_verify=True, depth_noise=0.0, pose_drift=0.0,
                  noise_seed=0, log_dir=None, log=print, decomposition=None, imagine=False, imagine_gate=False,
@@ -50,6 +50,14 @@ class AtlasAgent:
         self.map_every, self.replan_every, self.max_steps = map_every, replan_every, max_steps
         self.check_rel, self.min_trigger_pct, self.confirm = check_rel, min_trigger_pct, confirm
         self.p_yes_th, self.paper_check_depth = p_yes_th, paper_check_depth
+        # paper_upstream: the paper's stop rule exactly as atlasnav language_features.check_termination + active_gs
+        # (relevancy of the frame's 512-d features > 0.7 on a pixel closer than 6 m, checked every 11th mapped frame,
+        # upstream question wording). False keeps rounds 1-7's version (0.6, 2.5 m, every 2nd, our wording; A78).
+        self.paper_upstream = paper_upstream
+        self.paper_rel = 0.7 if paper_upstream else check_rel
+        self.paper_every = 11 if paper_upstream else 2
+        if paper_upstream:
+            self.paper_check_depth = 6.0
         self.stuck_steps, self.stuck_dist = stuck_steps, stuck_dist
         self.approach_dist, self.final_dist, self.face_tol = approach_dist, final_dist, math.radians(face_tol_deg)
         self.max_approach_steps, self.reject_radius = max_approach_steps, reject_radius
@@ -142,10 +150,12 @@ class AtlasAgent:
                                                 "clip_max": round(float(rel_full.max()), 3),
                                                 "top1_on_target": clip_top1_hit(rel_full, uvs)})
                 if self.verifier is not None and step >= n_look:
-                    if self.stop_rule == "paper" and n_maps % 2 == 0:
+                    if self.stop_rule == "paper" and n_maps % self.paper_every == 0:
                         near = (depth_b > 0) & (depth_b < self.paper_check_depth)
-                        if ((rel_full > self.check_rel) & near).any():
-                            q = self._query(step, rgb, depth_b, c2w_b, None, uvs)
+                        if ((rel_full > self.paper_rel) & near).any():
+                            q = self._query(step, rgb, depth_b, c2w_b, None, uvs,
+                                            question=self.verifier.upstream_question(self.check_phrase)
+                                            if self.paper_upstream else None)
                             answer, found = q["answer"], q["yes"]
                             if found:
                                 end_reason, status = "VLM yes (paper rule)", "TASK COMPLETE"
@@ -433,10 +443,10 @@ class AtlasAgent:
         side = int(np.clip(3.0 * fx / z, 128, 240))
         return int(np.clip(u - side / 2, 0, w - side)), int(np.clip(v - side / 2, 0, h - side)), side
 
-    def _query(self, step, rgb, depth, c2w, box, uvs):
+    def _query(self, step, rgb, depth, c2w, box, uvs, question=None):
         """Ask LLaVA (whole image if box is None, else the crop). Logs P(yes), ground truth and LLaVA heatmaps."""
         if box is None:
-            yes, answer, p = self.verifier.ask(rgb, self.check_phrase)
+            yes, answer, p = self.verifier.ask(rgb, self.check_phrase, question=question)
             in_scope = bool(uvs)
         else:
             x0, y0, s = box
