@@ -97,7 +97,7 @@ upstream code or value is used unchanged; anything else says what differs and wh
 
 | component | ATLAS (paper / released code) | our Habitat port | status |
 |---|---|---|---|
-| Language features | CLIP-DINOiser, ViT-B/16, 512-d, PCA to 24-d (`ipca_coco_indoor_24.pt`) | same model and released PCA (reproduction); a PCA refit on Habitat frames for navigation rounds (A6) | same / stated |
+| Language features | CLIP-DINOiser, ViT-B/16, 512-d, PCA to 24-d (`ipca_coco_indoor_24.pt`) | same model; released PCA in the reproduction and the official ObjectNav runs (A77); our Habitat refit in rounds 1-7 (A6) | same from A77 |
 | Mapping | SplaTAM-style 3DGS, 320x240, depth <= 5 m, 10 iterations, keyframe every 5, window 5, pruning as `active_gs_robot.py` | same values (`atlas_sim/mapper.py` SLAM dict) | same |
 | Map update rate | Table 2: 1 Hz; code `map_every=1` | reproduction: every frame; navigation: every 4 actions | ambiguous in the paper |
 | Submaps | 2 m indoor; local map radius R_map 10 m (Table 2); code default 5 m | ported `submap.py`; R_map 5 m in early runs, 10 m from job 17086 (A75) | fixed |
