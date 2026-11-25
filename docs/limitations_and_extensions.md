@@ -22,7 +22,7 @@ display heatmaps): **14–17 GB peak** (17.0 GB with words, 7 new houses), so ro
 | L9 | **Single floor** (2D distances, 2D planning) | ours (A66) | all 6 HM3D scenes covering every task are multi-floor | Restricted to single-floor houses now; multi-floor deferred |
 | L10 | **Odometry dependence** | paper Sec. VI.B | depth noise + pose drift sweep (Round 5) | Measured in Part 1 |
 | L11 | **Free floor plan in our port** (Habitat navmesh instead of ATLAS's chance-constrained planner) | ours (A31) | both rules get it equally | Known limit; the planner's collision check (Eq. 2–4) is reproduced as a timing test (Fig. 15) |
-| L12 | **Memory claims on one trajectory, one GPU** | paper Table 6 | reproduction below | On our path: ordering holds, GB ~30% lower (partial). On HOV-SG's poses: not reproduced (9.2 / 8.5 / 9.8 GB) |
+| L12 | **Memory claims on one trajectory, one GPU** | paper Table 6 | reproduction below | On our path: ordering holds, GB ~30% lower (partial). On HOV-SG's poses: not reproduced (9.2 / 8.5 / 9.8 GB at 5 m radius; 12.0 / 15.0 / 13.0 GB whole-GPU at the paper's 10 m radius: 2 m < 5 m now holds, no-submaps still lowest-but-one) |
 
 ## The LLM: what the paper uses vs what we added
 
@@ -127,6 +127,7 @@ a fixed coverage trajectory (14 farthest-point waypoints on the navmesh, a 360°
 |---|---|---|---|---|
 | **Table 6** peak GPU memory, 2 m / 5 m / no submaps | 9.68 / 12.51 / 16.32 GB | **6.95 / 7.69 / 10.73 GB** | **Partial**: ordering holds (none ÷ 2 m = 1.54×, paper 1.69×), absolute values ~30% lower | our own camera path. The paper's data came from HOV-SG's recorded poses, which ARE published (2,253 frames): re-run on them below |
 | **Table 6 on HOV-SG's poses** (the paper's stated source; criterion fixed before the run) | 9.68 / 12.51 / 16.32 GB | **9.18 / 8.50 / 9.75 GB** | **Not reproduced**: 2 m matches (−5%), but the ordering fails and no-submaps is 40% lower | 2,253 frames rendered 1080×720 → 320×240 (job 17009). Without submaps our map stays at ~1.2 M Gaussians, so memory never grows as in the paper; with submaps revisited areas are mapped again (2.5 M / 2.9 M Gaussians in total). The paper's mapping settings beyond Table 2 (densification, input resolution) are not stated, so the cause is open |
+| **Table 6 on HOV-SG's poses, R_map 10 m** (paper Table 2; whole-GPU memory, criterion and measure fixed before the run, A78) | 9.68 / 12.51 / 16.32 GB | **12.03 / 14.97 / 12.97 GB** (PyTorch peak 9.26 / 11.82 / 10.17) | **Not reproduced**: 2 m < 5 m now holds and 5 m is +20%, but no-submaps (−21%) is below 5 m, and 2 m is +24% | job 17086 (A79). The radius explains the 2 m vs 5 m order, not the no-submaps row: without submaps the map stays at ~1.2 M Gaussians, while 5 m submaps reach 1.95 M (revisited areas mapped again). `outputs/repro_hovsg_r10/table6.png` |
 | Table 4 time per frame | 0.21 s (ScanNet, their GPU) | 0.56 s median | **not comparable** | different GPU (a MIG slice) and dataset |
 | Render quality, training views | no indoor value (20.69 / 0.80 / 0.33 m is OUTDOOR, Table 4) | PSNR 22.8, SSIM 0.79, RMSE 0.12 m | **our measurement only** (earlier "yes" withdrawn: wrong table) | – |
 | Render quality, next (unseen) views | – | PSNR 20.2, SSIM 0.73, RMSE 0.15 m | new measurement | – |
