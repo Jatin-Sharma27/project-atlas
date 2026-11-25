@@ -528,8 +528,9 @@ for k in ("2m", "5m", "none"):
     if k in t6:
         x = t6[k]
         L.append(f"| Table 6 GPU memory, {k} submaps | {RES['paper']['table6_gb'][k]} GB | "
-                 + (f"{x['peak_alloc_gb']} GB peak ({x['gaussians_total_end']:,} Gaussians, {x['gaussians_on_gpu_max']:,} max on GPU, {x['submaps']} submaps)"
-                    if x.get("ok") else x.get("note")) + " | trend yes, GB no (our trajectory) |")
+                 + (f"{x.get('device_used_max_gb', '-')} GB whole GPU, {x['peak_alloc_gb']} GB PyTorch peak ({x['gaussians_total_end']:,} Gaussians, "
+                     f"{x['gaussians_on_gpu_max']:,} max on GPU, {x['submaps']} submaps)"
+                    if x.get("ok") else x.get("note")) + " | verdict in docs/claims.md |")
 if "2m" in t6 and t6["2m"].get("ok"):
     L.append(f"| Table 4 time per frame | 0.21 s (ScanNet) | {t6['2m']['time_per_frame_s_median']} s median | yes (same pipeline, different GPU) |")
 if "render" in RES:
@@ -581,7 +582,8 @@ try:
         for a in ax:
             a.set_xlabel("frame")
             a.legend(frameon=False, fontsize=8)
-            a.spines[["top", "right"]].set_visible(False)
+            for sp in ("top", "right"):
+                a.spines[sp].set_visible(False)  # list indexing needs matplotlib >= 3.4 (HPC env is older)
         fig.suptitle("Table 6 reproduction: submapping keeps GPU memory flat (HM3D 00824, mapping only)", fontweight="bold")
         fig.tight_layout()
         fig.savefig(os.path.join(args.out, "table6.png"), dpi=120)
