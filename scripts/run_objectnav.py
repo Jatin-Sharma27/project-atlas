@@ -50,19 +50,24 @@ p.add_argument("--episodes", default="data/objectnav_hm3d_v2", help="folder with
 p.add_argument("--rules", nargs="+", default=["paper", "ours"], choices=list(VARIANTS))
 p.add_argument("--steps", type=int, default=500)
 p.add_argument("--success-distance", type=float, default=0.1)
-p.add_argument("--limit", type=int, default=0, help="first N episodes only (0 = all)")
+p.add_argument("--limit", type=int, default=0, help="N episodes evenly spaced through the file (0 = all)")
 p.add_argument("--videos", type=int, default=0, help="record videos for the first N episodes")
 p.add_argument("--pca", default="models/pca_habitat_24.pt")
 p.add_argument("--local-planner", choices=["navmesh", "atlas"], default="navmesh",
                help="navmesh = Habitat follower (privileged); atlas = the paper's motion-primitive planner on the robot's map")
 p.add_argument("--robot-size", type=float, default=0.6, help="atlas planner footprint (upstream yaml 1.2 m cannot pass 0.9 m doors)")
+p.add_argument("--final-dist", type=float, default=0.7,
+               help="ours: after the check says yes, drive to this distance from the object (official success needs the "
+                    "robot within ~1 m of it: view points <= 1 m + 0.1 m; the port's 1.2 m stopped 1.11-1.14 m away)")
 p.add_argument("--out", required=True)
 args = p.parse_args()
 os.makedirs(args.out, exist_ok=True)
 
 h = args.scene.split("-", 1)[1]
 D = json.load(gzip.open(os.path.join(args.episodes, f"{h}.json.gz")))
-episodes = D["episodes"][:args.limit or None]
+episodes = D["episodes"]
+if args.limit and args.limit < len(episodes):        # evenly spaced through the file (it is grouped by start/category)
+    episodes = [episodes[i] for i in np.unique(np.linspace(0, len(episodes) - 1, args.limit).round().astype(int))]
 SD = os.path.join(os.environ["ATLAS_DATA"], "scene_datasets", "hm3d")
 split = next(sp for sp in ("val", "minival") if os.path.isdir(os.path.join(SD, sp, args.scene)))
 env = HabitatEnv(glob.glob(os.path.join(SD, split, args.scene, "*.basis.glb"))[0], seed=0, semantic=True,
@@ -106,7 +111,7 @@ for k, ep in enumerate(episodes):
         mapper = AtlasMapper(env.intrinsics, env.width, env.height, pca_path=args.pca, contrastive=v["contrastive"], lfm=lfm)
         lp = AtlasLocalPlanner(env, robot_size=args.robot_size) if args.local_planner == "atlas" else None
         agent = AtlasAgent(env, mapper, verifier, stop_rule=v["stop_rule"], crop_verify=v["crop_verify"], gt=gt,
-                           max_steps=args.steps, log=lambda m: print("   ", m, flush=True), local_planner=lp)
+                           max_steps=args.steps, final_dist=args.final_dist, log=lambda m: print("   ", m, flush=True), local_planner=lp)
         print(f"== {name}: '{WORD[cat]}', geodesic {ep['info']['geodesic_distance']:.2f} m (recomputed {d0_check:.2f})", flush=True)
         t0 = time.time()
         try:
@@ -137,7 +142,8 @@ for k, ep in enumerate(episodes):
                    variant=rule, start=list(map(float, ep["start_position"])),
                    official={"success": ok, "stopped": stopped, "dist_to_goal_m": round(d_end, 3),
                              "geodesic_start_m": g0, "spl": round(ok * g0 / max(pl, g0), 4) if ok else 0.0,
-                             "success_distance_m": args.success_distance, "max_steps": args.steps})
+                             "success_distance_m": args.success_distance, "max_steps": args.steps,
+                             "final_dist_m": args.final_dist})
         json.dump(res, open(done, "w"), indent=1)
         rows.append(res)
         print(f"   -> official success {ok} (dist to view point {d_end:.2f} m, stopped {stopped}) | port success "

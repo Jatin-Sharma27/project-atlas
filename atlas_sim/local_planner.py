@@ -15,6 +15,8 @@ atlasnav. What is the paper's and what is ours:
       below floor + ground_band (0.15 m): with our 1.25 m camera, the upstream rule would drop all furniture
     - the Jackal MPC tracker is replaced by Habitat's discrete actions (turn 10 deg / forward 0.25 m) following the
       planned trajectory sampled every 0.25 m; Habitat's own collision flag records when the map-based plan was wrong
+    - if the start pose itself collides in the map, the Gaussians touching it are ignored for that plan (upstream
+      reverses along the previous trajectory; the test run got stuck turning in place 267-410 times otherwise)
     - on a failed plan upstream reverses the previous trajectory; here the robot turns in place (new view) and, after
       `max_fail` failures in a row, reports the goal unreachable (the agent then marks it failed, as with the navmesh)
 """
@@ -77,8 +79,19 @@ class AtlasLocalPlanner:
             means = torch.as_tensor(means, device="cuda")
         radius = torch.exp(mapper.params["log_scales"].detach()).reshape(-1)
         keep = means[:, 2] > floor_z + self.ground_band
-        self.map_util.set_gaussians({"means3D": means[keep].float(), "radius": radius[keep].float()})
+        self._g = {"means3D": means[keep].float(), "radius": radius[keep].float()}
+        self.map_util.set_gaussians(self._g)
         return int(keep.sum())
+
+    def _clear_start(self, p):
+        """The robot's own cell collides in the map (3-sigma inflation of nearby wall/furniture Gaussians): drop the
+        Gaussians that touch the start pose for this plan only, so A* can leave. Upstream reverses along the previous
+        trajectory instead; Habitat's physics still stops any real contact (counted in habitat_collisions)."""
+        g = self._g
+        d = torch.linalg.norm(g["means3D"] - torch.as_tensor(p, device=g["means3D"].device, dtype=torch.float32), dim=-1)
+        ok = d >= 3 * g["radius"] + self.map_util.agent_radius
+        self.map_util.set_gaussians({"means3D": g["means3D"][ok], "radius": g["radius"][ok]})
+        return int((~ok).sum())
 
     # --- planning --------------------------------------------------------------------------------------------------
     def local_goal(self, pos, path):
@@ -106,8 +119,10 @@ class AtlasLocalPlanner:
         t0 = time.perf_counter()
         if not env.is_free(start.pos):
             self.stats["start_not_free"] += 1
-            self.stats["plan_s"].append(time.perf_counter() - t0)
-            return False
+            self._clear_start(start.pos)
+            if not env.is_free(start.pos):
+                self.stats["plan_s"].append(time.perf_counter() - t0)
+                return False
         env.set_goal(goal)
         ss = StateSpace(self.p["dt"])
         ss.dt_ = self.p["dt"]

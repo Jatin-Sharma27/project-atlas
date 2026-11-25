@@ -5,6 +5,7 @@
 Slides, docs and summaries take numbers from here only. Status words:
   REPRODUCED        a paper result, met under the criterion written in the row (criterion fixed before checking)
   PARTIAL           part of the paper's result holds; the row says which part and why the rest is open
+  NOT REPRODUCED    measured under the paper's conditions and the criterion in the row failed
   NOT COMPARABLE    we measured the same metric, but on different data / hardware, so no verdict
   NOT REPRODUCIBLE  needs the real robot or data we cannot have in simulation
   PENDING           a run that will settle it is in progress or planned
@@ -91,6 +92,19 @@ if R:
         "Render vs real view: reproduced (outputs/repro/fig12_render_vs_real.jpg, job 17007; runs 1-2 failed, A67/A70). "
         "Retrieval of the right region: 2 of 6 queries (bed, dining table); sofa -> bedroom, refrigerator / toilet / "
         "fireplace -> unrelated regions (24-number PCA features, L5).")
+H = load("outputs/repro_hovsg/repro.json")
+if H and H.get("table6"):
+    t6h, P6 = H["table6"], (R or H)["paper"]["table6_gb"]
+    vals = {k: t6h[k]["peak_alloc_gb"] for k in ("2m", "5m", "none") if k in t6h}
+    order = len(vals) == 3 and vals["2m"] < vals["5m"] < vals["none"]
+    within = len(vals) == 3 and all(abs(vals[k] / P6[k] - 1) <= 0.15 for k in vals)
+    trh = H.get("trajectory", {})
+    add(S, "Table 6 on HOV-SG's published 00824 poses (the paper's stated data source)", "9.68 / 12.51 / 16.32",
+        " / ".join(f"{vals[k]:.2f}" for k in ("2m", "5m", "none") if k in vals),
+        "REPRODUCED" if order and within else "PARTIAL" if order else "NOT REPRODUCED",
+        "outputs/repro_hovsg/repro.json (job 17009)",
+        "Criterion (fixed before the run): REPRODUCED if 2 m < 5 m < none AND each value within 15% of the paper's; "
+        f"PARTIAL if only the ordering holds. {trh.get('frames', '?')} frames, rendered 1080x720 and resized to 320x240.")
 add(S, "Table 3: real-robot experiments, competitive ratio 0.59 (SP) / 0.56 (GT)", "0.59 / 0.56", "-",
     "NOT REPRODUCIBLE", "paper", "Real robot, outdoor, GPS ground truth.")
 add(S, "Table 5: loop-closure-aware submap update (VIO / PGO / LiDAR)", "PSNR 12.6-14.3 dB", "-", "NOT REPRODUCIBLE",
@@ -119,6 +133,24 @@ if sc:
         "OUR RESULT", "outputs/part2/scenes/report.json",
         "Which objects count as answers is OUR written rule (scripts/propose_answers.py), not from the literature. "
         "Abstract tasks are out of the headline; official ObjectNav episodes (step B of the plan) replace them.")
+
+# ---------------------------------------------------------------- official ObjectNav (benchmark episodes and rule)
+S = "B2. Official HM3D ObjectNav v2 val episodes (official start, goal objects, success rule, 500 steps)"
+on = load("outputs/objectnav_report/report.json")
+if on:
+    src = "outputs/objectnav_report/report.json (scripts/report_objectnav.py)"
+    for name, a in on["arms"].items():
+        planner, rule = name.split("/")
+        add(S, f"Success / SPL, {'ATLAS planner' if planner == 'atlas' else 'Habitat path follower'}, "
+               f"{'paper' if rule == 'paper' else 'our'} stop rule", "-",
+            f"{a['success']}/{a['episodes']} = {pct(a['sr'])} [{pct(a['sr_wilson95'][0])}, {pct(a['sr_wilson95'][1])}], "
+            f"SPL {a['spl']:.3f}", "OUR RESULT", src,
+            f"{a['houses']} houses. Outcomes: " + ", ".join(f"{k} {v}" for k, v in a["outcomes"].items()))
+    for name, c in on["paired"].items():
+        add(S, f"Paired: {name}", "-",
+            f"{100 * c['diff']:+.0f} pts {ci(c['ci95_house_bootstrap'])}, {c['a_only']} / {c['b_only']}, "
+            f"McNemar p = {c['mcnemar_p']}, houses {c['houses_a_better']} / {c['houses_b_better']}", "OUR RESULT", src,
+            f"{c['n_pairs']} paired episodes.")
 
 # ---------------------------------------------------------------- LLM extension (set aside)
 S = "C. LLM extension (set aside 25 Nov; on record only)"
