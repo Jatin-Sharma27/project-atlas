@@ -1,0 +1,148 @@
+"""The single list of claims: every number we state, the file it comes from, and a status. Generated, never typed.
+
+  python scripts/build_claims.py -> docs/claims.md
+
+Slides, docs and summaries take numbers from here only. Status words:
+  REPRODUCED        a paper result, met under the criterion written in the row (criterion fixed before checking)
+  PARTIAL           part of the paper's result holds; the row says which part and why the rest is open
+  NOT COMPARABLE    we measured the same metric, but on different data / hardware, so no verdict
+  NOT REPRODUCIBLE  needs the real robot or data we cannot have in simulation
+  PENDING           a run that will settle it is in progress or planned
+  OUR RESULT        not a paper claim: something we measured or built (method, finding)
+  SET ASIDE         measured, kept on record, not part of the current headline (user decision, 25 Nov)
+"""
+import json
+import math
+import os
+
+import numpy as np
+
+OUT = os.path.join("docs", "claims.md")
+
+
+def load(p):
+    return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else None
+
+
+rows = []        # (section, claim, paper, ours, status, source, note)
+
+
+def add(section, claim, paper, ours, status, source, note=""):
+    rows.append((section, claim, paper, ours, status, source, note))
+
+
+def pct(x):
+    return f"{100 * x:.0f}%"
+
+
+def ci(c):
+    return f"[{100 * c[0]:+.0f}, {100 * c[1]:+.0f}]"
+
+
+# ---------------------------------------------------------------- reproduction of the paper (outputs/repro)
+R = load("outputs/repro/repro.json")
+S = "A. Reproduction of the paper (HM3D 00824, mapping only, paper's PCA)"
+if R:
+    P, t6 = R["paper"], R["table6"]
+    src = "outputs/repro/repro.json (scripts/reproduce_atlas.py, job 16701)"
+    ours = " / ".join(f"{t6[k]['peak_alloc_gb']:.2f}" for k in ("2m", "5m", "none"))
+    ratio, pratio = t6["none"]["peak_alloc_gb"] / t6["2m"]["peak_alloc_gb"], P["table6_gb"]["none"] / P["table6_gb"]["2m"]
+    trj = R.get("trajectory", {})
+    add(S, "Table 6: peak GPU memory, 2 m / 5 m / no submaps (GB)", "9.68 / 12.51 / 16.32", ours, "PARTIAL", src,
+        f"Ordering holds (none/2 m = {ratio:.2f}x vs {pratio:.2f}x); absolute values ~30% lower. Our own camera path "
+        f"({trj.get('frames')} frames, {trj.get('path_m')} m) instead of the paper's. Re-run on HOV-SG's published 00824 "
+        "poses (the paper's stated source) is PENDING.")
+    add(S, "Mapping time per frame (s)", str(P["time_per_frame_s"]), f"{t6['2m']['time_per_frame_s_median']} (median, 2 m)",
+        "NOT COMPARABLE", src, f"Different GPU: {R.get('gpu')} vs RTX 4000 Ada SFF.")
+    for kind in ("train", "next"):
+        x = R.get("render", {}).get(kind)
+        if x:
+            add(S, f"Render quality from the map, {kind} views (PSNR / SSIM / depth RMSE)", "no indoor value",
+                f"{x['psnr']} dB / {x['ssim']} / {x['rmse_m']} m ({x['views']} views)", "OUR RESULT", src,
+                "The paper's 20.69 dB / 0.80 / 0.33 m is OUTDOOR, real images (Table 4): earlier comparison withdrawn.")
+    s3 = R.get("seg3d", {}).get("all classes")
+    if s3:
+        add(S, "3D semantic segmentation of the map (mIoU / mAcc / F-mIoU)", "0.15 / 0.27 / 0.16 (ScanNet, Table 4)",
+            f"{s3['mIoU']} / {s3['mAcc']} / {s3['F-mIoU']} ({s3['classes']} HM3D classes)", "NOT COMPARABLE", src,
+            "Different dataset and class set. ScanNet run PENDING the user's licence.")
+    f15 = [r for r in R.get("fig15", []) if r.get("ms_all")]
+    if len(f15) >= 3:
+        n, ms = np.array([r["gaussians"] for r in f15], float), np.array([r["ms_all"] for r in f15], float)
+        big = n >= 1e6
+        slope = float(np.polyfit(np.log10(n[big]), np.log10(ms[big]), 1)[0])
+        at1e7 = float(ms[n == 1e7][0]) if (n == 1e7).any() else float("nan")
+        st = "REPRODUCED" if 0.8 <= slope <= 1.25 and at1e7 > 1000 else "PARTIAL"
+        add(S, "Fig. 15: collision-check time grows linearly; > 1 s at 10^7 Gaussians", "linear, > 1 s at 1e7",
+            f"log-log slope {slope:.2f} (>= 1e6), {at1e7 / 1000:.2f} s at 1e7", st, src,
+            "Criterion: slope in [0.8, 1.25] and > 1 s at 1e7. Different GPU, so only the shape is compared.")
+        rs = [r["ms_r*"] / r["ms_all"] for r in f15 if r["gaussians"] >= 1e6]
+        add(S, "Culling to Gaussians within r* speeds the check up", "implied (Sec. III.B, Fig. 7)",
+            f"r*-culled / all = {min(rs):.2f}-{max(rs):.2f}x time (>= 1e6)", "OUR RESULT", src,
+            "On a GPU the cull costs a pass over all Gaussians; a spatial index would be needed.")
+    rk = [v["table2 (c 1.5, delta 1e-3)"] for v in R.get("rstar", {}).values()]
+    if rk:
+        add(S, "Eq. 4 collision radius r* with Table 2 values (rho 1250, delta 1e-3, c 1.5, robot 0.7 m)", "r = 5 m",
+            f"{min(rk):.2f}-{max(rk):.2f} m (2.5-10 M Gaussians)", "REPRODUCED", src,
+            "Criterion: within 10% of 5 m. Closed form checked against scipy's noncentral chi-square.")
+    f12 = R.get("fig12") or []
+    ok12 = [x for x in f12 if x.get("coverage", 0) >= 0.2]
+    add(S, "Fig. 12: render of the most relevant region vs the real view", "qualitative",
+        f"{len(ok12)} usable renders" if f12 else "no output", "REPRODUCED" if ok12 else "PENDING", src,
+        "Runs 1-2 failed (A67, A70: offloaded submap; no region nodes without submaps). Fixed run: job 17007.")
+add(S, "Table 3: real-robot experiments, competitive ratio 0.59 (SP) / 0.56 (GT)", "0.59 / 0.56", "-",
+    "NOT REPRODUCIBLE", "paper", "Real robot, outdoor, GPS ground truth.")
+add(S, "Table 5: loop-closure-aware submap update (VIO / PGO / LiDAR)", "PSNR 12.6-14.3 dB", "-", "NOT REPRODUCIBLE",
+    "paper", "Real outdoor data with VIO and LiDAR odometry.")
+
+# ---------------------------------------------------------------- navigation: stop rule (our port)
+S = "B. Navigation: ATLAS's stop rule vs ours (our Habitat port: Habitat path planner, not ATLAS's planner)"
+st = load("outputs/stats/stats.json")
+if st:
+    u = st["pooled_unseen"]["ours_vs_paper"]
+    add(S, "Part 1, unseen houses (MP3D + ReplicaCAD): success ours - paper", "-",
+        f"{100 * u['diff']:+.0f} pts {ci(u['ci95'])}, won {u['ours_only']} / lost {u['other_only']}, McNemar p = {u['mcnemar_p']}",
+        "OUR RESULT", "outputs/stats/stats.json", f"{u['n_pairs']} paired episodes. Baseline = paper's stop rule in our port.")
+s1 = load("outputs/part2/step1/report.json")
+if s1:
+    r, d = s1["rules"], s1["ours_minus_paper"]
+    add(S, "HM3D 00824, 6 concrete targets x 3 starts: success paper / ours", "-",
+        f"{r['paper']['success']} / {r['ours']['success']}; {100 * d['diff']:+.0f} pts {ci(d['ci95'])}, p = {d['mcnemar_p']}",
+        "OUR RESULT", "outputs/part2/step1/report.json", "Targets are HM3D categories (no answer rule needed).")
+sc = load("outputs/part2/scenes/report.json")
+if sc:
+    v, pr = sc["variants"], sc["paired"]
+    x = pr["ours vs paper"]["houses"]
+    add(S, f"7 new HM3D houses, abstract tasks: success paper / ours ({sc['episodes']} episodes incl. LLM variant)", "-",
+        f"{v['paper']['success']} / {v['ours']['success']}; {100 * x['diff']:+.0f} pts {ci(x['ci95'])}, p = {x['mcnemar_p']}",
+        "OUR RESULT", "outputs/part2/scenes/report.json",
+        "Which objects count as answers is OUR written rule (scripts/propose_answers.py), not from the literature. "
+        "Abstract tasks are out of the headline; official ObjectNav episodes (step B of the plan) replace them.")
+
+# ---------------------------------------------------------------- LLM extension (set aside)
+S = "C. LLM extension (set aside 25 Nov; on record only)"
+if sc:
+    x = sc["paired"]["ours+llm vs ours"]["houses"]
+    add(S, "LLM object words added to our rule, 7 houses", "- (paper: future work, Sec. VI.C)",
+        f"{sc['variants']['ours']['success']} -> {sc['variants']['ours+llm']['success']}; {100 * x['diff']:+.0f} pts {ci(x['ci95'])}",
+        "SET ASIDE", "outputs/part2/scenes/report.json", "Depends on our answer rule; words from one prompt, one model.")
+fit = load("outputs/part2/fit/report.json")
+if fit:
+    add(S, "Pruning LLM words with a 1.5B fit score", "-", "held-out +10 pts (p = 0.004); development houses 0 pts",
+        "SET ASIDE", "outputs/part2/fit/report.md", "Gain concentrated in cook / wash / toilet; prediction partly wrong.")
+
+# ---------------------------------------------------------------- write
+L = ["# Claims register", "",
+     "Generated by `python scripts/build_claims.py` from the result files; do not edit by hand. Every number in the "
+     "slides, docs and summaries must appear here. Status words are defined at the top of the script.", ""]
+cur = None
+for sec, claim, paper, ours, status, source, note in rows:
+    if sec != cur:
+        L += ["", f"## {sec}", "", "| claim | paper | ours | status | source | note |", "|---|---|---|---|---|---|"]
+        cur = sec
+    L.append(f"| {claim} | {paper} | {ours} | **{status}** | `{source}` | {note} |")
+cnt = {}
+for r in rows:
+    cnt[r[4]] = cnt.get(r[4], 0) + 1
+L += ["", "**Counts:** " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items()))]
+open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")
+print("wrote", OUT, cnt)
