@@ -54,6 +54,8 @@ p.add_argument("--max-frames", type=int, default=1400)
 p.add_argument("--trajectory", choices=["ours", "hovsg"], default="ours", help="camera path: our coverage walk, or HOV-SG's recorded poses (the paper's Table 6 source)")
 p.add_argument("--hovsg-poses", default="data/hovsg_poses/00824-Dd4bFSTQ8gi.txt")
 p.add_argument("--pca", default=os.path.join(atlas_sim.ROOT, "third_party", "atlas", "models", "ipca_coco_indoor_24.pt"))
+p.add_argument("--local-map-radius", type=float, default=5.0,
+               help="submaps within this distance stay on the GPU; paper Table 2: R_map = 10 m (code default 5 m)")
 p.add_argument("--out", default="outputs/repro")
 args = p.parse_args()
 PARTS = set(args.parts)
@@ -267,9 +269,10 @@ if NEED_MAP:
         """Map every frame; returns stats (+ the mapper if keep). eval_every > 0: render checks on the way."""
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
-        m = AtlasMapper(INTR, W, H, pca_path=args.pca, local_map_radius=5.0,
+        m = AtlasMapper(INTR, W, H, pca_path=args.pca, local_map_radius=args.local_map_radius,
                         submap_distance=submap_distance, max_frames=len(frames) + 5, lfm=lfm)
         times, mem, n_local, n_total, ev = [], [], [], [], []
+        dev_used = []        # whole-device use (CUDA context + allocator cache + everything): what nvidia-smi shows
         try:
             for k, (rgb_, depth_, c2w_, sem_) in enumerate(frames):
                 if eval_every and k > 0 and k % eval_every == 0:        # held-out: this pose BEFORE it is mapped
@@ -282,6 +285,8 @@ if NEED_MAP:
                 if eval_every and k % eval_every == 0:                  # train view: the frame just mapped
                     ev.append(("train", k, render_metrics(m, rgb_, depth_, c2w_, sem_)))
                 if k % 10 == 0:
+                    free_, tot_ = torch.cuda.mem_get_info()
+                    dev_used.append((tot_ - free_) / 2 ** 30)
                     mem.append(torch.cuda.memory_allocated() / 2 ** 30)
                     n_local.append(int(m.params["means3D"].shape[0]))
                     n_total.append(total_gaussians(m))
@@ -291,6 +296,7 @@ if NEED_MAP:
                           f"total {n_total[-1]}  submaps {len(m.submap_manager.submaps)}", flush=True)
             st = {"ok": True, "peak_alloc_gb": round(torch.cuda.max_memory_allocated() / 2 ** 30, 2),
                   "peak_reserved_gb": round(torch.cuda.max_memory_reserved() / 2 ** 30, 2),
+                  "device_used_max_gb": round(max(dev_used), 2), "local_map_radius_m": args.local_map_radius,
                   "map_params_on_gpu_gb_end": round(param_bytes(m.params) / 2 ** 30, 3),
                   "time_per_frame_s_median": round(float(np.median(times)), 3),
                   "time_per_frame_s_mean": round(float(np.mean(times)), 3),
