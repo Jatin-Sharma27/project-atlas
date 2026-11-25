@@ -46,6 +46,11 @@ class TaskVerifier:
         return self.processor(images=Image.fromarray(rgb), text=prompt, return_tensors="pt").to("cuda", torch.float16)
 
     @staticmethod
+    def upstream_question(task):
+        """atlasnav language_features.query_vlm, verbatim."""
+        return "Are there {} in this image? Please answer with yes or no".format(task)
+
+    @staticmethod
     def question(task, crop=False):
         # Crops: "Is this a tv?" scored the real TV only 0.33 (vs 0.75 for "Is there a tv in this image?"), so crops use
         # the short "is there" question (docs/engineering_log.md, A41).
@@ -59,9 +64,9 @@ class TaskVerifier:
         return torch.sigmoid(y - n).item()
 
     @torch.no_grad()
-    def ask(self, rgb, task, crop=False):
-        """Returns (found, answer text, P(yes)) for an HxWx3 uint8 image."""
-        q = self.question(task, crop)
+    def ask(self, rgb, task, crop=False, question=None):
+        """Returns (found, answer text, P(yes)) for an HxWx3 uint8 image. question overrides the default wording."""
+        q = question or self.question(task, crop)
         inputs = self._inputs(rgb, q)
         out = self.model.generate(**inputs, max_new_tokens=40, do_sample=False, output_scores=True,
                                   return_dict_in_generate=True, pad_token_id=self.processor.tokenizer.eos_token_id)

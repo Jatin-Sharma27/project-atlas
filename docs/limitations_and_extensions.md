@@ -99,15 +99,17 @@ upstream code or value is used unchanged; anything else says what differs and wh
 |---|---|---|---|
 | Language features | CLIP-DINOiser, ViT-B/16, 512-d, PCA to 24-d (`ipca_coco_indoor_24.pt`) | same model; released PCA in the reproduction and the official ObjectNav runs (A77); our Habitat refit in rounds 1-7 (A6) | same from A77 |
 | Mapping | SplaTAM-style 3DGS, 320x240, depth <= 5 m, 10 iterations, keyframe every 5, window 5, pruning as `active_gs_robot.py` | same values (`atlas_sim/mapper.py` SLAM dict) | same |
-| Map update rate | Table 2: 1 Hz; code `map_every=1` | reproduction: every frame; navigation: every 4 actions | ambiguous in the paper |
+| Map update rate | Table 2: 1 Hz; code `map_every=1` (on a 1 Hz stream) | reproduction: every frame (the code; HOV-SG frames have no timestamps); navigation: every 4 actions (4 x 0.25 m at the paper's v_max 0.9 m/s = 1.1 s, about 1 Hz) | decided, A78 |
 | Submaps | 2 m indoor; local map radius R_map 10 m (Table 2); code default 5 m | ported `submap.py`; R_map 5 m in early runs, 10 m from job 17086 (A75) | fixed |
 | Hierarchy / regions | agglomerative tree, depth 3, <= 100 leaves | ported `clustering.py` | same |
 | Discrete planner | topological graph over submap and region nodes, maximise relevancy under a travel budget | ported `topological_graph.py` (`atlas_sim/planner.py`, PORT-marked changes only) | same |
-| Exploration | none (planner visits nodes already in the map; frontier call commented out in the released loop) | needed in Habitat or the robot stalls (A8): navmesh samples (rounds 1-7, privileged); frontiers of the robot's own map with ATLAS's planner (A76) | added, stated |
-| Local planner | mpl_py motion primitives, 3-sigma Gaussian collision rule, `local_planner.yaml` | vendored mpl_py unchanged + Habitat glue (A72-A73); robot_size 0.6 (code default; yaml 1.2 cannot pass 1 m doors); start-collision escape | ported, stated |
+| Exploration | none (planner visits nodes already in the map; frontier call commented out in the released loop) | needed in Habitat or the robot stalls (A8): navmesh samples (rounds 1-7, privileged); with ATLAS's planner, nearest frontier of the robot's own map (Yamauchi 1997, as used for ObjectNav by VLFM, Yokoyama et al. 2024) (A76) | added, literature method |
+| Local planner | mpl_py motion primitives, 3-sigma Gaussian collision rule, `local_planner.yaml` | vendored mpl_py unchanged + Habitat glue (A72-A73); robot_size 0.67 m (Clearpath Jackal 508 x 430 mm, circumscribed radius 0.334 m; yaml 1.2 cannot pass 1 m doors; the paper's 0.7 m radius is the r* parameter); start-collision escape | ported, stated |
 | Rounds 1-7 local planner | (as above) | Habitat navmesh follower (privileged) | deviation, stated in every result |
 | Collision check radius r* | Eq. 4, Table 2 | implemented from Eq. 2-4 (not in released code) | reproduced (5.1 m) |
-| Stop check | LLaVA-OneVision 0.5B, 4-bit NF4; stop when it says the task is complete | rounds 1-7 fp16; ObjectNav runs 4-bit exactly as upstream (A76) | same from A76 |
+| Stop check | LLaVA-OneVision 0.5B, 4-bit NF4; asked "Are there {task} in this image? Please answer with yes or no" when a pixel closer than 6 m has 512-d relevancy > 0.7, every 11th frame (`check_termination`) | rounds 1-7: fp16, 0.6, 2.5 m, every 2nd map, our wording (our choices, undocumented); ObjectNav: all exactly upstream (A76, A78) | same from A78 |
+| Final approach (ours) | not in the paper (it stops where the check says yes) | drive to 0.7 m: official ObjectNav success needs the robot within ~1 m of the object (Batra et al. 2020) | ours, literature-based |
+| GPU memory measure (Table 6) | not stated | whole-GPU use (nvidia-smi view) as the headline, PyTorch peak beside it: Table 6 compares different codebases | decided, A78 |
 | Robot / sensor | Jackal, ZED camera, RTX 4000 Ada 20 GB | camera 320x240, HFOV 90, 1.25 m; MIG slice of an RTX PRO 6000 (24 GB); discrete moves 0.25 m / 10 deg | simulator, stated |
 
 ## Reproduction of the paper's numbers

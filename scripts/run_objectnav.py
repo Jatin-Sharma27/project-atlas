@@ -56,7 +56,9 @@ p.add_argument("--pca", default=os.path.join("third_party", "atlas", "models", "
                help="default: the paper's released PCA (rounds 1-7 used our Habitat refit models/pca_habitat_24.pt, A6)")
 p.add_argument("--local-planner", choices=["navmesh", "atlas"], default="navmesh",
                help="navmesh = Habitat follower (privileged); atlas = the paper's motion-primitive planner on the robot's map")
-p.add_argument("--robot-size", type=float, default=0.6, help="atlas planner footprint (upstream yaml 1.2 m cannot pass 0.9 m doors)")
+p.add_argument("--robot-size", type=float, default=0.67,
+               help="atlas planner footprint diameter: Clearpath Jackal 508 x 430 mm -> circumscribed radius 0.334 m "
+                    "(upstream yaml 1.2 m cannot pass 0.9 m doors; paper's 0.7 m radius is the r* parameter)")
 p.add_argument("--final-dist", type=float, default=0.7,
                help="ours: after the check says yes, drive to this distance from the object (official success needs the "
                     "robot within ~1 m of it: view points <= 1 m + 0.1 m; the port's 1.2 m stopped 1.11-1.14 m away)")
@@ -115,7 +117,7 @@ for k, ep in enumerate(episodes):
         mapper = AtlasMapper(env.intrinsics, env.width, env.height, pca_path=args.pca, contrastive=v["contrastive"], lfm=lfm)
         lp = AtlasLocalPlanner(env, robot_size=args.robot_size) if args.local_planner == "atlas" else None
         agent = AtlasAgent(env, mapper, verifier, stop_rule=v["stop_rule"], crop_verify=v["crop_verify"], gt=gt,
-                           max_steps=args.steps, final_dist=args.final_dist, log=lambda m: print("   ", m, flush=True), local_planner=lp)
+                           max_steps=args.steps, final_dist=args.final_dist, paper_upstream=True, log=lambda m: print("   ", m, flush=True), local_planner=lp)
         print(f"== {name}: '{WORD[cat]}', geodesic {ep['info']['geodesic_distance']:.2f} m (recomputed {d0_check:.2f})", flush=True)
         t0 = time.time()
         try:
@@ -149,7 +151,8 @@ for k, ep in enumerate(episodes):
                              "success_distance_m": args.success_distance, "max_steps": args.steps,
                              "final_dist_m": args.final_dist, "vlm": verifier.quant,
                              "exploration": "own-map frontiers" if lp else "navmesh samples",
-                             "pca": os.path.basename(args.pca)})
+                             "pca": os.path.basename(args.pca),
+                             "paper_rule": "upstream check_termination (0.7, 6 m, every 11th map, upstream question)"})
         json.dump(res, open(done, "w"), indent=1)
         rows.append(res)
         print(f"   -> official success {ok} (dist to view point {d_end:.2f} m, stopped {stopped}) | port success "

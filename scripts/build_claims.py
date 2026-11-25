@@ -92,6 +92,22 @@ if R:
         "Render vs real view: reproduced (outputs/repro/fig12_render_vs_real.jpg, job 17007; runs 1-2 failed, A67/A70). "
         "Retrieval of the right region: 2 of 6 queries (bed, dining table); sofa -> bedroom, refrigerator / toilet / "
         "fireplace -> unrelated regions (24-number PCA features, L5).")
+H10 = load("outputs/repro_hovsg_r10/repro.json")
+if H10 and H10.get("table6"):
+    t, P6 = H10["table6"], H10["paper"]["table6_gb"]
+    ks = [k for k in ("2m", "5m", "none") if k in t and t[k].get("ok")]
+    dev = {k: t[k].get("device_used_max_gb") for k in ks}
+    al = {k: t[k]["peak_alloc_gb"] for k in ks}
+    ok = len(ks) == 3 and all(dev.values())
+    order = ok and dev["2m"] < dev["5m"] < dev["none"]
+    within = ok and all(abs(dev[k] / P6[k] - 1) <= 0.15 for k in ks)
+    add(S, "Table 6 on HOV-SG's poses, local map radius 10 m (paper Table 2), whole-GPU memory", "9.68 / 12.51 / 16.32",
+        " / ".join(f"{dev[k]:.2f}" for k in ks) + " (PyTorch peak " + " / ".join(f"{al[k]:.2f}" for k in ks) + ")",
+        "REPRODUCED" if order and within else "PARTIAL" if order else "NOT REPRODUCED",
+        "outputs/repro_hovsg_r10/repro.json (job 17086)",
+        "Criterion as before (2 m < 5 m < none AND each within 15%), applied to whole-GPU memory (what nvidia-smi shows), "
+        "chosen BEFORE this run: Table 6 compares different codebases, which only an external measurement makes comparable "
+        "(A78). Gaussians at the end: " + " / ".join(f"{t[k]['gaussians_total_end'] / 1e6:.2f} M" for k in ks) + ".")
 H = load("outputs/repro_hovsg/repro.json")
 if H and H.get("table6"):
     t6h, P6 = H["table6"], (R or H)["paper"]["table6_gb"]
