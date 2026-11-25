@@ -8,12 +8,17 @@ set -euo pipefail
 
 PROJECT_DIR="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 SCRATCH_DIR="/scratch/$USER"
-SIF="$SCRATCH_DIR/containers/atlas.sif"
+# Second account (Prasham's, Nov 2026): set ATLAS_SHARED_USER=jatin.sharma.ug23 to use that user's conda env, data and
+# model cache read-only (shared with setfacl); temp files and outputs stay in this user's own folders.
+SHARED_USER="${ATLAS_SHARED_USER:-$USER}"
+SHARED_SCRATCH="/scratch/$SHARED_USER"
+SHARED_HOME="$(eval echo "~$SHARED_USER")"
+SIF="$SHARED_SCRATCH/containers/atlas.sif"
 
 # Model weights were cached once by setup_env.sh (in /home: few large files). Jobs never download.
-export HF_HOME="$HOME/.cache/huggingface"
+export HF_HOME="$SHARED_HOME/.cache/huggingface"
 export HF_HUB_OFFLINE=1
-export ATLAS_DATA="$SCRATCH_DIR/atlas_data"
+export ATLAS_DATA="$SHARED_SCRATCH/atlas_data"
 # Flush prints immediately: a native crash (e.g. Habitat's EGL abort) otherwise swallows buffered output.
 export PYTHONUNBUFFERED=1
 
@@ -37,10 +42,10 @@ HIDE_DRI=(unshare --user --map-root-user --mount sh -c 'mount -t tmpfs none /dev
 
 if [ -f "$SIF" ]; then
     # --nv exposes only the GPU slice Slurm allocated; binds give access to our own folders only.
-    RUN=(apptainer exec --nv --bind "$PROJECT_DIR,$SCRATCH_DIR" "$SIF")
+    RUN=(apptainer exec --nv --bind "$PROJECT_DIR,$SCRATCH_DIR,$SHARED_SCRATCH" "$SIF")
     echo "== runtime: container $SIF"
 else
-    source "$SCRATCH_DIR/miniforge3/etc/profile.d/conda.sh"
+    source "$SHARED_SCRATCH/miniforge3/etc/profile.d/conda.sh"
     set +u   # conda/cuda-nvcc activation hooks read unset variables (NVCC_PREPEND_FLAGS)
     conda activate atlas
     set -u
