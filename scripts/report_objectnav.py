@@ -3,7 +3,7 @@ stop rule, paired comparisons (exact McNemar; 95% CI from a bootstrap over house
 
   python scripts/report_objectnav.py   -> outputs/objectnav_report/report.{json,md}
 
-Inputs: outputs/objectnav/<scene>/*.json (Habitat path follower) and outputs/objectnav_atlaslp/<scene>/*.json
+Inputs: outputs/objectnav/<scene>/*.json (Habitat path follower) and outputs/objectnav_atlaslp_v2/<scene>/*.json
 (ATLAS's own motion-primitive planner). Success = the official rule: the robot called stop with geodesic <= 0.1 m to
 a goal view point. Pairs = the same episode (scene, episode id, category) under both arms.
 """
