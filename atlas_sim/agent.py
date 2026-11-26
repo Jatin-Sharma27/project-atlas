@@ -66,6 +66,7 @@ class AtlasAgent:
             os.makedirs(os.path.join(log_dir, "vlm"), exist_ok=True)
         self.planner, self.explorer = TopoPlanner(), Explorer()
         self._fl_seen, self._ob_seen = set(), set()   # floor / obstacle cells of the robot's own map, all submaps (A81)
+        self._fr_stats, self.frontier_log = {}, []    # why exploration runs out (A82 diagnostics)
         # local_planner: None = Habitat's navmesh follower (privileged); an AtlasLocalPlanner = the paper's motion-
         # primitive planner on the robot's own Gaussian map (atlas_sim/local_planner.py)
         self.lp, self._lp_goal = local_planner, None
@@ -266,7 +267,8 @@ class AtlasAgent:
     # ======================================================================================
     def _summary(self, found, end_reason, answer, step, path_len, n_maps, map_time, t0, shortest, first_seen):
         ev, pos = self.events, self.env.position_atlas()[:2]
-        r = {"task": self.task, "stop_rule": self.stop_rule, "contrastive": self.mapper.contrastive,
+        r = {"frontier_log": self.frontier_log,
+             "task": self.task, "stop_rule": self.stop_rule, "contrastive": self.mapper.contrastive,
              "crop_verify": self.crop_verify, "depth_noise": self.depth_noise, "pose_drift": self.pose_drift,
              "end_position": [round(float(v), 3) for v in pos],
              "final_pose_error_m": round(float(np.linalg.norm(self._dxy)), 3),
@@ -523,8 +525,10 @@ class AtlasAgent:
         fl, ob = self._fl_seen, self._ob_seen
         known = fl | ob
         near_ob = {(a + da, b + db) for a, b in ob for da in (-1, 0, 1) for db in (-1, 0, 1)}
-        fr = [(a, b) for a, b in fl - near_ob
+        free = fl - near_ob
+        fr = [(a, b) for a, b in free
               if any((a + da, b + db) not in known for da, db in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+        self._fr_stats = {"floor": len(fl), "obstacle": len(ob), "free": len(free), "frontier": len(fr)}
         return (np.asarray(fr, float) + 0.5) * cell if fr else None
 
 
@@ -548,7 +552,18 @@ class AtlasAgent:
             self._next_waypoint()
             return True
         if self.lp is not None:      # ATLAS planner: explore to frontiers of the robot's own map, not navmesh samples
-            g = self.explorer.goal_frontier(self._map_frontiers(), pos)
+            fxy = self._map_frontiers()
+            g = self.explorer.goal_frontier(fxy, pos)
+            if fxy is not None and len(fxy):
+                d = np.linalg.norm(np.asarray(fxy) - np.asarray(pos), axis=1)
+                far = d > self.explorer.min_goal_dist
+                notf = np.ones(len(fxy), bool)
+                for f in self.explorer.failed:
+                    notf &= np.linalg.norm(np.asarray(fxy) - f, axis=1) > 0.75
+                self._fr_stats.update(beyond_min_dist=int(far.sum()), not_near_failed=int(notf.sum()),
+                                      usable=int((far & notf).sum()))
+            self.frontier_log.append({"step": step, "failed_goals": len(self.explorer.failed),
+                                      "goal": None if g is None else [round(float(v), 2) for v in g], **self._fr_stats})
         else:
             g = self.explorer.goal(self.candidates, pos)
         if g is not None:
