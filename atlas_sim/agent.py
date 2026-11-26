@@ -65,6 +65,7 @@ class AtlasAgent:
         if log_dir:
             os.makedirs(os.path.join(log_dir, "vlm"), exist_ok=True)
         self.planner, self.explorer = TopoPlanner(), Explorer()
+        self._fl_seen, self._ob_seen = set(), set()   # floor / obstacle cells of the robot's own map, all submaps (A81)
         # local_planner: None = Habitat's navmesh follower (privileged); an AtlasLocalPlanner = the paper's motion-
         # primitive planner on the robot's own Gaussian map (atlas_sim/local_planner.py)
         self.lp, self._lp_goal = local_planner, None
@@ -142,6 +143,8 @@ class AtlasAgent:
                 map_time += time.time() - tm
                 n_maps += 1
                 self._observe_cells(depth_b, c2w_b)
+                if self.lp is not None:
+                    self._map_frontiers()          # record this map's floor/obstacle cells before a submap switch
                 rel_img = self.mapper.frame_relevancy().cpu().numpy()
                 rel_full = self._rel_full()
                 clip_cur = float(rel_full.max())
@@ -503,7 +506,9 @@ class AtlasAgent:
     def _map_frontiers(self):
         """Frontier cells of the robot's own Gaussian map (used with ATLAS's planner; ATLAS itself has no exploration
         term, A8/A76): floor cells (Gaussians < floor + 0.15 m) with no obstacle Gaussian (floor + 0.15 .. 1.5 m) within
-        one cell, next to a cell where the map has nothing at all."""
+        one cell, next to a cell where the map has nothing at all. Cells accumulate over ALL submaps: the local submap
+        alone forgets everything behind the robot after a switch, which made the robot declare the house explored
+        with a third of it seen (A81)."""
         m = self.mapper
         if m.first:
             return None
@@ -513,8 +518,9 @@ class AtlasAgent:
         cell = self.explorer.cell
         z = world[:, 2]
         ij = np.floor(world[:, :2] / cell).astype(np.int64)
-        fl = {tuple(c) for c in np.unique(ij[z < floor + 0.15], axis=0)}
-        ob = {tuple(c) for c in np.unique(ij[(z >= floor + 0.15) & (z < floor + 1.5)], axis=0)}
+        self._fl_seen |= {tuple(c) for c in np.unique(ij[z < floor + 0.15], axis=0)}
+        self._ob_seen |= {tuple(c) for c in np.unique(ij[(z >= floor + 0.15) & (z < floor + 1.5)], axis=0)}
+        fl, ob = self._fl_seen, self._ob_seen
         known = fl | ob
         near_ob = {(a + da, b + db) for a, b in ob for da in (-1, 0, 1) for db in (-1, 0, 1)}
         fr = [(a, b) for a, b in fl - near_ob
