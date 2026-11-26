@@ -6,6 +6,7 @@ Slides, docs and summaries take numbers from here only. Status words:
   REPRODUCED        a paper result, met under the criterion written in the row (criterion fixed before checking)
   PARTIAL           part of the paper's result holds; the row says which part and why the rest is open
   NOT REPRODUCED    measured under the paper's conditions and the criterion in the row failed
+  PROVISIONAL       our result from an arm that is unfinished or has an open bug; do not quote as final
   NOT COMPARABLE    we measured the same metric, but on different data / hardware, so no verdict
   NOT REPRODUCIBLE  needs the real robot or data we cannot have in simulation
   PENDING           a run that will settle it is in progress or planned
@@ -159,18 +160,21 @@ S = "B2. Official HM3D ObjectNav v2 val episodes (official start, goal objects, 
 on = load("outputs/objectnav_report/report.json")
 if on:
     src = "outputs/objectnav_report/report.json (scripts/report_objectnav.py)"
+    PROV = ("ATLAS-planner arm (v2, after the A81 fix) is PROVISIONAL: house 00880 waits for GPU hours, and exploration "
+            "still ends early in about half of our-rule runs (median 52% of the house seen; diagnosis A82). ")
     for name, a in on["arms"].items():
         planner, rule = name.split("/")
         add(S, f"Success / SPL, {'ATLAS planner' if planner == 'atlas' else 'Habitat path follower'}, "
                f"{'paper' if rule == 'paper' else 'our'} stop rule", "-",
             f"{a['success']}/{a['episodes']} = {pct(a['sr'])} [{pct(a['sr_wilson95'][0])}, {pct(a['sr_wilson95'][1])}], "
-            f"SPL {a['spl']:.3f}", "OUR RESULT", src,
-            f"{a['houses']} houses. Outcomes: " + ", ".join(f"{k} {v}" for k, v in a["outcomes"].items()))
+            f"SPL {a['spl']:.3f}", "PROVISIONAL" if planner == "atlas" else "OUR RESULT", src,
+            (PROV if planner == "atlas" else "") + f"{a['houses']} houses. Outcomes: " + ", ".join(f"{k} {v}" for k, v in a["outcomes"].items()))
     for name, c in on["paired"].items():
         add(S, f"Paired: {name}", "-",
             f"{100 * c['diff']:+.0f} pts {ci(c['ci95_house_bootstrap'])}, {c['a_only']} / {c['b_only']}, "
-            f"McNemar p = {c['mcnemar_p']}, houses {c['houses_a_better']} / {c['houses_b_better']}", "OUR RESULT", src,
-            f"{c['n_pairs']} paired episodes.")
+            f"McNemar p = {c['mcnemar_p']}, houses {c['houses_a_better']} / {c['houses_b_better']}",
+            "PROVISIONAL" if "atlas" in name.lower() else "OUR RESULT", src,
+            (PROV if "atlas" in name.lower() else "") + f"{c['n_pairs']} paired episodes.")
 
 # ---------------------------------------------------------------- LLM extension (set aside)
 S = "C. LLM extension (set aside 25 Nov; on record only)"

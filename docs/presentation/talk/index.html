@@ -570,6 +570,30 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
   </div>
   <div class="footer"><span>ATLAS in Habitat · reproduction · outputs/repro/report.md</span><span class="pg"></span></div>
 </section>
+<section class="slide" data-time="0:40" data-notes="<b>[ObjectNav]</b> Then the standard benchmark, so nobody has to trust our own scoring. Official HM3D ObjectNav episodes: the official starts, the official goal objects, 500 steps, and success only if the robot calls stop within ten centimetres of a goal view point. The paper's rule is ATLAS's own stop check, copied exactly from their code. With Habitat's path follower, eight houses, 96 episodes each: the paper's rule succeeds 12 percent of the time, ours 29. Same episodes, plus 18 points, never worse in any house, p of two in a thousand. With ATLAS's own planner the gap is the same size, but that arm is provisional: we found that its exploration stops too early, fixed part of it, and the last house is still waiting for GPU time.">
+  <div class="kicker">Part 2 · Official benchmark</div>
+  <h2>Official HM3D ObjectNav: ATLAS's own stop check 12%, ours 29% on the same 96 episodes</h2>
+  <div style="display:grid;grid-template-rows:1.3fr 1fr;gap:12px;min-height:0;flex:1">
+    <div class="figbox"><img class="fig" src="img/objectnav.png" alt="Official HM3D ObjectNav v2 val success rates: Habitat path follower 12% with the paper's stop check and 29% with ours; ATLAS's own planner 7% and 25% (provisional). Right: how episodes ended for each planner and stop rule."></div>
+    <div class="cols" style="grid-template-columns:1fr 1fr;min-height:0">
+      <div class="card new" style="gap:4px">
+        <h3>Final: Habitat path follower</h3>
+        <ul class="tight"><li>8 single-floor houses, 12 official episodes each, both rules on the same episodes</li>
+        <li>paper's rule (ATLAS's <code>check_termination</code>, verbatim) <b>11/96 = 12%</b>; ours <b>28/96 = 29%</b></li>
+        <li>+18 pts [+5, +32], 23 vs 6 discordant, p = 0.002; better in 5 houses, worse in none</li>
+        <li>about a third of stops land within 1 m of a goal view point but not within the official 0.1 m</li></ul>
+      </div>
+      <div class="card warn" style="gap:4px">
+        <h3>Provisional: ATLAS's own planner</h3>
+        <ul class="tight"><li>7 of 8 houses: paper's rule 7%, ours 25%, +18 pts [+5, +29]</li>
+        <li>bug found and partly fixed: exploration forgot cells behind the robot after each submap switch (A81)</li>
+        <li>still gives up early in about half of our-rule runs; diagnostics added (A82)</li>
+        <li>last house waits for GPU hours</li></ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>ATLAS in Habitat · official ObjectNav (27 Nov)</span><span class="pg"></span></div>
+</section>
 <section class="slide" data-time="0:40" data-notes="<b>[11:50–12:30]</b> First the paper's own house, 00824, before anything new. With the concrete word, sofa, sink, toilet, our Part 1 rule wins again, by 44 points, more than in Part 1. Then we wrote down eight abstract tasks, each a place to do something, with every accepted object picked by its ID in the house's labels. All of that was fixed before a single abstract run, together with three predictions. The first one says our own Part 1 fix will hurt: its look-alike list contains bed and sofa, which are exactly the answers for 'place to rest'.">
   <div class="kicker">Part 2 · HM3D, the paper's dataset</div>
   <h2>Eight abstract tasks on the paper's own house, answers fixed before any run</h2>
