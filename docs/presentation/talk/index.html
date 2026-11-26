@@ -574,7 +574,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
   <div class="kicker">Part 2 · Official benchmark</div>
   <h2>Official HM3D ObjectNav: ATLAS's own stop check 12%, ours 29% on the same 96 episodes</h2>
   <div style="display:grid;grid-template-rows:1.3fr 1fr;gap:12px;min-height:0;flex:1">
-    <div class="figbox"><img class="fig" src="img/objectnav.png" alt="Official HM3D ObjectNav v2 val success rates: Habitat path follower 12% with the paper's stop check and 29% with ours; ATLAS's own planner 7% and 25% (provisional). Right: how episodes ended for each planner and stop rule."></div>
+    <div class="figbox"><img class="fig" src="img/objectnav.png" alt="Official HM3D ObjectNav v2 val success rates: Habitat path follower 12% with the paper's stop check and 29% with ours; ATLAS's own planner 7% and 24% (provisional). Right: how episodes ended for each planner and stop rule."></div>
     <div class="cols" style="grid-template-columns:1fr 1fr;min-height:0">
       <div class="card new" style="gap:4px">
         <h3>Final: Habitat path follower</h3>
@@ -585,7 +585,7 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
       </div>
       <div class="card warn" style="gap:4px">
         <h3>Provisional: ATLAS's own planner</h3>
-        <ul class="tight"><li>7 of 8 houses: paper's rule 7%, ours 25%, +18 pts [+5, +29]</li>
+        <ul class="tight"><li>7 of 8 houses: paper's rule 6/84 = 7%, ours 20/84 = 24%, +17 pts [+5, +27]</li>
         <li>bug found and partly fixed: exploration forgot cells behind the robot after each submap switch (A81)</li>
         <li>still gives up early in about half of our-rule runs; diagnostics added (A82)</li>
         <li>last house waits for GPU hours</li></ul>
