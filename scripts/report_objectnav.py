@@ -17,7 +17,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stats import mcnemar_exact, wilson  # noqa: E402
 
-ROOTS = {"navmesh": "outputs/objectnav", "atlas": "outputs/objectnav_atlaslp"}
+ROOTS = {"navmesh": "outputs/objectnav", "atlas": "outputs/objectnav_atlaslp_v2"}  # v2 = exploration fix (A81)
 OUT = "outputs/objectnav_report"
 B = 10000
 
