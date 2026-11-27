@@ -505,12 +505,16 @@ class AtlasAgent:
         return max(spots, key=lambda s: s[1])[0] if spots else None
 
     # --- search: plan / explore ---------------------------------------------------------------
-    def _map_frontiers(self):
+    def _map_frontiers(self, dilate=True):
         """Frontier cells of the robot's own Gaussian map (used with ATLAS's planner; ATLAS itself has no exploration
         term, A8/A76): floor cells (Gaussians < floor + 0.15 m) with no obstacle Gaussian (floor + 0.15 .. 1.5 m) within
         one cell, next to a cell where the map has nothing at all. Cells accumulate over ALL submaps: the local submap
         alone forgets everything behind the robot after a switch, which made the robot declare the house explored
-        with a third of it seen (A81)."""
+        with a third of it seen (A81).
+        A cell counts as unknown only if neither the map nor any depth reading has touched it: the Gaussian map alone
+        leaves holes on seen floor, which stayed "frontiers" forever and, with reached goals excluded at 0.75 m, used up
+        the frontier list with half the house unseen (A83). dilate=False drops the one-cell obstacle margin (fallback
+        for cramped starts, where the margin removed every floor cell)."""
         m = self.mapper
         if m.first:
             return None
@@ -523,12 +527,13 @@ class AtlasAgent:
         self._fl_seen |= {tuple(c) for c in np.unique(ij[z < floor + 0.15], axis=0)}
         self._ob_seen |= {tuple(c) for c in np.unique(ij[(z >= floor + 0.15) & (z < floor + 1.5)], axis=0)}
         fl, ob = self._fl_seen, self._ob_seen
-        known = fl | ob
-        near_ob = {(a + da, b + db) for a, b in ob for da in (-1, 0, 1) for db in (-1, 0, 1)}
+        known = fl | ob | self.explorer.observed
+        near_ob = {(a + da, b + db) for a, b in ob for da in (-1, 0, 1) for db in (-1, 0, 1)} if dilate else ob
         free = fl - near_ob
         fr = [(a, b) for a, b in free
               if any((a + da, b + db) not in known for da, db in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
-        self._fr_stats = {"floor": len(fl), "obstacle": len(ob), "free": len(free), "frontier": len(fr)}
+        if dilate:
+            self._fr_stats = {"floor": len(fl), "obstacle": len(ob), "free": len(free), "frontier": len(fr)}
         return (np.asarray(fr, float) + 0.5) * cell if fr else None
 
 
@@ -555,14 +560,14 @@ class AtlasAgent:
             fxy = self._map_frontiers()
             g = self.explorer.goal_frontier(fxy, pos)
             if fxy is not None and len(fxy):
-                d = np.linalg.norm(np.asarray(fxy) - np.asarray(pos), axis=1)
-                far = d > self.explorer.min_goal_dist
-                notf = np.ones(len(fxy), bool)
-                for f in self.explorer.failed:
-                    notf &= np.linalg.norm(np.asarray(fxy) - f, axis=1) > 0.75
-                self._fr_stats.update(beyond_min_dist=int(far.sum()), not_near_failed=int(notf.sum()),
-                                      usable=int((far & notf).sum()))
+                far = np.linalg.norm(np.asarray(fxy) - np.asarray(pos), axis=1) > self.explorer.min_goal_dist
+                self._fr_stats.update(beyond_min_dist=int(far.sum()),
+                                      usable=int(self.explorer.usable(np.asarray(fxy), pos).sum()))
+            if g is None:                                       # cramped start: retry without the obstacle margin
+                g = self.explorer.goal_frontier(self._map_frontiers(dilate=False), pos)
+                self._fr_stats["undilated_fallback"] = g is not None
             self.frontier_log.append({"step": step, "failed_goals": len(self.explorer.failed),
+                                      "reached_goals": len(self.explorer.reached),
                                       "goal": None if g is None else [round(float(v), 2) for v in g], **self._fr_stats})
         else:
             g = self.explorer.goal(self.candidates, pos)
@@ -613,7 +618,9 @@ class AtlasAgent:
                 else:
                     self.mode, self.goal = "face", None
                 return "turn_left"
-            if a == "unreachable" or self.goal_kind == "explore":
+            if a is None and self.goal_kind == "explore" and self.lp is not None:
+                self.explorer.reached.append(np.asarray(self.goal))   # reached: only its own cell is excluded (A83)
+            elif a == "unreachable" or self.goal_kind == "explore":
                 self.explorer.failed.append(self.goal)
             if self.goal_kind == "semantic" and self.waypoints:
                 self._next_waypoint()

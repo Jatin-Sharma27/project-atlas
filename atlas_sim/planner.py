@@ -139,6 +139,7 @@ class Explorer:
         self.cell, self.min_goal_dist = cell, min_goal_dist
         self.observed = set()
         self.failed = []
+        self.reached = []      # explore goals the robot got to (ATLAS planner only): excluded at 0.5 m, not 0.75 (A83)
 
     def observe(self, points_xy):
         cells = np.floor(np.asarray(points_xy) / self.cell).astype(np.int64)
@@ -153,10 +154,16 @@ class Explorer:
             return None
         c = np.asarray(frontiers_xy, float)
         d = np.linalg.norm(c - np.asarray(position_xy), axis=1)
-        ok = d > self.min_goal_dist
+        ok = self.usable(c, position_xy)
+        return c[ok][np.argmin(d[ok])] if ok.any() else None
+
+    def usable(self, c, position_xy):
+        ok = np.linalg.norm(c - np.asarray(position_xy), axis=1) > self.min_goal_dist
         for f in self.failed:
             ok &= np.linalg.norm(c - f, axis=1) > 0.75
-        return c[ok][np.argmin(d[ok])] if ok.any() else None
+        for f in self.reached:
+            ok &= np.linalg.norm(c - f, axis=1) > 0.5
+        return ok
 
     def goal(self, candidates_xy, position_xy):
         """Closest candidate whose cell (and neighbours) are unobserved; None when everything is explored."""
