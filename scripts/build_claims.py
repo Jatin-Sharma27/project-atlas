@@ -160,8 +160,9 @@ S = "B2. Official HM3D ObjectNav v2 val episodes (official start, goal objects, 
 on = load("outputs/objectnav_report/report.json")
 if on:
     src = "outputs/objectnav_report/report.json (scripts/report_objectnav.py)"
-    PROV = ("ATLAS-planner arm (v2, after the A81 fix) is PROVISIONAL: house 00880 waits for GPU hours, and exploration "
-            "still ends early in about half of our-rule runs (median 52% of the house seen; diagnosis A82). ")
+    PROV = ("ATLAS-planner arm (v3, after the A81 and A83 fixes) is PROVISIONAL: houses still running on the general "
+            "queue, and our added exploration still gives up early in about a quarter of our-rule runs with part of the "
+            "house unseen (A84, limitation L13). ")
     for name, a in on["arms"].items():
         planner, rule = name.split("/")
         add(S, f"Success / SPL, {'ATLAS planner' if planner == 'atlas' else 'Habitat path follower'}, "
