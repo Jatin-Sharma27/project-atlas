@@ -1,4 +1,4 @@
-# ATLAS in Habitat: 10-minute talk script
+# ATLAS in Habitat: talk script (20-minute slot)
 
 Open `index.html` in Chrome or Edge (this folder, with `img/` and `video/` next to it). Keys: **→/←** slide, **V** play/pause the slide's videos (side-by-side videos start together), **R** restart them, **N** show the spoken script on screen, **F** full screen.
 
