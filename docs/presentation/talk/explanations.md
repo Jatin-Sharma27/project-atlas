@@ -437,6 +437,29 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 ## 18
 
+**The one point:** every part of the robot in our port is ATLAS's own code or the paper's stated values, except two additions we name: exploration and the final approach.
+
+**How to read the table:** the left column is what ATLAS does (paper or released code), the middle is what we run, the right says whether it matches. Mapping (Gaussian splatting, submaps), language features (CLIP-DINOiser, the released 24-number PCA), the planner (ATLAS's chance-constrained planner, ported), and the stop check (LLaVA-OneVision 0.5B in 4-bit, the exact question and thresholds from `check_termination`) are theirs.
+
+**The two additions and why:** ATLAS has no exploration (the frontier call is commented out in their released loop), so in a house where the target isn't in view the robot would just stand still; we added the textbook method, driving to the nearest edge of the known map (Yamauchi 1997, the same idea VLFM uses). ATLAS also stops wherever its check says yes; the official benchmark only counts a stop within about a metre of the object, so our rule drives up to 0.7 m first (Batra et al. 2020 define that success radius).
+
+**Why this slide exists:** so that the next slide's comparison is "ATLAS's stop check vs ours" and nothing else. Same mapper, same planner, same explorer, same episodes; only the stop rule changes.
+
+## 19
+
+**The one point:** on the official benchmark, scored by its own success rule, ATLAS's stop check is the weak link: our check more than doubles success on the same episodes.
+
+**The benchmark:** HM3D ObjectNav v2, the standard test for "go find a bed". Official start positions and goal objects, 500 steps, and success only if the robot calls stop within 0.1 m of one of the object's official view points (a ring of standing spots around it). We used the 8 single-floor validation houses, 12 episodes each, and ran both stop rules on every episode, so each episode is a paired comparison.
+
+**Two motion layers:** the left pair of bars uses Habitat's path follower (final); the right pair uses ATLAS's own planner with our added exploration. <!-- on:begin expl-atlas -->That arm is still running on the cluster (5 of 8 houses); the numbers on the slide are interim.<!-- on:end expl-atlas -->
+
+**How to read the statistics:** "+18 pts [+5, +32]" is ours minus the paper's success rate, with a 95% interval from resampling whole houses (so one lucky house can't carry it). McNemar's test counts only the episodes where the two rules disagree: ours won 23, lost 6, which happens by chance about 2 times in 1,000.
+
+**Why absolute rates are low:** the 0.1 m rule is strict. About a third of our stops land within a metre of a view point but not within 0.1 m; Part 1's 2 m rule would have counted those. The ranking of the two rules is the same under both rules.
+
+**The honest caveat:** with ATLAS's planner, our added exploration still gives up early in some runs with part of the house unseen (limitation L13). That hurts both stop rules equally, so the comparison stays fair, but those success rates understate what ATLAS plus a better explorer would do.
+
+## 20
 **The one point:** before testing anything new, we checked the port still works in the paper's own house, and we fixed the abstract tasks and their right answers in writing before any run.
 
 **Step 1 (concrete words, 00824):** six objects (sofa, bed, toilet, sink, refrigerator, dining table), 3 starts, both rules. Ours 61% vs the paper's 17%, +44 points, p = 0.008, an even bigger gap than in Part 1. The paper's rule mostly said "found" with the object on screen but 2–6 m away.
@@ -447,8 +470,7 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **Reachability:** a CPU check confirmed every accepted object is within 0.42 m of walkable floor and reachable from every start, so a failure can't be blamed on an impossible task.
 
-## 19
-
+## 21
 **The one point:** abstract wording breaks both agents, and the failure of ours is caused by our own Part 1 fix.
 
 **Paper's rule:** 4 of 24 successes, but all four started right next to an answer (shortest walk under 0.5 m). From the other 19 starts it found nothing: it says "yes, found" at roughly the right kind of room. **This is the first measurement of a limitation the paper only states.**
@@ -459,8 +481,7 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **Why it matters:** it is a design assumption breaking (the task names one object), not a bug, and it tells us exactly what the fix must do: give CLIP object words, and keep those words out of the look-alike list.
 
-## 20
-
+## 22
 **The one point:** letting an LLM turn the phrase into object words recovers most of what abstract wording cost, but only for our stop rule.
 
 **The method, three changes:** (1) the language half of LLaVA-OneVision 7B, seeing only the phrase, lists up to 4 household objects, once, before any run (`data/tasks/00824-Dd4bFSTQ8gi_decomposed.json`, raw output kept); (2) CLIP scores each word and the scores are summed into the single "task" column ATLAS reads everywhere, so the map, regions and planner are untouched; (3) look-alikes that mean the same as a word are dropped, using CLIP's own text similarity (sofa ~ couch 0.98 is the same thing; table ~ desk 0.92 is not), cut at 0.95. LLaVA is then asked "Is there a bed, couch, chair or ottoman?".
@@ -469,8 +490,7 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **Honest caveat:** +21 points with p = 0.18 on 24 pairs: the direction is clear but one house is not enough, which is why we ran seven more (next slides). The 0.5B model the paper uses as its checker could not do the decomposition reliably.
 
-## 21
-
+## 23
 **The one point:** the remaining mistakes come from the words, not the stop check; and the paper's other idea (render before driving) has nothing to save on our agent.
 
 **Right check, wrong word:** for "warm up on a cold evening" the model listed couch first. The robot finds a couch, LLaVA correctly says it's a couch (0.93), and it stops, but only the fireplace counts. 6 of the 13 wrong stops are like this (couch, chairs for "work on a laptop", a microwave for "family meal").

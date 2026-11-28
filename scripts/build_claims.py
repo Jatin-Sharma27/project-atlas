@@ -160,21 +160,26 @@ S = "B2. Official HM3D ObjectNav v2 val episodes (official start, goal objects, 
 on = load("outputs/objectnav_report/report.json")
 if on:
     src = "outputs/objectnav_report/report.json (scripts/report_objectnav.py)"
-    PROV = ("ATLAS-planner arm (v3, after the A81 and A83 fixes) is PROVISIONAL: houses still running on the general "
-            "queue, and our added exploration still gives up early in about a quarter of our-rule runs with part of the "
-            "house unseen (A84, limitation L13). ")
+    at = [a for k, a in on["arms"].items() if k.startswith("atlas/")]
+    FINAL = bool(at) and all(a["episodes"] == 96 and a["houses"] == 8 for a in at)    # all 8 houses x 12 episodes in
+    ST_AT = "OUR RESULT" if FINAL else "PROVISIONAL"
+    PROV = (("ATLAS-planner arm (v3, after the A81 and A83 fixes), all 8 houses. " if FINAL else
+             "ATLAS-planner arm (v3, after the A81 and A83 fixes) is PROVISIONAL: houses still running on the general "
+             "queue. ") + "Our added exploration still gives up early in about a quarter of our-rule runs with part of "
+            "the house unseen (A84, limitation L13), so these rates understate ATLAS plus a better explorer; both rules "
+            "share it. ")
     for name, a in on["arms"].items():
         planner, rule = name.split("/")
         add(S, f"Success / SPL, {'ATLAS planner' if planner == 'atlas' else 'Habitat path follower'}, "
                f"{'paper' if rule == 'paper' else 'our'} stop rule", "-",
             f"{a['success']}/{a['episodes']} = {pct(a['sr'])} [{pct(a['sr_wilson95'][0])}, {pct(a['sr_wilson95'][1])}], "
-            f"SPL {a['spl']:.3f}", "PROVISIONAL" if planner == "atlas" else "OUR RESULT", src,
+            f"SPL {a['spl']:.3f}", ST_AT if planner == "atlas" else "OUR RESULT", src,
             (PROV if planner == "atlas" else "") + f"{a['houses']} houses. Outcomes: " + ", ".join(f"{k} {v}" for k, v in a["outcomes"].items()))
     for name, c in on["paired"].items():
         add(S, f"Paired: {name}", "-",
             f"{100 * c['diff']:+.0f} pts {ci(c['ci95_house_bootstrap'])}, {c['a_only']} / {c['b_only']}, "
             f"McNemar p = {c['mcnemar_p']}, houses {c['houses_a_better']} / {c['houses_b_better']}",
-            "PROVISIONAL" if "atlas" in name.lower() else "OUR RESULT", src,
+            ST_AT if "atlas" in name.lower() else "OUR RESULT", src,
             (PROV if "atlas" in name.lower() else "") + f"{c['n_pairs']} paired episodes.")
 
 # ---------------------------------------------------------------- LLM extension (set aside)

@@ -84,7 +84,9 @@ def main():
         for sp in ("top", "right"):
             b.spines[sp].set_visible(False)
     n_eps = sum(arms[k]["episodes"] for k in arms)
-    fig.suptitle(f"Official HM3D ObjectNav v2 (val): 8 single-floor houses, {n_eps} runs, LLaVA-OV 0.5B 4-bit",
+    part = [f"{PLANNER[k.split('/')[0]]} {arms[k]['houses']} of 8 houses" for k in arms if arms[k]["houses"] < 8]
+    fig.suptitle(f"Official HM3D ObjectNav v2 (val): 8 single-floor houses, {n_eps} runs, LLaVA-OV 0.5B 4-bit"
+                 + (f"\n(interim: {sorted(set(part))[0]})" if part else ""),
                  fontweight="bold")
     fig.tight_layout()
     os.makedirs("outputs/plots", exist_ok=True)
