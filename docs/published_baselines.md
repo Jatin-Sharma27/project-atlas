@@ -1,0 +1,79 @@
+# Published HM3D ObjectNav results: the reference point for our official-benchmark runs
+
+**Status (25 Nov 2026).** These are **published numbers** from two papers, read directly from their tables. Our own
+results on the official HM3D ObjectNav v2 episodes (`scripts/run_objectnav.py`, `data/objectnav_hm3d_v2/`) are
+**not in yet**: the jobs are queued. When they land, they go in the last table below. A ported VLFM run on the
+same episodes is the next step (it cannot be installed as published here, see the end of this file).
+
+## Where each number comes from
+
+| Source | What was read | Episodes | Success rule |
+|---|---|---|---|
+| VLFM, Yokoyama et al., ICRA 2024, [arXiv 2312.03275](https://arxiv.org/html/2312.03275), Table I | HTML full text | HM3D val: "2000 episodes across 20 scenes and 6 object categories"; the paper does not say v1 or v2 (CLOSER lists the same numbers under v1) | "stop is called within 1 m of any instance of the target object in 500 or fewer steps" |
+| CLOSER, Wu et al., Oct 2026, [arXiv 2610.28476](https://arxiv.org/abs/2610.28476), Table III and Sec. IV-A/C | PDF pages 6–8 | HM3D v1 val 2,000 episodes; HM3D v2 val 1,000 episodes; 500-step budget | Standard ObjectNav; CLOSER rows are means of 3 seeds. Whether baseline rows were re-run or copied is not stated |
+
+## HM3D ObjectNav v2 (val, 1,000 episodes): the version our runner uses
+
+From CLOSER Table III (base systems, no CLOSER):
+
+| Method | SR (%) | SPL (%) | Kind |
+|---|---|---|---|
+| ApexNav | 71.2 | 35.7 | open-vocabulary, zero-shot |
+| L3MVN | 65.1 | 28.4 | trained on ObjectNav |
+| **VLFM** | **63.6** | **32.5** | open-vocabulary, zero-shot |
+| VoroNav | 54.9 | 30.2 | open-vocabulary |
+| ESC | 51.6 | 26.4 | open-vocabulary |
+| SemExp | 44.8 | 20.3 | trained on ObjectNav |
+| DD-PPO | 33.5 | 15.6 | trained end-to-end |
+| ZSON | 28.7 | 13.1 | open-vocabulary |
+| VLFM + CLOSER (stop check added) | 66.1 | 34.1 | |
+
+**The most relevant number for our story (CLOSER Sec. IV-C):** native VLFM on HM3D v2 fails 36.4% of episodes;
+**19.4% are false stops** and 13.8% false rejects, so "the stopping decision accounts for over 90% of the failures".
+Adding CLOSER's check cuts false stops to 6.4%. This is the same failure our Part 1 found in ATLAS (50–89% false
+stops in unseen houses), measured independently on a different navigator.
+
+## HM3D v1 (val, 2,000 episodes), for reference
+
+| Method | VLFM Table I: SR / SPL | CLOSER Table III: SR / SPL |
+|---|---|---|
+| VLFM | 52.5 / 30.4 | 52.5 / 30.4 |
+| ESC | 39.2 / 22.3 | 43.4 / 24.1 |
+| ZSON | 25.5 / 12.6 | 25.5 / 12.6 |
+| PIRLNav (trained) | 64.1 / 27.1 | – |
+
+The two papers disagree on ESC (39.2 vs 43.4), so baseline numbers depend on who ran them. Quote the source with
+every number.
+
+## How our runs will differ from these (state this next to any comparison)
+
+| | Published (above) | Our official-benchmark runs |
+|---|---|---|
+| Episodes | all 1,000 v2 val episodes, 36 scenes | 224 v2 val episodes in 8 single-floor scenes (28 each): a subset, chosen for single floors, so not a random sample |
+| Success | within 1 m of the target (official view points), ≤ 500 steps | same (official view points, 0.1 m), 500 steps |
+| Camera | Habitat ObjectNav default | ATLAS's camera: 320×240, 90° field of view, 1.25 m high |
+| Actions | 0.25 m forward, 30° turns | 0.25 m forward, 10° turns |
+| Movement | the method's own planner | Habitat's navmesh follower (privileged, A31); a run with ATLAS's own local planner on its map is being added (`atlas_sim/local_planner.py`) |
+| Seeds | CLOSER: 3 seeds | 1 run per episode (deterministic) |
+
+So our numbers will be a **reference point, not a ranking**: a different episode subset, camera and movement. A
+fair head-to-head needs VLFM run on our exact 224 episodes, which is the port below.
+
+## Our results on the same episodes (to fill in)
+
+| Method | Episodes | SR (%) [95% Wilson] | SPL | False stops | Source |
+|---|---|---|---|---|---|
+| ATLAS's rule (paper), navmesh follower | 224 | pending | | | `outputs/objectnav/` |
+| Our stop rule, navmesh follower | 224 | pending | | | |
+| Our stop rule, ATLAS's local planner (no navmesh) | 224 | pending | | | |
+| VLFM, ported (below) | 224 | pending | | | |
+
+## Why VLFM cannot be run as published here
+
+VLFM pins PyTorch 1.12.1 + CUDA 11.3 and habitat-sim / habitat-lab 0.2.4
+([pyproject.toml](https://github.com/bdaiinstitute/vlfm/blob/main/pyproject.toml)). Plaksha's GPUs (RTX PRO 6000
+Blackwell slices, H200) need CUDA 12.x; our environment is PyTorch 2.7.1 + CUDA 12.8 with habitat-sim 0.3.3. The
+port: install its four model servers (GroundingDINO, BLIP-2 via LAVIS, MobileSAM, YOLOv7) under PyTorch 2.7, take its
+PointNav policy from habitat-baselines 0.3.x, and drive its `ITMPolicyV2` from our own episode loop on the official
+episodes. VLFM builds its own obstacle map from depth (no navmesh), which makes it a fair baseline. Results from the
+port must be labelled "VLFM, ported to PyTorch 2.7", since library changes may move its numbers.

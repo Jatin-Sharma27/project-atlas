@@ -31,6 +31,7 @@ def main():
         s = s2
     slides = re.findall(r'<section class="slide[^"]*" data-time="([^"]+)" data-notes="([^"]*)">(.*?)</section>', s, re.S)
     ex = open(os.path.join(D, "explanations.md"), encoding="utf-8").read()
+    ex = re.sub(r"\s*<!--.*?-->", "", ex, flags=re.S)       # generated-block markers (finalize_objectnav.py)
     expl = {int(n): body.strip() for n, body in re.findall(r"^## (\d+)\s*\n(.*?)(?=^## \d+|\Z)", ex, re.S | re.M)}
 
     fmt = lambda x: f"{x // 60}:{x % 60:02d}"

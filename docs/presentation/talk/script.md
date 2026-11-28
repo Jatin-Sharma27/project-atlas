@@ -590,6 +590,44 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 ### Understand it
 
+**The one point:** every part of the robot in our port is ATLAS's own code or the paper's stated values, except two additions we name: exploration and the final approach.
+
+**How to read the table:** the left column is what ATLAS does (paper or released code), the middle is what we run, the right says whether it matches. Mapping (Gaussian splatting, submaps), language features (CLIP-DINOiser, the released 24-number PCA), the planner (ATLAS's chance-constrained planner, ported), and the stop check (LLaVA-OneVision 0.5B in 4-bit, the exact question and thresholds from `check_termination`) are theirs.
+
+**The two additions and why:** ATLAS has no exploration (the frontier call is commented out in their released loop), so in a house where the target isn't in view the robot would just stand still; we added the textbook method, driving to the nearest edge of the known map (Yamauchi 1997, the same idea VLFM uses). ATLAS also stops wherever its check says yes; the official benchmark only counts a stop within about a metre of the object, so our rule drives up to 0.7 m first (Batra et al. 2020 define that success radius).
+
+**Why this slide exists:** so that the next slide's comparison is "ATLAS's stop check vs ours" and nothing else. Same mapper, same planner, same explorer, same episodes; only the stop rule changes.
+
+## 19. Official HM3D ObjectNav: ATLAS's own stop check 12%, ours 29% on the same 96 episodes  (0:40)
+
+### Say
+
+**[12:20–13:00]** Then the standard benchmark, so nobody has to trust our own scoring. Official HM3D ObjectNav episodes: the official starts, the official goal objects, 500 steps, and success only if the robot calls stop within ten centimetres of a goal view point. The paper's rule is ATLAS's own stop check, copied exactly from their code. With Habitat's path follower, eight houses, 96 episodes each: the paper's rule succeeds 12 percent of the time, ours 29. Same episodes, plus 18 points, never worse in any house, p of two in a thousand. With ATLAS's own planner the gap is the same: 4% against 20%, plus 16 points. That arm is still running, so these numbers are interim. ATLAS has no exploration of its own; the one we added still gives up early in some runs, which hurts both rules equally.
+*(139 words)*
+
+### Understand it
+
+**The one point:** on the official benchmark, scored by its own success rule, ATLAS's stop check is the weak link: our check more than doubles success on the same episodes.
+
+**The benchmark:** HM3D ObjectNav v2, the standard test for "go find a bed". Official start positions and goal objects, 500 steps, and success only if the robot calls stop within 0.1 m of one of the object's official view points (a ring of standing spots around it). We used the 8 single-floor validation houses, 12 episodes each, and ran both stop rules on every episode, so each episode is a paired comparison.
+
+**Two motion layers:** the left pair of bars uses Habitat's path follower (final); the right pair uses ATLAS's own planner with our added exploration.That arm is still running on the cluster (5 of 8 houses); the numbers on the slide are interim.
+
+**How to read the statistics:** "+18 pts [+5, +32]" is ours minus the paper's success rate, with a 95% interval from resampling whole houses (so one lucky house can't carry it). McNemar's test counts only the episodes where the two rules disagree: ours won 23, lost 6, which happens by chance about 2 times in 1,000.
+
+**Why absolute rates are low:** the 0.1 m rule is strict. About a third of our stops land within a metre of a view point but not within 0.1 m; Part 1's 2 m rule would have counted those. The ranking of the two rules is the same under both rules.
+
+**The honest caveat:** with ATLAS's planner, our added exploration still gives up early in some runs with part of the house unseen (limitation L13). That hurts both stop rules equally, so the comparison stays fair, but those success rates understate what ATLAS plus a better explorer would do.
+
+## 20. Eight abstract tasks on the paper's own house, answers fixed before any run  (0:40)
+
+### Say
+
+**[13:00–13:40]** First the paper's own house, 00824, before anything new. With the concrete word, sofa, sink, toilet, our Part 1 rule wins again, by 44 points, more than in Part 1. Then we wrote down eight abstract tasks, each a place to do something, with every accepted object picked by its ID in the house's labels. All of that was fixed before a single abstract run, together with three predictions. The first one says our own Part 1 fix will hurt: its look-alike list contains bed and sofa, which are exactly the answers for 'place to rest'.
+*(97 words)*
+
+### Understand it
+
 **The one point:** before testing anything new, we checked the port still works in the paper's own house, and we fixed the abstract tasks and their right answers in writing before any run.
 
 **Step 1 (concrete words, 00824):** six objects (sofa, bed, toilet, sink, refrigerator, dining table), 3 starts, both rules. Ours 61% vs the paper's 17%, +44 points, p = 0.008, an even bigger gap than in Part 1. The paper's rule mostly said "found" with the object on screen but 2–6 m away.
@@ -600,12 +638,12 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **Reachability:** a CPU check confirmed every accepted object is within 0.42 m of walkable floor and reachable from every start, so a failure can't be blamed on an impossible task.
 
-## 19. Official HM3D ObjectNav: ATLAS's own stop check 12%, ours 29% on the same 96 episodes  (0:40)
+## 21. Abstract wording costs our agent 50 points, and our own fix hides the answers  (0:45)
 
 ### Say
 
-**[12:20–13:00]** Then the standard benchmark, so nobody has to trust our own scoring. Official HM3D ObjectNav episodes: the official starts, the official goal objects, 500 steps, and success only if the robot calls stop within ten centimetres of a goal view point. The paper's rule is ATLAS's own stop check, copied exactly from their code. With Habitat's path follower, eight houses, 96 episodes each: the paper's rule succeeds 12 percent of the time, ours 29. Same episodes, plus 18 points, never worse in any house, p of two in a thousand. With ATLAS's own planner the gap is the same size, but that arm is provisional: we found that its exploration stops too early, fixed part of it, and the last house is still waiting for GPU time.
-*(128 words)*
+**[13:40–14:25]** Then the unchanged agent on the abstract tasks. The paper's rule gets four of twenty-four, but all four started right next to an answer; from the other nineteen starts, zero. Ours drops from 61 to 11 percent on the same starts: just saying 'place to wash your hands' instead of 'sink' costs 50 points. And prediction one came true. Look at the video: couches and beds are in view, the green band at the bottom, but the heatmap stays dark blue, LLaVA is never asked, and it runs out of steps. Our look-alike list was pushing the answers into the 'not this' column. The paper names this limit; this is its first measurement.
+*(114 words)*
 
 ### Understand it
 
@@ -619,12 +657,12 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **Why it matters:** it is a design assumption breaking (the task names one object), not a bug, and it tells us exactly what the fix must do: give CLIP object words, and keep those words out of the look-alike list.
 
-## 20. Eight abstract tasks on the paper's own house, answers fixed before any run  (0:40)
+## 22. LLM words: ours 4 → 9 of 24, the paper's rule stays at 4  (0:50)
 
 ### Say
 
-**[13:00–13:40]** First the paper's own house, 00824, before anything new. With the concrete word, sofa, sink, toilet, our Part 1 rule wins again, by 44 points, more than in Part 1. Then we wrote down eight abstract tasks, each a place to do something, with every accepted object picked by its ID in the house's labels. All of that was fixed before a single abstract run, together with three predictions. The first one says our own Part 1 fix will hurt: its look-alike list contains bed and sofa, which are exactly the answers for 'place to rest'.
-*(97 words)*
+**[14:25–15:15]** So we did what the paper suggests and let a language model break the task down, once, before any run, seeing only the phrase. The 7-billion-parameter model turns 'place to rest' into bed, couch, chair, ottoman. CLIP scores those words, the look-alike list drops anything that means the same, and LLaVA is asked about the objects. Same start as before: now the couch lights up and it succeeds. Over all 24: ours goes from 4 to 9, and closes 89 percent of the gap back to the concrete words. The paper's rule gets exactly the same four as before: its heatmap improves too, but it still stops on the first yes, so better words can't help it. That's the second time the stop rule turns out to be the bottleneck.
+*(131 words)*
 
 ### Understand it
 
@@ -636,12 +674,12 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **Honest caveat:** +21 points with p = 0.18 on 24 pairs: the direction is clear but one house is not enough, which is why we ran seven more (next slides). The 0.5B model the paper uses as its checker could not do the decomposition reliably.
 
-## 21. Abstract wording costs our agent 50 points, and our own fix hides the answers  (0:45)
+## 23. What's left: wrong LLM words; imagining before driving saves nothing  (0:40)
 
 ### Say
 
-**[13:40–14:25]** Then the unchanged agent on the abstract tasks. The paper's rule gets four of twenty-four, but all four started right next to an answer; from the other nineteen starts, zero. Ours drops from 61 to 11 percent on the same starts: just saying 'place to wash your hands' instead of 'sink' costs 50 points. And prediction one came true. Look at the video: couches and beds are in view, the green band at the bottom, but the heatmap stays dark blue, LLaVA is never asked, and it runs out of steps. Our look-alike list was pushing the answers into the 'not this' column. The paper names this limit; this is its first measurement.
-*(114 words)*
+**[15:15–15:55]** What's left is mostly the words themselves. For 'warm up on a cold evening' the model listed couch first. CLIP finds a couch, LLaVA is right that it is a couch, and the robot stops there. Six of our thirteen wrong stops are like that: the check is right, the word is wrong. We also built the paper's other idea, rendering a view of a candidate from the robot's own map before driving to it. Before spending GPU hours we measured how much it could save: zero. Every long drive ended in a correct confirmation, because candidates are usually picked within reach. So we report it as a measured negative and didn't run it.
+*(115 words)*
 
 ### Understand it
 
@@ -652,20 +690,6 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 **Render before driving:** we built it properly: the robot renders its own Gaussian-splat map (only what it has seen) from the spot it would check from, and asks LLaVA about that picture before walking there. Before spending GPU hours we measured the room for gain on Step 4: of 2,638 steps, 0 were spent driving to a candidate that was later rejected; every long drive ended in a correct confirmation, because candidates are usually picked within 2.5 m. A rule that skips drives could only lose true answers, so we report it as a measured negative (A65) instead of running it.
 
 **What it would take:** ranking the words by how well they fit the task, or a check of the task itself ("is this a place to warm up?") once the object is confirmed. Left as future work.
-
-## 22. LLM words: ours 4 → 9 of 24, the paper's rule stays at 4  (0:50)
-
-### Say
-
-**[14:25–15:15]** So we did what the paper suggests and let a language model break the task down, once, before any run, seeing only the phrase. The 7-billion-parameter model turns 'place to rest' into bed, couch, chair, ottoman. CLIP scores those words, the look-alike list drops anything that means the same, and LLaVA is asked about the objects. Same start as before: now the couch lights up and it succeeds. Over all 24: ours goes from 4 to 9, and closes 89 percent of the gap back to the concrete words. The paper's rule gets exactly the same four as before: its heatmap improves too, but it still stops on the first yes, so better words can't help it. That's the second time the stop rule turns out to be the bottleneck.
-*(131 words)*
-
-## 23. What's left: wrong LLM words; imagining before driving saves nothing  (0:40)
-
-### Say
-
-**[15:15–15:55]** What's left is mostly the words themselves. For 'warm up on a cold evening' the model listed couch first. CLIP finds a couch, LLaVA is right that it is a couch, and the robot stops there. Six of our thirteen wrong stops are like that: the check is right, the word is wrong. We also built the paper's other idea, rendering a view of a candidate from the robot's own map before driving to it. Before spending GPU hours we measured how much it could save: zero. Every long drive ended in a correct confirmation, because candidates are usually picked within reach. So we report it as a measured negative and didn't run it.
-*(115 words)*
 
 ---
 
