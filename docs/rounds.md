@@ -618,3 +618,44 @@ there, now significant). The 00824 result was not a one-house accident. The new 
 **Caveats.** Words are from one prompt, one model (7B, made once offline on a cluster GPU, no LLM loaded during
 runs) and are 12 of 32 correct under the written rule (`docs/limitations_and_extensions.md`). Single-floor houses
 only (L9). Peak GPU 17.0 GB fits the 20 GB card but leaves ~3 GB, less than the earlier 14–16 GB estimate.
+
+# Official HM3D ObjectNav v2 (val): paper's stop rule vs ours (25-28 Nov 2026)
+
+Question: does the gain from our stop rule (Part 1) survive the official benchmark, scored by its own success rule?
+Setup: 8 single-floor HM3D val houses (00813 00824 00827 00848 00853 00871 00876 00880) x 12 evenly spaced official
+episodes x 2 stop rules; 500 steps; success = stop called with geodesic distance <= 0.1 m to a goal view point; SPL
+with the episode's geodesic start distance. Stop check exactly as released (LLaVA-OneVision 0.5B 4-bit NF4,
+`check_termination`, A76/A78). Two motion arms: Habitat's path follower (navmesh, as rounds 1-7) and ATLAS's own
+chance-constrained planner on the robot's map (port, A76) with our frontier exploration added (ATLAS has none, A8).
+Report: `python scripts/report_objectnav.py` -> `outputs/objectnav_report/`; plot `scripts/plot_objectnav.py`.
+
+**Habitat path follower (final, jobs 17086-17283).**
+
+| | paper's rule | ours |
+|---|---|---|
+| official success | 11/96 = 12% [6%, 19%] | **28/96 = 29% [21%, 39%]** |
+| SPL | 0.035 | 0.166 |
+| main failure | stopped at the wrong place 36 | stopped within 1 m but not 0.1 m: 30 |
+
+Paired: ours - paper **+18 pts [+5, +32]**, 23 won / 6 lost, McNemar p = 0.0023, better in 5 houses, worse in none.
+
+**ATLAS's planner (v3, after the exploration fixes A81, A83; RUNNING).**
+
+| | paper's rule | ours |
+|---|---|---|
+| official success | {{ATLAS_PAPER_SR}} | {{ATLAS_OURS_SR}} |
+| SPL | {{ATLAS_PAPER_SPL}} | {{ATLAS_OURS_SPL}} |
+| gave up (explored everything) | - | {{ATLAS_OURS_GAVEUP}} |
+
+Paired: ours - paper {{ATLAS_DIFF}}; ATLAS planner vs follower, paper's rule {{PL_PAPER}}, ours {{PL_OURS}}.
+Interim (5 houses, 49-51 episodes, 28 Nov): paper 2/49 = 4%, ours 10/51 = 20%, +16 pts [+5, +30], p = 0.02.
+
+**What this shows.** The ordering from Part 1 holds on the official benchmark with the official rule, with either
+motion layer: ATLAS's own "one yes ends the task" check is the weak link. Absolute rates are low for both rules,
+partly because the official 0.1 m rule fails stops that land within a metre of the object (30 of ours with the
+follower), which Part 1's 2 m rule counted.
+
+**Caveats.** 12 episodes per house, single-floor houses only (L9). With ATLAS's planner, our added exploration still
+gives up early in about a quarter of our-rule runs with part of the house unseen (A84, L13), so that arm understates
+what ATLAS plus a good explorer would do; both rules share the same explorer, so the comparison between rules is
+paired and fair. GPU: 24 GB MIG slices; two episodes needed more than 24 GB (A80, A84).
