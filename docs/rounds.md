@@ -234,6 +234,14 @@ object). Our stop rule (contrastive CLIP + a 3 m crop check from two viewpoints 
 | Cluster bootstrap of the paired difference | Efron & Tibshirani 1993; clusters = start positions (A51) | Same episodes for both rules; starts closer than 1 m are not independent |
 | Exact McNemar test | McNemar 1947 | Paired yes/no outcomes on identical episodes |
 
+**Part 1 at the challenge's 1 m radius (added 28 Nov, no new runs; `python scripts/rescore_radius.py` ->
+`outputs/stats/radius.md`).** Same saved end points, 1 m instead of 2 m. Over the three unseen houses: paper's rule
+6/54 = 11%, ours 21/54 = 39%, 17 vs 2 discordant, McNemar p = 0.0007 (at 2 m: 35% vs 70%, p = 0.0002). The gain holds
+at 1 m in both ReplicaCAD layouts (11 -> 56%, 0 -> 50%). It does not in the MP3D house (paper 22%, ours 11%, 0 vs 2,
+p = 0.5) and the apartment scores 0 for both: in those rounds ours confirmed from about 1.5-2.5 m and did not yet
+drive up to the object (the final approach came later, A48). The official ObjectNav runs (0.1 m to a view point) are
+the strict test.
+
 **What Part 2 inherits from Part 1:** the stop rule (as the verifier of whatever the robot finds), the ground-truth and
 label-check pipeline, the paired statistics, the competitive ratio, and the logging / 3-panel video tooling.
 
