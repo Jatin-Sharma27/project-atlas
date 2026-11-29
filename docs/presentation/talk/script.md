@@ -602,7 +602,7 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 ### Say
 
-**[12:20–13:00]** Then the standard benchmark, so nobody has to trust our own scoring. Official HM3D ObjectNav episodes: the official starts, the official goal objects, 500 steps, and success only if the robot calls stop within ten centimetres of a goal view point. The paper's rule is ATLAS's own stop check, copied exactly from their code. With Habitat's path follower, eight houses, 96 episodes each: the paper's rule succeeds 12 percent of the time, ours 29. Same episodes, plus 18 points, never worse in any house, p of two in a thousand. With ATLAS's own planner the gap is the same: 4% against 20%, plus 16 points. That arm is still running, so these numbers are interim. ATLAS has no exploration of its own; the one we added still gives up early in some runs, which hurts both rules equally.
+**[12:20–13:00]** Then the standard benchmark, so nobody has to trust our own scoring. Official HM3D ObjectNav episodes: the official starts, the official goal objects, 500 steps, and success only if the robot calls stop within ten centimetres of a goal view point. The paper's rule is ATLAS's own stop check, copied exactly from their code. With Habitat's path follower, eight houses, 96 episodes each: the paper's rule succeeds 12 percent of the time, ours 29. Same episodes, plus 18 points, never worse in any house, p of two in a thousand. With ATLAS's own planner the gap is the same: 5% against 18%, plus 14 points. That arm is still running, so these numbers are interim. ATLAS has no exploration of its own; the one we added still gives up early in some runs, which hurts both rules equally.
 *(139 words)*
 
 ### Understand it
