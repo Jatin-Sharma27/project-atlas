@@ -560,7 +560,7 @@ Full table, sources and reasons: `docs/limitations_and_extensions.md`, "Reproduc
 |---|---|---|---|
 | Table 6 peak GPU, 2 m / 5 m / none | 9.68 / 12.51 / 16.32 GB | 6.95 / 7.69 / 10.73 GB | ordering and ratio (1.54× vs 1.69×) reproduced |
 | render PSNR / SSIM / depth RMSE | 20.69 / 0.80 / 0.33 m (outdoor) | 22.8 / 0.79 / 0.12 m | reproduced |
-| Fig. 15 collision check | linear, > 1 s at 10⁷ | slope 1.19, 1.3 s at 10⁷ | reproduced |
+| Fig. 15 collision check | linear, > 1 s at 10⁷ | log-log slope 1.03 from 10⁶ up (1.19 over 10⁵–2×10⁷), 1.3 s at 10⁷ | reproduced |
 | 3D segmentation mIoU | 0.15 (ScanNet, 20 classes) | 0.021 (68 HM3D classes) | not comparable (ScanNet licence) |
 | time per frame | 0.21 s | 0.56 s | slower (quarter GPU) |
 
@@ -568,9 +568,9 @@ Full table, sources and reasons: `docs/limitations_and_extensions.md`, "Reproduc
 
 1. **The r* cut-off does not speed up a GPU collision check.** Selecting the Gaussians within r* touches all of them, so it costs as much as checking them all.
 2. **Submaps cut peak memory by 35% here**, but this house fits the robot's 20 GB card even without them.
-3. **The 24-number features confuse close words:** "sofa", "bed" and "dining table" retrieve the same region (A67).
+3. **The 24-number features confuse close words:** in the final Fig. 12 run (job 17007) only bed and dining table retrieve the right region; sofa retrieves the bedroom, and refrigerator, toilet and fireplace unrelated regions (A67, A70).
 
-Fig. 12 rendered empty on the first run because the region was in an offloaded submap (A67). It is being re-run on a map without submaps.
+Fig. 12 rendered empty on the first two runs (offloaded submap, A67; no region nodes without submaps, A70); job 17007 produced 6 usable renders that match the real views (`outputs/repro/fig12_render_vs_real.jpg`).
 
 ## New direction: drop LLM words a robot-sized model scores as a poor fit (24 Nov 2026; method frozen before the run)
 

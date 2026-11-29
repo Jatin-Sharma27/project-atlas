@@ -106,7 +106,7 @@ upstream code or value is used unchanged; anything else says what differs and wh
 | Region / object relevance thresholds (which map regions become planner nodes) | code defaults 0.5 / 0.7 (`active_gs.py`); the released launch file loads `local_planner.yaml`, which sets both to 0 | 0.3 / 0.5, our choice in the first port (commit bf5126e), not documented until A85. Shared by both stop rules | deviation, stated (A85) |
 | Discrete planner rate | 0.2 Hz, every 5 mapping iterations (Sec. III.C) | every 2nd map update (every 8 moves, about 0.5 Hz) | deviation, stated (A85) |
 | Hierarchy / regions | agglomerative tree, depth 3, <= 100 leaves | ported `clustering.py` | same |
-| Discrete planner | topological graph over submap and region nodes, maximise relevancy under a travel budget | ported `topological_graph.py` (`atlas_sim/planner.py`, PORT-marked changes only) | same |
+| Discrete planner | topological graph over submap and region nodes, maximise relevancy under a travel budget | ported `topological_graph.py` (`atlas_sim/planner.py`, PORT-marked changes only); region centres transformed once, where upstream applies `first_cam2world` a second time to coordinates already in the world frame (A7) | same, one fix |
 | Exploration | none (planner visits nodes already in the map; Gaussian-frontier call commented out, and the 'nearest unvisited 5 m cell' it computes is never added to the graph) | needed in Habitat or the robot stalls (A8): navmesh samples (rounds 1-7, privileged); with ATLAS's planner, nearest frontier of the robot's own map (Yamauchi 1997, as used for ObjectNav by VLFM, Yokoyama et al. 2024) (A76) | added, literature method |
 | Local planner | mpl_py motion primitives, 3-sigma Gaussian collision rule, `local_planner.yaml` | vendored mpl_py unchanged + Habitat glue (A72-A73); robot_size 0.67 m (Clearpath Jackal 508 x 430 mm, circumscribed radius 0.334 m; yaml 1.2 cannot pass 1 m doors; the paper's 0.7 m radius is the r* parameter); start-collision escape | ported, stated |
 | Rounds 1-7 local planner | (as above) | Habitat navmesh follower (privileged) | deviation, stated in every result |
@@ -139,7 +139,7 @@ a fixed coverage trajectory (14 farthest-point waypoints on the navmesh, a 360°
 | **Table 4 3D segmentation** mIoU / mAcc / F-mIoU | 0.15 / 0.27 / 0.16 (ScanNet, 20 classes) | 0.021 / 0.061 / 0.057 (68 classes) | **no** (dataset and classes differ) | ScanNet needs the user to accept its licence; HM3D labels 68 fine classes here |
 | **Fig. 15** collision-check time vs number of Gaussians | linear, > 1 s at 10⁷ | log-log slope 1.03 (≥ 10⁶); **1.3 s at 10⁷**, 2.6 s at 2×10⁷ | **yes** (criterion: slope 0.8–1.25 and > 1 s at 10⁷) | – |
 | Eq. 2–4 r* (collision radius, by bisection) | r = 5 m (Table 2, ρ = 1250 m⁻³) | 5.12–5.31 m (Table 2 values, 2.5–10 M Gaussians) | **yes** (within 10%) | closed form checked against scipy |
-| Fig. 12 render of the most relevant region | qualitative | runs 1–2 failed (A67, A70); fixed run job 17007 | pending | – |
+| Fig. 12 render of the most relevant region | qualitative | runs 1–2 failed (A67, A70); job 17007: 6 usable renders matching the real views; the right region retrieved for 2 of 6 queries (bed, dining table) | **yes** (render); retrieval 2 of 6 | 24-number PCA features (L5) |
 
 **Not reproducible here:** Table 3 (real robot; our simulated competitive ratio is in Part 1), Table 5 (needs the
 authors' robot logs with LiDAR ground truth), Table 4 on ScanNet itself (needs the user to accept ScanNet's licence),
