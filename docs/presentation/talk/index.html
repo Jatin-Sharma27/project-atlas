@@ -570,26 +570,26 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
   </div>
   <div class="footer"><span>ATLAS in Habitat · reproduction · outputs/repro/report.md</span><span class="pg"></span></div>
 </section>
-<section class="slide" data-time="0:30" data-notes="<b>[11:50–12:20]</b> Before trusting any of these numbers: how close is our port to ATLAS? We went through their released code component by component. Mapping, the language features, the submaps, the planners and the stop check are their code or their exact values; the stop check even asks LLaVA the same sentence, grammar included. Two things are added, because the paper doesn't have them and the benchmark needs them: exploration, using the classic frontier method, and a final approach to the object, because the official rule needs the robot within about a metre. Everything the paper leaves unstated, we decided from their code, the robot's spec sheet or the literature, and wrote down before seeing results.">
+<section class="slide" data-time="0:30" data-notes="<b>[11:50–12:20]</b> Before trusting any of these numbers: how close is our port to ATLAS? We went through their released code component by component. Mapping, the language features, the planners and the stop check are their code; the stop check is copied exactly, even the sentence it asks LLaVA, grammar included. Three settings differ and are on the slide: the local map radius is 6 metres instead of 10, the planner's relevance thresholds are ours, and it replans a bit more often. All three are shared by both stop rules. Two things are added, because the paper doesn't have them and the benchmark needs them: exploration, using the classic frontier method, and a final approach to the object, because the official rule needs the robot within about a metre. Everything the paper leaves unstated, we decided from their code, the robot's spec sheet or the literature, and wrote down before seeing results.">
   <div class="kicker">Part 2 · How faithful is the port?</div>
-  <h2>ATLAS component by component: their code or values, except two stated additions</h2>
+  <h2>ATLAS component by component: their code, two additions, three settings that differ</h2>
   <div class="figbox" style="align-items:stretch;overflow:auto">
     <table>
       <thead><tr><th>component</th><th>ATLAS (paper / released code)</th><th>our port</th><th>status</th></tr></thead>
       <tbody>
         <tr><td><b>Language features</b></td><td>CLIP-DINOiser, 512-d, PCA to 24-d</td><td>same model, the paper's released PCA</td><td>same</td></tr>
         <tr><td><b>Mapping</b></td><td>3D Gaussian splatting, 320×240, depth ≤ 5 m</td><td>same settings</td><td>same</td></tr>
-        <tr><td><b>Submaps</b></td><td>2 m; local map radius 10 m</td><td>2 m; 10 m (was 5 m before job 17086)</td><td>fixed</td></tr>
-        <tr><td><b>Hierarchy, discrete planner</b></td><td>region tree; topological graph</td><td>ported code, marked changes only</td><td>same</td></tr>
+        <tr><td><b>Submaps</b></td><td>2 m; local map radius 10 m</td><td>2 m; 10 m in the Table 6 rerun, <b>6 m in all navigation runs</b></td><td>differs, stated</td></tr>
+        <tr><td><b>Hierarchy, discrete planner</b></td><td>region tree; topological graph; 0.2 Hz</td><td>ported code; relevance thresholds 0.3 / 0.5 (release: 0 / 0), every ~2 s</td><td>same code, settings differ</td></tr>
         <tr><td><b>Local planner</b></td><td>motion primitives on the Gaussian map</td><td>vendored unchanged; Jackal footprint 0.67 m</td><td>same + glue</td></tr>
         <tr><td><b>Stop check</b></td><td>LLaVA-OV 0.5B 4-bit; rel. &gt; 0.7, &lt; 6 m, every 11th frame</td><td>copied verbatim, incl. the question</td><td>same</td></tr>
-        <tr><td><b>Exploration</b></td><td>none in the released code</td><td>nearest frontier of the robot's own map</td><td>added (Yamauchi 1997)</td></tr>
+        <tr><td><b>Exploration</b></td><td>none in the released code</td><td>ATLAS-planner arm: nearest frontier of the robot's own map; follower arm: Habitat navmesh samples (privileged)</td><td>added (Yamauchi 1997)</td></tr>
         <tr><td><b>Final approach</b></td><td>stops where LLaVA says yes</td><td>drive to 0.7 m (success needs ~1 m)</td><td>added (Batra 2020)</td></tr>
         <tr><td><b>Robot / sensor</b></td><td>Jackal, ZED, RTX 4000 Ada 20 GB</td><td>simulated camera, 24 GB GPU slice</td><td>simulator</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="small muted" style="margin:6px 0 0">Full table with reasons: <code>docs/limitations_and_extensions.md</code>, "Port fidelity" (log A72–A78).</p>
+  <p class="small muted" style="margin:6px 0 0">Full table with reasons: <code>docs/limitations_and_extensions.md</code>, "Port fidelity" (log A72–A78, A85).</p>
   <div class="footer"><span>ATLAS in Habitat · port fidelity</span><span class="pg"></span></div>
 </section>
 <section class="slide" data-time="0:40" data-notes="<b>[12:20–13:00]</b> Then the standard benchmark, so nobody has to trust our own scoring. Official HM3D ObjectNav episodes: the official starts, the official goal objects, 500 steps, and success only if the robot calls stop within ten centimetres of a goal view point. The paper's rule is ATLAS's own stop check, copied exactly from their code. With Habitat's path follower, eight houses, 96 episodes each: the paper's rule succeeds 12 percent of the time, ours 29. Same episodes, plus 18 points, never worse in any house, p of two in a thousand. With ATLAS's own planner the gap is the same: 5% against 20%, plus 15 points. ATLAS has no exploration of its own; the one we added still gives up early in some runs, which hurts both rules equally.">

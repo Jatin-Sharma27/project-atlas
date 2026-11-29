@@ -11,7 +11,9 @@ dl.fbaipublicfiles.com/habitat/data/datasets/objectnav/hm3d/v2/objectnav_hm3d_v2
     geodesic start distance (Anderson et al. 2018)
   - step limit 500 (official)
 Kept from our port (stated as deviations): ATLAS's camera (320x240, 90 deg HFOV, 1.25 m), our action sizes (0.25 m,
-10 deg), Habitat path planning (not ATLAS's planner), single-floor houses only.
+10 deg), local map radius 6 m and planner relevance thresholds 0.3 / 0.5 (A85), single-floor houses only.
+Motion: --local-planner navmesh (Habitat path follower; exploration samples the navmesh, privileged) or atlas
+(ATLAS's motion-primitive planner on the robot's own map; exploration = nearest frontier of that map).
 
   python scripts/run_objectnav.py --scene 00824-Dd4bFSTQ8gi --rules paper ours --out outputs/objectnav/00824-Dd4bFSTQ8gi
 """
