@@ -23,7 +23,7 @@ Each slide below has **Say** (the spoken script, timed) and **Understand it** (w
 | 15 | Part 1 as a journey: each round's answer raised the next question | 0:35 |
 | 16 | From fixing ATLAS to extending it: tasks its authors say it can't do | 0:35 |
 | 17 | Reproducing ATLAS: collision check reproduced, memory not on the paper's own camera path, the rest not comparable | 0:45 |
-| 18 | ATLAS component by component: their code or values, except two stated additions | 0:30 |
+| 18 | ATLAS component by component: their code, two additions, three settings that differ | 0:30 |
 | 19 | Official HM3D ObjectNav: ATLAS's own stop check 12%, ours 29% on the same 96 episodes | 0:40 |
 | 20 | Eight abstract tasks on the paper's own house, answers fixed before any run | 0:40 |
 | 21 | Abstract wording costs our agent 50 points, and our own fix hides the answers | 0:45 |
@@ -581,20 +581,22 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **Not reproduced:** 3D segmentation mIoU is 0.02 against the paper's 0.15, because HM3D labels 68 fine classes and ScanNet (the paper's dataset) needs a licence we don't have. The same weakness shows up in region search: "sofa", "bed" and "dining table" all retrieve the same bedroom, which is why our stop rule lets LLaVA decide. Tables 3 and 5 need the real robot.
 
-## 18. ATLAS component by component: their code or values, except two stated additions  (0:30)
+## 18. ATLAS component by component: their code, two additions, three settings that differ  (0:30)
 
 ### Say
 
-**[11:50–12:20]** Before trusting any of these numbers: how close is our port to ATLAS? We went through their released code component by component. Mapping, the language features, the submaps, the planners and the stop check are their code or their exact values; the stop check even asks LLaVA the same sentence, grammar included. Two things are added, because the paper doesn't have them and the benchmark needs them: exploration, using the classic frontier method, and a final approach to the object, because the official rule needs the robot within about a metre. Everything the paper leaves unstated, we decided from their code, the robot's spec sheet or the literature, and wrote down before seeing results.
-*(115 words)*
+**[11:50–12:20]** Before trusting any of these numbers: how close is our port to ATLAS? We went through their released code component by component. Mapping, the language features, the planners and the stop check are their code; the stop check is copied exactly, even the sentence it asks LLaVA, grammar included. Three settings differ and are on the slide: the local map radius is 6 metres instead of 10, the planner's relevance thresholds are ours, and it replans a bit more often. All three are shared by both stop rules. Two things are added, because the paper doesn't have them and the benchmark needs them: exploration, using the classic frontier method, and a final approach to the object, because the official rule needs the robot within about a metre. Everything the paper leaves unstated, we decided from their code, the robot's spec sheet or the literature, and wrote down before seeing results.
+*(151 words)*
 
 ### Understand it
 
 **The one point:** every part of the robot in our port is ATLAS's own code or the paper's stated values, except two additions we name: exploration and the final approach.
 
-**How to read the table:** the left column is what ATLAS does (paper or released code), the middle is what we run, the right says whether it matches. Mapping (Gaussian splatting, submaps), language features (CLIP-DINOiser, the released 24-number PCA), the planner (ATLAS's chance-constrained planner, ported), and the stop check (LLaVA-OneVision 0.5B in 4-bit, the exact question and thresholds from `check_termination`) are theirs.
+**How to read the table:** the left column is what ATLAS does (paper or released code), the middle is what we run, the right says whether it matches. Mapping (Gaussian splatting, 2 m submaps), language features (CLIP-DINOiser, the released 24-number PCA), the planner code (topological graph and ATLAS's chance-constrained planner, ported), and the stop check (LLaVA-OneVision 0.5B in 4-bit, the exact question and thresholds from `check_termination`) are theirs.
 
-**The two additions and why:** ATLAS has no exploration (the frontier call is commented out in their released loop), so in a house where the target isn't in view the robot would just stand still; we added the textbook method, driving to the nearest edge of the known map (Yamauchi 1997, the same idea VLFM uses). ATLAS also stops wherever its check says yes; the official benchmark only counts a stop within about a metre of the object, so our rule drives up to 0.7 m first (Batra et al. 2020 define that success radius).
+**Three settings differ (found in the final audit, A85):** the local map radius is 6 m in all navigation runs, not the paper's 10 m (only the Table 6 rerun used 10 m); the thresholds for which regions become planner nodes are 0.3 / 0.5 (code defaults 0.5 / 0.7, their launch file 0 / 0); the discrete planner runs about every 2 s instead of every 5 s. All three apply to both stop rules equally, so the comparison on the next slide is unaffected; the absolute success rates could shift a little.
+
+**The two additions and why:** ATLAS has no exploration (the frontier call is commented out in their released loop), so in a house where the target isn't in view the robot would just stand still; with ATLAS's planner we added the textbook method, driving to the nearest edge of the known map (Yamauchi 1997, the same idea VLFM uses). The Habitat-follower arm explores by sampling Habitat's navigation mesh, which knows the whole house: privileged, but the same for both stop rules. ATLAS also stops wherever its check says yes; the official benchmark only counts a stop within about a metre of the object, so our rule drives up to 0.7 m first (Batra et al. 2020 define that success radius).
 
 **Why this slide exists:** so that the next slide's comparison is "ATLAS's stop check vs ours" and nothing else. Same mapper, same planner, same explorer, same episodes; only the stop rule changes.
 
