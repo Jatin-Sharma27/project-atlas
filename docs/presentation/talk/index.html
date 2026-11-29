@@ -592,11 +592,11 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
   <p class="small muted" style="margin:6px 0 0">Full table with reasons: <code>docs/limitations_and_extensions.md</code>, "Port fidelity" (log A72–A78).</p>
   <div class="footer"><span>ATLAS in Habitat · port fidelity</span><span class="pg"></span></div>
 </section>
-<section class="slide" data-time="0:40" data-notes="<b>[12:20–13:00]</b> Then the standard benchmark, so nobody has to trust our own scoring. Official HM3D ObjectNav episodes: the official starts, the official goal objects, 500 steps, and success only if the robot calls stop within ten centimetres of a goal view point. The paper's rule is ATLAS's own stop check, copied exactly from their code. With Habitat's path follower, eight houses, 96 episodes each: the paper's rule succeeds 12 percent of the time, ours 29. Same episodes, plus 18 points, never worse in any house, p of two in a thousand. With ATLAS's own planner the gap is the same: 5% against 18%, plus 14 points. That arm is still running, so these numbers are interim. ATLAS has no exploration of its own; the one we added still gives up early in some runs, which hurts both rules equally.">
+<section class="slide" data-time="0:40" data-notes="<b>[12:20–13:00]</b> Then the standard benchmark, so nobody has to trust our own scoring. Official HM3D ObjectNav episodes: the official starts, the official goal objects, 500 steps, and success only if the robot calls stop within ten centimetres of a goal view point. The paper's rule is ATLAS's own stop check, copied exactly from their code. With Habitat's path follower, eight houses, 96 episodes each: the paper's rule succeeds 12 percent of the time, ours 29. Same episodes, plus 18 points, never worse in any house, p of two in a thousand. With ATLAS's own planner the gap is the same: 6% against 23%, plus 17 points. That arm is still running, so these numbers are interim. ATLAS has no exploration of its own; the one we added still gives up early in some runs, which hurts both rules equally.">
   <div class="kicker">Part 2 · Official benchmark</div>
   <h2>Official HM3D ObjectNav: ATLAS's own stop check 12%, ours 29% on the same 96 episodes</h2>
   <div style="display:grid;grid-template-rows:1.3fr 1fr;gap:12px;min-height:0;flex:1">
-    <div class="figbox"><img class="fig" src="img/objectnav.png" alt="Official HM3D ObjectNav v2 val success rates: Habitat path follower 12% with the paper's stop check and 29% with ours; ATLAS's own planner 5% and 18% (interim) (interim) (interim) (interim). Right: how episodes ended for each planner and stop rule."></div>
+    <div class="figbox"><img class="fig" src="img/objectnav.png" alt="Official HM3D ObjectNav v2 val success rates: Habitat path follower 12% with the paper's stop check and 29% with ours; ATLAS's own planner 6% and 23% (interim) (interim) (interim) (interim) (interim). Right: how episodes ended for each planner and stop rule."></div>
     <div class="cols" style="grid-template-columns:1fr 1fr;min-height:0">
       <div class="card new" style="gap:4px">
         <h3>Final: Habitat path follower</h3>
@@ -607,11 +607,11 @@ ul.tight { gap: 5px; } ul.tight li { font-size: 18.5px; line-height: 1.33; }
       </div>
       <!-- on:begin card-atlas -->
       <div class="card warn" style="gap:4px">
-        <h3>Interim: ATLAS's own planner (5 of 8 houses)</h3>
-        <ul class="tight"><li>paper's rule <b>3/58 = 5%</b>; ours <b>11/60 = 18%</b></li>
-        <li>+14 pts [+5, +26], 10 vs 2 discordant, p = 0.039; better in 4 houses, worse in 0</li>
-        <li>ATLAS has no exploration; ours (nearest frontier of its own map) still gives up early in 17 of 60 runs (L13)</li>
-        <li>vs the Habitat follower on the same episodes, our rule: -13 pts [-17, -10], McNemar p = 0.12</li></ul>
+        <h3>Interim: ATLAS's own planner (7 of 8 houses)</h3>
+        <ul class="tight"><li>paper's rule <b>5/82 = 6%</b>; ours <b>19/84 = 23%</b></li>
+        <li>+17 pts [+8, +26], 16 vs 2 discordant, p = 0.0013; better in 6 houses, worse in 0</li>
+        <li>ATLAS has no exploration; ours (nearest frontier of its own map) still gives up early in 22 of 84 runs (L13)</li>
+        <li>vs the Habitat follower on the same episodes, our rule: -11 pts [-19, -1], McNemar p = 0.15</li></ul>
       </div>
       <!-- on:end card-atlas -->
     </div>
