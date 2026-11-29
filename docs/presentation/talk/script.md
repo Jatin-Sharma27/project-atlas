@@ -602,8 +602,8 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 ### Say
 
-**[12:20–13:00]** Then the standard benchmark, so nobody has to trust our own scoring. Official HM3D ObjectNav episodes: the official starts, the official goal objects, 500 steps, and success only if the robot calls stop within ten centimetres of a goal view point. The paper's rule is ATLAS's own stop check, copied exactly from their code. With Habitat's path follower, eight houses, 96 episodes each: the paper's rule succeeds 12 percent of the time, ours 29. Same episodes, plus 18 points, never worse in any house, p of two in a thousand. With ATLAS's own planner the gap is the same: 6% against 23%, plus 17 points. That arm is still running, so these numbers are interim. ATLAS has no exploration of its own; the one we added still gives up early in some runs, which hurts both rules equally.
-*(139 words)*
+**[12:20–13:00]** Then the standard benchmark, so nobody has to trust our own scoring. Official HM3D ObjectNav episodes: the official starts, the official goal objects, 500 steps, and success only if the robot calls stop within ten centimetres of a goal view point. The paper's rule is ATLAS's own stop check, copied exactly from their code. With Habitat's path follower, eight houses, 96 episodes each: the paper's rule succeeds 12 percent of the time, ours 29. Same episodes, plus 18 points, never worse in any house, p of two in a thousand. With ATLAS's own planner the gap is the same: 5% against 20%, plus 15 points. ATLAS has no exploration of its own; the one we added still gives up early in some runs, which hurts both rules equally.
+*(129 words)*
 
 ### Understand it
 
@@ -611,7 +611,7 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 **The benchmark:** HM3D ObjectNav v2, the standard test for "go find a bed". Official start positions and goal objects, 500 steps, and success only if the robot calls stop within 0.1 m of one of the object's official view points (a ring of standing spots around it). We used the 8 single-floor validation houses, 12 episodes each, and ran both stop rules on every episode, so each episode is a paired comparison.
 
-**Two motion layers:** the left pair of bars uses Habitat's path follower (final); the right pair uses ATLAS's own planner with our added exploration.That arm is still running on the cluster (7 of 8 houses); the numbers on the slide are interim.
+**Two motion layers:** the left pair of bars uses Habitat's path follower (final); the right pair uses ATLAS's own planner with our added exploration.Both arms are complete (8 houses, 96 episodes each).
 
 **How to read the statistics:** "+18 pts [+5, +32]" is ours minus the paper's success rate, with a 95% interval from resampling whole houses (so one lucky house can't carry it). McNemar's test counts only the episodes where the two rules disagree: ours won 23, lost 6, which happens by chance about 2 times in 1,000.
 

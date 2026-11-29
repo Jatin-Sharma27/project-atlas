@@ -101,7 +101,7 @@ ATLAS planner vs Habitat follower (same episodes): paper's rule {ci(c_pp)}, p = 
 """)
 
     # --- slide 19 card, spoken note, alt text ------------------------------------------------------------------------
-    head = "ATLAS's own planner" if final else f"Interim: ATLAS's own planner ({ao['houses']} of 8 houses)"
+    head = "Final: ATLAS's own planner" if final else f"Interim: ATLAS's own planner ({ao['houses']} of 8 houses)"
     card = f"""
       <div class="card{' new' if final else ' warn'}" style="gap:4px">
         <h3>{head}</h3>
@@ -117,7 +117,7 @@ ATLAS planner vs Habitat follower (same episodes): paper's rule {ci(c_pp)}, p = 
            + ("" if final else "That arm is still running, so these numbers are interim. ")
            + "ATLAS has no exploration of its own; the one we added still gives up early in some runs, which hurts both rules equally.")
     s = re.sub(r"With ATLAS's own planner[^\"]*", say.replace('"', "&quot;"), s, count=1)
-    s = re.sub(r"(ATLAS's own planner )\d+% and \d+%( \(provisional\))?",
+    s = re.sub(r"(ATLAS's own planner )\d+% and \d+%(?: \((?:provisional|interim)\))*",
                lambda m: f"{m.group(1)}{pct(ap['sr'])} and {pct(ao['sr'])}{'' if final else ' (interim)'}", s, count=1)
     s = re.sub(r"(ATLAS in Habitat · official ObjectNav \()[^)]*\)", rf"\g<1>{today})", s, count=1)
     open(SLIDES, "w", encoding="utf-8", newline="\n").write(s)
