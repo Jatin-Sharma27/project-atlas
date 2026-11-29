@@ -648,17 +648,17 @@ Report: `python scripts/report_objectnav.py` -> `outputs/objectnav_report/`; plo
 Paired: ours - paper **+18 pts [+5, +32]**, 23 won / 6 lost, McNemar p = 0.0023, better in 5 houses, worse in none.
 
 <!-- on:begin atlas (written by scripts/finalize_objectnav.py) -->
-**ATLAS's planner (v3, after the exploration fixes A81, A83; interim, 5 of 8 houses, 29 Nov).**
+**ATLAS's planner (v3, after the exploration fixes A81, A83; interim, 7 of 8 houses, 29 Nov).**
 
 | | paper's rule | ours |
 |---|---|---|
-| official success | 3/58 = 5% [2%, 14%] | **11/60 = 18% [11%, 30%]** |
-| SPL | 0.017 | 0.070 |
-| episodes / houses | 58 / 5 | 60 / 5 |
-| gave up (explored everything) | - | 29/60: 12 had seen the whole house, 17 had not (11 under 40% seen) |
+| official success | 5/82 = 6% [3%, 14%] | **19/84 = 23% [15%, 33%]** |
+| SPL | 0.020 | 0.088 |
+| episodes / houses | 82 / 7 | 84 / 7 |
+| gave up (explored everything) | - | 34/84: 12 had seen the whole house, 22 had not (15 under 40% seen) |
 
-Paired: ours - paper **+14 pts [+5, +26]**, 10 won / 2 lost, McNemar p = 0.039, better in 4 houses, worse in 0.
-ATLAS planner vs Habitat follower (same episodes): paper's rule -9 pts [-17, -2], p = 0.18; ours -13 pts [-17, -10], p = 0.12.
+Paired: ours - paper **+17 pts [+8, +26]**, 16 won / 2 lost, McNemar p = 0.0013, better in 6 houses, worse in 0.
+ATLAS planner vs Habitat follower (same episodes): paper's rule -7 pts [-15, +0], p = 0.15; ours -11 pts [-19, -1], p = 0.15.
 <!-- on:end atlas -->
 
 **What this shows.** The ordering from Part 1 holds on the official benchmark with the official rule, with either
