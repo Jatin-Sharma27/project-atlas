@@ -11,7 +11,7 @@
 
 Keep whichever copy of each test starts first; cancel the other.
 
-Check: `ssh plaksha 'squeue -u $USER'` (same for plaksha3, plaksha5); logs in `~/project-atlas/logs/objnav-<job>-*.log`,
+Check: `ssh plaksha 'squeue -u $USER'` (same for plaksha3, plaksha4); logs in `~/project-atlas/logs/objnav-<job>-*.log`,
 `logs/atlas-vlfm-<job>.out`, `logs/vlfm-servers-<job>/`.
 
 ## Next steps
