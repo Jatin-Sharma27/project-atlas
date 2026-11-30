@@ -17,7 +17,10 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stats import mcnemar_exact, wilson  # noqa: E402
 
-ROOTS = {"navmesh": "outputs/objectnav", "atlas": "outputs/objectnav_atlaslp_v3"}  # v3 = exploration fix (A81, A83)
+ROOTS = {"navmesh": "outputs/objectnav", "atlas": "outputs/objectnav_atlaslp_v3",   # v3 = exploration fix (A81, A83)
+         # v4 (30 Nov): the paper's settings (R_map 10 m, release thresholds 0/0, planner 0.2 Hz; A85) + L13 fix
+         "atlas_v4": "outputs/objectnav_atlaslp_v4"}
+RULES = ("paper", "paperfinal", "ours")   # paperfinal = the paper's check + our final drive (ablation, 30 Nov)
 OUT = "outputs/objectnav_report"
 B = 10000
 
@@ -72,7 +75,7 @@ def main():
     rows = load()
     arms = {}
     for planner in ROOTS:
-        for rule in ("paper", "ours"):
+        for rule in RULES:
             eps = arm(rows, planner, rule)
             if not eps:
                 continue
@@ -100,10 +103,19 @@ def main():
         c = paired(arm(rows, planner, "ours"), arm(rows, planner, "paper"), rng)
         if c:
             comps[f"{planner}: ours vs paper"] = c
-    for rule in ("paper", "ours"):
+        # ablation: split ours - paper into the final drive (paperfinal - paper) and the check (ours - paperfinal)
+        for a_, b_, lab in (("paperfinal", "paper", "final drive alone (paperfinal vs paper)"),
+                            ("ours", "paperfinal", "our check alone (ours vs paperfinal)")):
+            c = paired(arm(rows, planner, a_), arm(rows, planner, b_), rng)
+            if c:
+                comps[f"{planner}: {lab}"] = c
+    for rule in RULES:
         c = paired(arm(rows, "atlas", rule), arm(rows, "navmesh", rule), rng)
         if c:
             comps[f"{rule}: ATLAS planner vs Habitat follower"] = c
+        c = paired(arm(rows, "atlas_v4", rule), arm(rows, "atlas", rule), rng)
+        if c:
+            comps[f"{rule}: ATLAS planner v4 (paper settings + L13 fix) vs v3"] = c
     rep = {"arms": arms, "paired": comps,
            "definition": "official success: stop called and geodesic <= 0.1 m to a goal view point; SPL (Anderson 2018) "
                          "with the episode's geodesic start distance; 500 steps; HM3D ObjectNav v2 val, single-floor houses"}
