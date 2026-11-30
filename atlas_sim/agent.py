@@ -37,7 +37,7 @@ class AtlasAgent:
                  stuck_steps=20, stuck_dist=0.3, approach_dist=2.5, final_dist=1.2, face_tol_deg=15, max_approach_steps=80,
                  reject_radius=1.0, llava_maps=True, crop_verify=True, depth_noise=0.0, pose_drift=0.0,
                  noise_seed=0, log_dir=None, log=print, decomposition=None, imagine=False, imagine_gate=False,
-                 imagine_no=0.3, imagine_cover=0.5, local_planner=None):
+                 imagine_no=0.3, imagine_cover=0.5, local_planner=None, paper_approach=False, explore_v4=False):
         assert stop_rule in ("paper", "ours")
         self.env, self.mapper, self.verifier, self.stop_rule, self.gt = env, mapper, verifier, stop_rule, gt
         self.crop_verify = crop_verify       # ablation: False = ask LLaVA about the whole image after walking up
@@ -54,6 +54,17 @@ class AtlasAgent:
         # (relevancy of the frame's 512-d features > 0.7 on a pixel closer than 6 m, checked every 11th mapped frame,
         # upstream question wording). False keeps rounds 1-7's version (0.6, 2.5 m, every 2nd, our wording; A78).
         self.paper_upstream = paper_upstream
+        # paper_approach (ablation, 30 Nov): the paper's check decides, then the robot drives to the relevant spot as
+        # our rule does after confirming (final_dist), so the gain of our rule can be split into check vs drive.
+        self.paper_approach = paper_approach
+        # explore_v4 (L13 fix, 30 Nov): (1) look at a frontier from ~1.75 m back, facing its unknown side: from on top
+        # of it the cell lies in the camera's blind zone (floor visible only beyond ~1.7 m at 1.25 m height, 74 deg
+        # vertical FOV), so it never became seen (A84); (2) obstacle cells that depth rays pass through cleanly are
+        # cleared, so one noisy Gaussian in a doorway no longer closes it for the whole episode.
+        self.explore_v4 = explore_v4
+        self._look, self._look_frontier, self._look_at, self._look_t = None, None, None, 0
+        self._carve, self._ohit, self._free, self._known = {}, {}, set(), set()
+        self._heading = 0.0
         self.paper_rel = 0.7 if paper_upstream else check_rel
         self.paper_every = 11 if paper_upstream else 2
         if paper_upstream:
@@ -130,7 +141,7 @@ class AtlasAgent:
             pos_true = self.env.position_atlas()[:2]
             pos = (T @ np.append(self.env.position_atlas(), 1.0))[:2]
             heading = math.atan2(c2w_b[1, 2], c2w_b[0, 2])        # camera forward (+z) projected on the ground
-            self._belief_pos = pos
+            self._belief_pos, self._heading = pos, heading
             self._cur = (rgb, c2w_b)                              # what the robot sees now (Step 5's "here" crop)
             sem = self.env.semantic_frame() if (self.gt and getattr(self.env, "semantic", False)) else None
             uvs = self.gt.project(c2w, depth, self.env.intrinsics, sem=sem) if self.gt else []   # ground truth only
@@ -154,13 +165,23 @@ class AtlasAgent:
                                                 "clip_max": round(float(rel_full.max()), 3),
                                                 "top1_on_target": clip_top1_hit(rel_full, uvs)})
                 if self.verifier is not None and step >= n_look:
-                    if self.stop_rule == "paper" and n_maps % self.paper_every == 0:
+                    if self.stop_rule == "paper" and self.mode == "search" and n_maps % self.paper_every == 0:
                         near = (depth_b > 0) & (depth_b < self.paper_check_depth)
                         if ((rel_full > self.paper_rel) & near).any():
                             q = self._query(step, rgb, depth_b, c2w_b, None, uvs,
                                             question=self.verifier.upstream_question(self.check_phrase)
                                             if self.paper_upstream else None)
                             answer, found = q["answer"], q["yes"]
+                            if found and self.paper_approach:
+                                tgt = self._trigger_xyz(rel_full > self.paper_rel)
+                                if tgt is not None:      # ablation: drive up to it first, report on arrival
+                                    found, self.target = False, tgt
+                                    ray = self.target[:2] - pos
+                                    self.goal = self.target[:2] - ray / max(np.linalg.norm(ray), 1e-6) * self.final_dist
+                                    self.goal_kind, self.mode, self._final_step = "final", "final", step
+                                    self._look, self.waypoints = None, []
+                                    self._snap()
+                                    end_reason, status = "VLM yes (paper rule) + final approach", "going to it"
                             if found:
                                 end_reason, status = "VLM yes (paper rule)", "TASK COMPLETE"
                     elif self.stop_rule == "ours" and self.mode == "search":
@@ -170,12 +191,15 @@ class AtlasAgent:
                             status = "approaching candidate"
 
             # --- stuck detection (search only) -----------------------------------------------
-            if step >= n_look and self.mode == "search":
+            if step >= n_look and self.mode == "search" and self._look is None:
                 recent.append(pos_true)                          # physical progress
                 if len(recent) == recent.maxlen and np.linalg.norm(recent[-1] - recent[0]) < self.stuck_dist:
                     self.events["stuck"].append({"step": step, "goal_kind": self.goal_kind})
                     if self.goal is not None:
                         self.explorer.failed.append(np.asarray(self.goal))
+                    if self._look_frontier is not None:      # v4: the frontier behind a failed standpoint fails too
+                        self.explorer.failed.append(self._look_frontier)
+                        self._look_frontier = None
                     self.goal, self.waypoints = None, []
                     recent.clear()
             else:
@@ -226,7 +250,7 @@ class AtlasAgent:
                     status = "candidate rejected"
 
             # --- planning (search only) ------------------------------------------------------
-            if step >= n_look and not found and self.mode == "search" and \
+            if step >= n_look and not found and self.mode == "search" and self._look is None and \
                     (self.goal is None or step % (self.map_every * self.replan_every) == 0):
                 if not self._replan(json_data, step):
                     end_reason, status = "explored everything, target not confirmed", "NOT FOUND"
@@ -352,6 +376,19 @@ class AtlasAgent:
         if any(np.linalg.norm(xyz[:2] - r[:2]) < self.reject_radius for r in self.rejected):
             return None
         return xyz
+
+    def _trigger_xyz(self, mask):
+        """Median 3D point of the latest mapped frame's pixels in `mask` within the paper check's depth range."""
+        last = self.mapper.last
+        depth = last["depth"].cpu().numpy()
+        trig = mask & (depth > 0) & (depth < self.paper_check_depth)
+        if not trig.any():
+            return None
+        v, u = np.nonzero(trig)
+        z = depth[v, u]
+        fx, fy, cx, cy = self.env.intrinsics
+        return np.median((last["pose"] @ np.stack([(u - cx) / fx * z, (v - cy) / fy * z, z, np.ones_like(z)]))[:3],
+                         axis=1)
 
     # --- ours: approach / verify ------------------------------------------------------------
     def _start_approach(self, target_xyz, step, why, viewpoint=None):
@@ -527,6 +564,8 @@ class AtlasAgent:
         self._fl_seen |= {tuple(c) for c in np.unique(ij[z < floor + 0.15], axis=0)}
         self._ob_seen |= {tuple(c) for c in np.unique(ij[(z >= floor + 0.15) & (z < floor + 1.5)], axis=0)}
         fl, ob = self._fl_seen, self._ob_seen
+        if self.explore_v4:      # obstacle evidence cleared by clean depth rays (>= 3 passes, more than twice the hits)
+            ob = {c for c in ob if not (self._carve.get(c, 0) >= 3 and self._carve[c] > 2 * self._ohit.get(c, 0))}
         known = fl | ob | self.explorer.observed
         near_ob = {(a + da, b + db) for a, b in ob for da in (-1, 0, 1) for db in (-1, 0, 1)} if dilate else ob
         free = fl - near_ob
@@ -534,8 +573,28 @@ class AtlasAgent:
               if any((a + da, b + db) not in known for da, db in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
         if dilate:
             self._fr_stats = {"floor": len(fl), "obstacle": len(ob), "free": len(free), "frontier": len(fr)}
+            self._free, self._known = free, known
         return (np.asarray(fr, float) + 0.5) * cell if fr else None
 
+
+    def _standpoint(self, g):
+        """v4: a free cell ~1.75 m back from frontier g on its known side, so its unknown neighbour is looked at from
+        outside the camera's blind zone. Sets self._look_at (a point on the unknown side). Falls back to g."""
+        cell = self.explorer.cell
+        a, b = (int(x) for x in np.floor(g / cell))
+        unk = [(da, db) for da, db in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (a + da, b + db) not in self._known]
+        if not unk:
+            self._look_at = None
+            return g
+        d = np.mean(np.asarray(unk, float), axis=0)
+        d = d / max(np.linalg.norm(d), 1e-6)
+        self._look_at = g + d * cell
+        if not self._free:
+            return g
+        want = g - d * 1.75
+        c = (np.asarray(list(self._free), float) + 0.5) * cell
+        k = int(np.argmin(np.linalg.norm(c - want, axis=1)))
+        return c[k] if np.linalg.norm(c[k] - want) < 0.75 else g
 
     def _observe_cells(self, depth, c2w):
         h, w = depth.shape
@@ -544,7 +603,17 @@ class AtlasAgent:
         z = depth[::4, ::4]
         ok = (z > 0.1) & (z < self.mapper.max_depth)
         pts = np.stack([(u[ok] - cx) / fx * z[ok], (v[ok] - cy) / fy * z[ok], z[ok], np.ones(ok.sum())])
-        self.explorer.observe((c2w @ pts)[:3].T[:, :2])
+        hit = (c2w @ pts)[:3].T
+        self.explorer.observe(hit[:, :2])
+        if self.explore_v4 and len(hit):     # free-space carving along each ray, obstacle band floor + 0.15 .. 1.0 m
+            floor, cell, cam = float(self.env.position[1]), self.explorer.cell, np.asarray(c2w)[:3, 3]
+            band = lambda q: q[(q[:, 2] >= floor + 0.15) & (q[:, 2] < floor + 1.0)]
+            through = np.concatenate([cam + t * (hit - cam) for t in (0.2, 0.4, 0.6, 0.8)])
+            for d, q in ((self._ohit, band(hit)), (self._carve, band(through))):
+                if len(q):
+                    cs, ns = np.unique(np.floor(q[:, :2] / cell).astype(np.int64), axis=0, return_counts=True)
+                    for c, n in zip(map(tuple, cs), ns):
+                        d[c] = d.get(c, 0) + int(n)
 
     def _replan(self, json_data, step):
         """Semantic plan, else exploration, else (ours) re-check the best spot. Returns False when nothing is left."""
@@ -573,6 +642,9 @@ class AtlasAgent:
             g = self.explorer.goal(self.candidates, pos)
         if g is not None:
             self.goal, self.goal_kind = g, "explore"
+            if self.lp is not None and self.explore_v4:
+                self._look_frontier = np.asarray(g, float)
+                self.goal = self._standpoint(self._look_frontier)
             self._snap()
             return True
         if self.stop_rule == "ours" and self.verifier is not None:
@@ -596,6 +668,15 @@ class AtlasAgent:
             self.goal = None
 
     def _next_action(self, step):
+        if self._look is not None:             # v4: face the frontier's unknown side, then hold for one map update
+            diff = _wrap(math.atan2(*(self._look - self._belief_pos)[::-1]) - self._heading)
+            self._look_t += 1
+            if abs(diff) > self.face_tol and self._look_t <= 18:
+                return "turn_left" if diff > 0 else "turn_right"
+            if step % self.map_every == 0 or self._look_t > 18 + self.map_every:   # mapped while facing it
+                self.explorer.reached.append(self._look_frontier)
+                self._look, self._look_frontier, self._look_at = None, None, None
+            return "turn_left" if self._look_t % 2 else "turn_right"     # small wiggle, keeps facing it
         if self.goal is None or self.goal_hab is None:
             return "turn_left"
         if self.lp is not None:
@@ -618,10 +699,19 @@ class AtlasAgent:
                 else:
                     self.mode, self.goal = "face", None
                 return "turn_left"
+            if a is None and self.goal_kind == "explore" and self.lp is not None and self.explore_v4 \
+                    and self._look_frontier is not None and self._look_at is not None:
+                self._look, self._look_t, self.goal = self._look_at, 0, None    # v4: look before calling it reached
+                return "turn_left"
             if a is None and self.goal_kind == "explore" and self.lp is not None:
-                self.explorer.reached.append(np.asarray(self.goal))   # reached: only its own cell is excluded (A83)
+                self.explorer.reached.append(np.asarray(self._look_frontier if self._look_frontier is not None
+                                                        else self.goal))   # only its own cell is excluded (A83)
+                self._look_frontier = None
             elif a == "unreachable" or self.goal_kind == "explore":
                 self.explorer.failed.append(self.goal)
+                if self._look_frontier is not None:
+                    self.explorer.failed.append(self._look_frontier)
+                    self._look_frontier = None
             if self.goal_kind == "semantic" and self.waypoints:
                 self._next_waypoint()
             else:

@@ -43,7 +43,9 @@ from atlas_sim.vlm import TaskVerifier  # noqa: E402
 from core.language_features import LanguageFeaturesManager  # noqa: E402
 
 VARIANTS = {"paper": dict(stop_rule="paper", contrastive=False, crop_verify=False),
-            "ours": dict(stop_rule="ours", contrastive=True, crop_verify=True)}
+            "ours": dict(stop_rule="ours", contrastive=True, crop_verify=True),
+            # ablation (30 Nov): the paper's check decides, then our final drive to --final-dist (check vs drive)
+            "paperfinal": dict(stop_rule="paper", contrastive=False, crop_verify=False, paper_approach=True)}
 WORD = {"chair": "chair", "bed": "bed", "plant": "plant", "toilet": "toilet", "tv_monitor": "tv", "sofa": "sofa"}
 
 p = argparse.ArgumentParser()
@@ -66,6 +68,16 @@ p.add_argument("--final-dist", type=float, default=0.7,
                     "robot within ~1 m of it: view points <= 1 m + 0.1 m; the port's 1.2 m stopped 1.11-1.14 m away)")
 p.add_argument("--vlm-quant", choices=["fp16", "4bit"], default="fp16",
                help="4bit = LLaVA-OV 0.5B loaded exactly as upstream (bitsandbytes NF4)")
+p.add_argument("--local-map-radius", type=float, default=6.0,
+               help="R_map: 6 m = our AtlasMapper default used in all runs up to v3 (A85); paper Table 2: 10 m")
+p.add_argument("--region-rel", type=float, default=0.3,
+               help="region relevance threshold for planner nodes: ours 0.3 (A85); released local_planner.yaml: 0")
+p.add_argument("--object-rel", type=float, default=0.5,
+               help="object relevance threshold: ours 0.5 (A85); released local_planner.yaml: 0")
+p.add_argument("--replan-every", type=int, default=2,
+               help="discrete planner every N map updates: 2 = ~0.5 Hz (A85); 5 = the paper's 0.2 Hz (Sec. III.C)")
+p.add_argument("--explore-v4", action="store_true",
+               help="L13 fix: look at frontiers from 1.75 m back, clear obstacle cells that depth rays pass through")
 p.add_argument("--out", required=True)
 args = p.parse_args()
 os.makedirs(args.out, exist_ok=True)
@@ -79,7 +91,7 @@ SD = os.path.join(os.environ["ATLAS_DATA"], "scene_datasets", "hm3d")
 split = next(sp for sp in ("val", "minival") if os.path.isdir(os.path.join(SD, sp, args.scene)))
 env = HabitatEnv(glob.glob(os.path.join(SD, split, args.scene, "*.basis.glb"))[0], seed=0, semantic=True,
                  dataset_config=glob.glob(os.path.join(SD, split, f"hm3d_annotated_{split}_basis.scene_dataset_config.json"))[0])
-lfm = LanguageFeaturesManager(feature_mode="pca", clip_dim=512, pca_dim=24, data_path=args.pca, region_rel_th=0.3)
+lfm = LanguageFeaturesManager(feature_mode="pca", clip_dim=512, pca_dim=24, data_path=args.pca, region_rel_th=args.region_rel)
 verifier = TaskVerifier(quant=args.vlm_quant)
 print(f"== stop-check model: LLaVA-OV 0.5B {verifier.quant}", flush=True)
 labels = os.path.join("data", "targets", f"{args.scene}.json")
@@ -116,10 +128,14 @@ for k, ep in enumerate(episodes):
         env.reset(ep["start_position"], yaw_deg=yaw)
         d0_check = geodesic_to_viewpoints(env.sim.get_agent(0).get_state().position, goals)
         torch.cuda.reset_peak_memory_stats()
-        mapper = AtlasMapper(env.intrinsics, env.width, env.height, pca_path=args.pca, contrastive=v["contrastive"], lfm=lfm)
+        mapper = AtlasMapper(env.intrinsics, env.width, env.height, pca_path=args.pca, contrastive=v["contrastive"], lfm=lfm,
+                             local_map_radius=args.local_map_radius, region_rel_th=args.region_rel,
+                             object_rel_th=args.object_rel)
         lp = AtlasLocalPlanner(env, robot_size=args.robot_size) if args.local_planner == "atlas" else None
         agent = AtlasAgent(env, mapper, verifier, stop_rule=v["stop_rule"], crop_verify=v["crop_verify"], gt=gt,
-                           max_steps=args.steps, final_dist=args.final_dist, paper_upstream=True, log=lambda m: print("   ", m, flush=True), local_planner=lp)
+                           max_steps=args.steps, final_dist=args.final_dist, paper_upstream=True,
+                           paper_approach=v.get("paper_approach", False), explore_v4=args.explore_v4,
+                           replan_every=args.replan_every, log=lambda m: print("   ", m, flush=True), local_planner=lp)
         print(f"== {name}: '{WORD[cat]}', geodesic {ep['info']['geodesic_distance']:.2f} m (recomputed {d0_check:.2f})", flush=True)
         t0 = time.time()
         try:
@@ -154,6 +170,9 @@ for k, ep in enumerate(episodes):
                              "final_dist_m": args.final_dist, "vlm": verifier.quant,
                              "exploration": "own-map frontiers" if lp else "navmesh samples",
                              "pca": os.path.basename(args.pca),
+                             "local_map_radius_m": args.local_map_radius, "region_rel": args.region_rel,
+                             "object_rel": args.object_rel, "replan_every_maps": args.replan_every,
+                             "explore_v4": args.explore_v4,
                              "paper_rule": "upstream check_termination (0.7, 6 m, every 11th map, upstream question)"})
         json.dump(res, open(done, "w"), indent=1)
         rows.append(res)
