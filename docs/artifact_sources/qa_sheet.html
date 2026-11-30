@@ -1,0 +1,246 @@
+<title>ATLAS Talk Q&amp;A</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (~70ch); question cards with the line to say visible, the follow-up folded. */
+:root{
+  --bg:#f6f8f7; --card:#ffffff; --ink:#14201c; --muted:#56635e; --line:#dce3e0;
+  --accent:#0d7566; --accent-soft:#e3f2ef; --warn:#9a5600; --warn-soft:#fbf0e1; --bad:#a3333d; --bad-soft:#f8e6e8;
+  --f-display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1513; --card:#151d1a; --ink:#e4ebe8; --muted:#9aa8a2; --line:#26312d;
+  --accent:#55c4b1; --accent-soft:#16302b; --warn:#e3a85e; --warn-soft:#2e2414; --bad:#ec8a93; --bad-soft:#341b1e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1513; --card:#151d1a; --ink:#e4ebe8; --muted:#9aa8a2; --line:#26312d;
+  --accent:#55c4b1; --accent-soft:#16302b; --warn:#e3a85e; --warn-soft:#2e2414; --bad:#ec8a93; --bad-soft:#341b1e; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:2rem}
+h2{font-size:1.35rem;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h3{font-size:1.02rem}
+p{margin:0}
+.eyebrow{font:500 .75rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{color:var(--muted);max-width:65ch}
+section{display:flex;flex-direction:column;gap:14px}
+nav ol{margin:0;padding-left:1.2em;columns:2;column-gap:32px}
+nav a{color:var(--accent)}
+a{color:var(--accent)}
+code,.ref{font-family:var(--f-mono);font-size:.84em}
+.ref{color:var(--muted);white-space:nowrap}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:560px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;letter-spacing:.02em}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font:500 .72rem var(--f-mono);padding:1px 7px;border-radius:99px;white-space:nowrap}
+.ok{background:var(--accent-soft);color:var(--accent)}
+.warn{background:var(--warn-soft);color:var(--warn)}
+.bad{background:var(--bad-soft);color:var(--bad)}
+ul.points{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.qa{display:flex;flex-direction:column;gap:12px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.q h3{display:flex;gap:10px;align-items:baseline}
+.q h3 .n{font:500 .78rem var(--f-mono);color:var(--muted);flex:none}
+.say{border-left:3px solid var(--accent);padding-left:12px}
+.say b.lbl{font:600 .72rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);display:block}
+details summary{cursor:pointer;color:var(--muted);font-size:.88rem}
+details summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details[open] summary{margin-bottom:6px}
+details p+p{margin-top:6px}
+.admit{background:var(--warn-soft);border-radius:6px;padding:10px 12px;font-size:.92rem}
+.admit b{color:var(--warn)}
+.foot{color:var(--muted);font-size:.85rem}
+@media (max-width:560px){nav ol{columns:1}h1{font-size:1.6rem}}
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">ATLAS in Habitat · 20-minute slot · final numbers, 29 Nov 2026</span>
+  <h1>Questions to expect, and what to answer</h1>
+  <p class="lede">Every number here comes from the result files, through <code>docs/claims.md</code> and the ObjectNav report, and was rechecked against the raw runs on 29 Nov. Each card has the line to say first; open "If pushed" for the follow-up. Orange boxes are things we must admit plainly rather than defend.</p>
+</header>
+
+<nav aria-label="Contents">
+  <ol>
+    <li><a href="#story">The story in 30 seconds</a></li>
+    <li><a href="#results">All results on one page</a></li>
+    <li><a href="#reading">What the results actually say</a></li>
+    <li><a href="#new">What is new here</a></li>
+    <li><a href="#fidelity">Questions: is it really ATLAS?</a></li>
+    <li><a href="#fair">Questions: is the comparison fair?</a></li>
+    <li><a href="#stats">Questions: statistics and scale</a></li>
+    <li><a href="#scope">Questions: reproduction, novelty, next steps</a></li>
+  </ol>
+</nav>
+
+<section id="story">
+  <h2>The story in 30 seconds</h2>
+  <p>We ported ATLAS Navigator (a Gaussian-splat, language-embedded map with a two-level planner and a LLaVA stop check) from ROS on a real robot into the Habitat simulator, so it can be tested many times on the same episodes. The paper's own real-robot evidence is a handful of single runs (2 indoor). Repeated runs showed the weak link is <b>deciding when the target has been found</b>: ATLAS's stop check stops at the wrong object or too far away. We built a stricter check (contrastive CLIP against look-alikes, then LLaVA on a crop from two views, then drive up to the object). On the official HM3D ObjectNav benchmark it more than doubles ATLAS's success rate on the same episodes, with two different motion layers.</p>
+</section>
+
+<section id="results">
+  <h2>All results on one page</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Test</th><th>ATLAS's stop check</th><th>Ours</th><th>Paired difference</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><b>Official HM3D ObjectNav</b>, Habitat follower, 8 houses × 12</td><td class="num">11/96 = 12%</td><td class="num"><b>28/96 = 29%</b></td><td class="num">+18 pts [+5, +32], 23 vs 6, p = 0.002</td><td><span class="pill ok">final</span></td></tr>
+      <tr><td><b>Official HM3D ObjectNav</b>, ATLAS's own planner, same episodes</td><td class="num">5/96 = 5%</td><td class="num"><b>19/96 = 20%</b></td><td class="num">+15 pts [+6, +23], 16 vs 2, p = 0.001</td><td><span class="pill ok">final</span></td></tr>
+      <tr><td>Part 1, 3 unseen houses (MP3D + 2 ReplicaCAD), 2 m radius</td><td class="num">35%</td><td class="num"><b>70%</b></td><td class="num">+35 pts [+18, +51], 22 vs 3, p = 0.0002</td><td><span class="pill ok">final</span></td></tr>
+      <tr><td>Same, rescored at the 1 m challenge radius</td><td class="num">6/54 = 11%</td><td class="num"><b>21/54 = 39%</b></td><td class="num">17 vs 2, p = 0.0007</td><td><span class="pill ok">final</span></td></tr>
+      <tr><td>HM3D 00824, 6 concrete objects × 3 starts</td><td class="num">3/18</td><td class="num"><b>11/18</b></td><td class="num">+44 pts [+22, +67], p = 0.008</td><td><span class="pill ok">final</span></td></tr>
+      <tr><td>Abstract tasks ("a place to rest"), 00824</td><td class="num">4/24</td><td class="num">4/24</td><td class="num">no difference</td><td><span class="pill warn">our check fails here</span></td></tr>
+      <tr><td>Abstract tasks, 7 more houses</td><td class="num">27/132</td><td class="num">36/132</td><td class="num">+7 pts [−2, +16], p = 0.15</td><td><span class="pill warn">not significant</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Reproduction of the paper's own numbers</th><th>Paper</th><th>Ours</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>Fig. 15: collision check grows linearly, &gt; 1 s at 10⁷ Gaussians</td><td>linear, &gt; 1 s</td><td class="num">slope 1.03, 1.32 s</td><td><span class="pill ok">reproduced</span></td></tr>
+      <tr><td>Eq. 4 collision radius r* with Table 2 values</td><td>5 m</td><td class="num">5.12–5.31 m</td><td><span class="pill ok">reproduced</span></td></tr>
+      <tr><td>Fig. 12: render of the most relevant region</td><td>qualitative</td><td>renders match; right region for 2 of 6 queries</td><td><span class="pill ok">reproduced</span></td></tr>
+      <tr><td>Table 6: GPU memory with 2 m / 5 m / no submaps (00824)</td><td class="num">9.68 / 12.51 / 16.32 GB</td><td class="num">12.03 / 14.97 / 12.97 GB</td><td><span class="pill bad">not reproduced</span></td></tr>
+      <tr><td>Culling to r* speeds up the check (implied)</td><td>implied</td><td class="num">1.06–1.07× slower</td><td><span class="pill warn">our finding</span></td></tr>
+      <tr><td>Table 3 / Table 5 (real robot, outdoor, LiDAR)</td><td>0.59 ratio</td><td>–</td><td><span class="pill warn">not reproducible in sim</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="reading">
+  <h2>What the results actually say</h2>
+  <ul class="points">
+    <li><b>The stop check is the bottleneck, whatever moves the robot.</b> Swapping only the stop rule gives +18 points with Habitat's follower and +15 with ATLAS's own planner. Ours is better in 5 of 8 houses (follower) and 6 of 8 (ATLAS planner), and worse in none.</li>
+    <li><b>The gain comes from fewer wrong stops, not only from driving closer.</b> With the follower, ATLAS's check stopped at the wrong place in 36 of 96 runs; ours in 16. When it says "found", ours is right 28 of 74 times (38%); ATLAS's 11 of 67 (16%). With ATLAS's planner: 19 of 49 (39%) against 5 of 43 (12%). Driving closer cannot fix a stop at the wrong object.</li>
+    <li><b>The same pattern appears in independent work.</b> CLOSER (Wu et al. 2026) found that on VLFM, the stopping decision causes over 90% of failures on HM3D v2. We found the same in a different kind of system (a 3D Gaussian map rather than a 2D value map).</li>
+    <li><b>The result survives a stricter score.</b> Part 1 was scored at 2 m; at the challenge's 1 m the gap in unseen houses holds (11% vs 39%, p = 0.0007). It does not hold in the MP3D house alone (22% vs 11%, not significant).</li>
+    <li><b>ATLAS's planner does slightly worse than Habitat's follower</b> (−6 and −9 points, p = 0.15, not significant). The follower explores using Habitat's map of the whole house; ATLAS's planner only knows what it has seen, and the exploration we added gives up early in 26 of 96 runs (L13).</li>
+    <li><b>Abstract tasks are where our check breaks.</b> Our look-alike list (sofa, bed, table…) contains the answers to "a place to rest", so it suppresses them. We predicted this before running and it was confirmed (A63). Adding words from an LLM helped (+19 points over 7 houses), but the answer lists are ours, so that result is set aside.</li>
+    <li><b>Several claims about ATLAS hold, one does not.</b> Collision-check scaling and r* reproduce; Table 6's memory savings from submaps do not on HOV-SG's poses, under a criterion fixed before the run.</li>
+    <li><b>A bigger checker model is not the fix.</b> LLaVA 7B separated right from wrong candidates no better than 0.5B (AUC 0.76 vs 0.75); both said yes to about 55% of wrong candidates.</li>
+  </ul>
+</section>
+
+<section id="new">
+  <h2>What is new here</h2>
+  <p class="lede">We checked the literature on 24 Nov. Claim the first three; describe the rest as confirmations or engineering.</p>
+  <ul class="points">
+    <li><b>The first repeated, paired, benchmark evaluation of ATLAS.</b> The paper runs each real-robot experiment once and says so (Sec. IV). We give 96 paired official episodes per arm, plus 100+ in other houses.</li>
+    <li><b>Isolating the stop check as the bottleneck of a 3D language-map navigator</b>, holding mapping, planner, explorer and episodes fixed, across two motion layers. Same conclusion as CLOSER on VLFM, reached in a different system class.</li>
+    <li><b>A failure mode we predicted and then confirmed:</b> contrastive look-alike lists, a standard fix for false positives, blind the robot to abstract goals because the look-alikes are the answers. Our 24 Nov literature check found no paper on this interaction in a 3D language map.</li>
+    <li>Negative reproduction results that others can use: Table 6 does not reproduce; culling to r* gives no GPU speed-up; a 7B checker is no better than 0.5B.</li>
+    <li>A ROS-free port of ATLAS's released code into Habitat (mapper, both planners, stop check), with every deviation logged.</li>
+  </ul>
+  <div class="admit"><b>Do not claim:</b> that a VLM stop verifier is new. CLOSER, STRIVE and ZONDA already verify targets with a VLM, and ZONDA uses multiple views and context like ours. Our check's parts are known; the controlled evaluation in ATLAS is ours. Our deck does not cite CLOSER yet; name it if asked.</div>
+</section>
+
+<section id="fidelity" class="qa">
+  <h2>Questions: is it really ATLAS?</h2>
+
+  <div class="q"><h3><span class="n">Q1</span>Did you actually run ATLAS's planner, or just Habitat's?</h3>
+    <div class="say"><b class="lbl">Say</b>Both. The high-level planner is always ATLAS's topological planner, ported from their code. For the low level we ran two arms: Habitat's path follower, and ATLAS's own motion-primitive planner on the robot's own Gaussian map, vendored unchanged. The stop-rule result holds in both: +18 and +15 points.</div>
+    <details><summary>If pushed</summary><p>ATLAS's motion planner is the <code>mpl_py</code> library from the release, unchanged, with Habitat glue (A72–A73). One change: robot size 0.67 m (a Jackal's footprint), because the release's 1.2 m cannot pass a 0.9 m interior door. The paper's "0.7 m radius" is the r* parameter, not the footprint.</p></details>
+  </div>
+
+  <div class="q"><h3><span class="n">Q2</span>ATLAS explores. Why did you add exploration?</h3>
+    <div class="say"><b class="lbl">Say</b>The paper's planner only visits places already in the map. In the released loop, the frontier call is commented out, and the "nearest unvisited cell" it computes is never added to the graph. With nothing relevant in view, it would only move between places already in its map and never go looking. We added the textbook method, nearest frontier (Yamauchi 1997), the same idea VLFM uses. Both stop rules share it.</div>
+    <details><summary>If pushed</summary><p>Code: <code>active_gs.py</code> line 1259 (<code>get_gaussian_frontiers</code> commented out) and <code>global_planner.py</code> <code>add_regions_to_graph</code> (the predicted node is commented out). In the follower arm, exploration targets are sampled from Habitat's navigation mesh, which knows the whole house. That is privileged, but equal for both rules.</p></details>
+  </div>
+
+  <div class="q"><h3><span class="n">Q3</span>What exactly differs from the paper?</h3>
+    <div class="say"><b class="lbl">Say</b>Two additions (exploration and a final approach to the object) and a short list of settings, all on slide 18 and applied equally to both stop rules. The stop check itself is copied verbatim from their code, down to the question it asks LLaVA.</div>
+    <details><summary>If pushed</summary>
+      <p><b>Simulator:</b> camera 320×240, 90° field of view, 1.25 m high; moves of 0.25 m and 10°. The official ObjectNav agent uses 640×480, 79°, 0.88 m and 30° turns, so our numbers are not leaderboard numbers.</p>
+      <p><b>Settings found in the final audit (A85):</b> local map radius 6 m in all navigation runs (paper 10 m; only our Table 6 rerun used 10 m); planner relevance thresholds 0.3 / 0.5 (their code defaults 0.5 / 0.7, their launch file 0 / 0); discrete planner about every 2 s (paper every 5 s).</p>
+    </details>
+    <div class="admit"><b>Admit:</b> until 29 Nov our fidelity table said the map radius was 10 m everywhere. It was 6 m in navigation. We found it in our own final audit and corrected slide 18. It applies to both rules, so the comparison stands; the absolute rates could move a little.</div>
+  </div>
+
+  <div class="q"><h3><span class="n">Q4</span>Was "the paper's rule" always ATLAS's real rule?</h3>
+    <div class="say"><b class="lbl">Say</b>On the official benchmark, yes: it is their <code>check_termination</code> copied exactly, with LLaVA-OneVision 0.5B in 4-bit as they ship it. In our earlier rounds it was not quite, and we say so.</div>
+    <div class="admit"><b>Admit:</b> in Part 1 (rounds 1–7), our version of their rule differed in four places we had chosen ourselves: relevance cut-off 0.6 vs 0.7, depth 2.5 m vs 6 m, checking every 2nd map vs every 11th frame, and the wording of the question (A78). Part 1's "paper rule" is our implementation of it. The official ObjectNav numbers do not have this problem.</div>
+  </div>
+
+  <div class="q"><h3><span class="n">Q5</span>Could the robot be using ground truth anywhere?</h3>
+    <div class="say"><b class="lbl">Say</b>No. Object labels and goal positions are read only to score the run and log diagnostics. We checked every use in the agent in the final audit. The one privileged input is Habitat's map in the follower arm, which we name, and the ATLAS-planner arm does not have it.</div>
+  </div>
+</section>
+
+<section id="fair" class="qa">
+  <h2>Questions: is the comparison fair?</h2>
+
+  <div class="q"><h3><span class="n">Q6</span>Isn't your gain just "drive up to the object", which the official 0.1 m rule rewards?</h3>
+    <div class="say"><b class="lbl">Say</b>Partly, and we separate it. Driving closer cannot fix stopping at the wrong object, and that is where most of the gain is: wrong-place stops fall from 36 to 16 of 96. When our robot says "found", it is right 38% of the time against 16%.</div>
+    <details><summary>If pushed</summary><p>Under a loose score (stopped within 1 m of a goal view point, about 2 m from the object), the follower arm still gives 31/96 for ATLAS's check against 58/96 for ours. The approach is part of a complete stop rule: the benchmark scores where you stop, and ATLAS's check has no notion of how close is close enough.</p></details>
+    <div class="admit"><b>Admit:</b> we did not run "ATLAS's check plus our approach" as its own arm, so we cannot give the split as a single measured number. That is the first ablation we would add.</div>
+  </div>
+
+  <div class="q"><h3><span class="n">Q7</span>Why are your success rates so low? VLFM gets 64% on HM3D v2.</h3>
+    <div class="say"><b class="lbl">Say</b>We compare stop rules inside ATLAS, not whole systems. ATLAS has no semantic exploration, uses a 0.5B checker and 24-number compressed features, and our simulated robot turns 10° at a time, which spends the 500-step budget. With the follower, 22–30% of runs simply run out of steps; with ATLAS's planner and ATLAS's check, 55%. Read the numbers as a paired difference.</div>
+    <details><summary>If pushed</summary><p>VLFM 63.6% SR on HM3D v2 val (1,000 episodes, CLOSER Table III) with an exploration policy built for ObjectNav. We used 8 single-floor houses, 96 episodes, a different camera and action size. Not comparable as a leaderboard entry, and we never claim it is.</p></details>
+  </div>
+
+  <div class="q"><h3><span class="n">Q8</span>Why does ATLAS's own planner do worse than Habitat's follower?</h3>
+    <div class="say"><b class="lbl">Say</b>The follower plans on Habitat's complete map of the house; ATLAS's planner only knows what it has seen. And the exploration we added gives up early in 26 of 96 runs. The difference is not significant (p = 0.15), and both stop rules lose about equally.</div>
+    <details><summary>If pushed</summary><p>40 of 96 runs (our rule) ended with "nothing left to explore": 14 had seen the whole house, 26 had not (18 under 40% seen). Two fixes (A81, A83) helped only a little. The remaining cause is frontiers at goals the robot already reached; untested fixes are a 360° look at each frontier and obstacle cells that can be cleared (L13).</p></details>
+  </div>
+
+  <div class="q"><h3><span class="n">Q9</span>Did you pick houses where your rule wins?</h3>
+    <div class="say"><b class="lbl">Say</b>No. The houses were fixed in Part 2, before any ObjectNav run: single-floor (one floor holds at least 90% of the walkable area, because the port, like the paper, is planar) and with answers for at least 5 of our 8 abstract tasks, plus 00824, the paper's own Table 6 house. All 8 were run, and the 12 episodes per house are evenly spaced through the official episode file.</div>
+    <div class="admit"><b>Admit:</b> HM3D val has 10 labelled single-floor houses; the 2 we left out failed the abstract-task rule from Part 2, not anything about ObjectNav. Adding them is cheap if asked.</div>
+  </div>
+
+  <div class="q"><h3><span class="n">Q10</span>Is a 0.5B LLaVA a straw man?</h3>
+    <div class="say"><b class="lbl">Say</b>It is what ATLAS ships and fits the robot's 20 GB card. We also tested 7B: it told right from wrong no better (AUC 0.76 vs 0.75), and both said yes to about half the wrong candidates. The fix was what we ask and when, not model size.</div>
+  </div>
+</section>
+
+<section id="stats" class="qa">
+  <h2>Questions: statistics and scale</h2>
+
+  <div class="q"><h3><span class="n">Q11</span>96 episodes in 8 houses: is that enough?</h3>
+    <div class="say"><b class="lbl">Say</b>Because both rules run on the same episodes, the test only needs the episodes where they disagree: 23 against 6 with the follower, 16 against 2 with ATLAS's planner. By chance that happens about 2 in 1,000 times. The interval comes from resampling whole houses, so one lucky house cannot carry it, and it excludes zero in both arms.</div>
+    <details><summary>If pushed</summary><p>Exact two-sided McNemar test on discordant pairs; 95% interval from 10,000 bootstrap resamples over houses. The difference between the two planners (−6, −9 points) has p = 0.15, and we call it not significant.</p></details>
+  </div>
+
+  <div class="q"><h3><span class="n">Q12</span>Your Part 1 counted success within 2 m. That is lenient.</h3>
+    <div class="say"><b class="lbl">Say</b>Yes, so we rescored every saved Part 1 run at the 1 m challenge radius: unseen houses 11% vs 39%, p = 0.0007. It holds in both ReplicaCAD layouts, not in the MP3D house alone, and the apartment drops to 0 vs 0 because our early rounds confirmed from 1.5–2.5 m without driving up (L14).</div>
+  </div>
+
+  <div class="q"><h3><span class="n">Q13</span>Half of the paper rule's Part 1 successes look easy.</h3>
+    <div class="say"><b class="lbl">Say</b>Right: 11 of its 22 successes started with the target already within reach, so no navigation was needed (A58). That is why we moved to official episodes with their own start positions.</div>
+  </div>
+</section>
+
+<section id="scope" class="qa">
+  <h2>Questions: reproduction, novelty, next steps</h2>
+
+  <div class="q"><h3><span class="n">Q14</span>Did you reproduce the paper?</h3>
+    <div class="say"><b class="lbl">Say</b>What can be reproduced in simulation, we tried. Three reproduce (collision-check scaling, the r* radius, region renders); Table 6's memory savings do not on HOV-SG's published poses; the real-robot results cannot be rerun in simulation.</div>
+    <details><summary>If pushed</summary><p>Table 6: our 12.03 / 14.97 / 12.97 GB vs their 9.68 / 12.51 / 16.32 GB. The criterion (ordering plus each value within 15%) was written before the run. Table 6 compares different codebases, so we measured whole-GPU memory as nvidia-smi shows it, with PyTorch's peak beside it (9.26 / 11.82 / 10.17). Without submaps our map stays near 1.2 M Gaussians, so memory does not grow as in the paper.</p></details>
+  </div>
+
+  <div class="q"><h3><span class="n">Q15</span>Isn't your stop check just CLOSER or ZONDA?</h3>
+    <div class="say"><b class="lbl">Say</b>The parts are known: VLM verification (CLOSER, STRIVE), multiple views with context (ZONDA). Our contribution is the controlled measurement in ATLAS showing the stop decision is its bottleneck, and the look-alike failure on abstract goals. CLOSER reached the same bottleneck conclusion on VLFM, which supports ours.</div>
+  </div>
+
+  <div class="q"><h3><span class="n">Q16</span>The paper is about abstract, language-specified tasks. What happens there?</h3>
+    <div class="say"><b class="lbl">Say</b>Neither rule does well. On 00824 both score 4 of 24, and our look-alike list hides the answers. LLM words lifted ours to 9 of 24 (p = 0.18) and, across 7 houses, by 19 points. But which objects count as answers was our own rule, so we keep that result out of the headline.</div>
+  </div>
+
+  <div class="q"><h3><span class="n">Q17</span>What would you do next?</h3>
+    <div class="say"><b class="lbl">Say</b>Three things, in order: run ATLAS's check plus our approach to split the gain cleanly; fix the exploration give-ups (a 360° look at each frontier, clearable obstacles) and rerun at the paper's 10 m map radius; then multi-floor houses, which the paper also lists as future work.</div>
+  </div>
+
+  <div class="q"><h3><span class="n">Q18</span>How much compute did this take, and does it fit the robot?</h3>
+    <div class="say"><b class="lbl">Say</b>Peak GPU memory in navigation is about 6–8 GB median, 15.5 GB worst case, under the robot's 20 GB card. Mapping takes 0.56 s per frame on our GPU slice against the paper's 0.21 s on theirs, a different GPU, so we do not compare those.</div>
+  </div>
+</section>
+
+<p class="foot">Sources: <code>docs/claims.md</code>, <code>docs/engineering_log.md</code> (A-numbers), <code>docs/limitations_and_extensions.md</code> (L-numbers and the port fidelity table), <code>outputs/objectnav_report/report.json</code>. Literature check of 24 Nov 2026; CLOSER numbers from its Table III and Sec. IV-C.</p>
+</main>
