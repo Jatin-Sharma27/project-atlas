@@ -7,7 +7,7 @@
 | 18475 | jatin (`plaksha`, course QOS) | ObjectNav test: house 00871, 4 episodes, rules `paperfinal ours`, ATLAS planner, paper settings + `--explore-v4` -> `outputs/objectnav_v4_test` | pending (priority) |
 | 18476 | jatin (`plaksha`) | VLFM test: 00824, 2 episodes -> `outputs/vlfm_test` | pending |
 | 18471 | vaibhav (`plaksha3`, general) | copy of the ObjectNav test | pending |
-| 18474 | kunal (`plaksha5`, general) | copy of the VLFM test | pending |
+| ~~18474~~ | kunal | cancelled (Kunal removed from the project, 30 Nov) | - |
 
 Keep whichever copy of each test starts first; cancel the other.
 
@@ -26,7 +26,7 @@ Check: `ssh plaksha 'squeue -u $USER'` (same for plaksha3, plaksha5); logs in `~
    - Follower ablation: `RULES=paperfinal`, `LP=navmesh`, `OUTROOT=outputs/objectnav`, `QUANT=4bit`, `LIMIT=12`. ~6 GPU-h.
    - VLFM: `hpc/vlfm_eval.sbatch`, 8 houses, `LIMIT=12`, `OUTROOT=outputs/vlfm`. ~6-8 GPU-h.
    - General accounts (`--account=general --qos=general`, `ATLAS_SHARED_USER=jatin.sharma.ug23`): vaibhav, mohil
-     (`plaksha4`), kunal (`plaksha5`) at most 10-12 GPU-h each (unknown whether general use is free; ask admins).
+     (`plaksha4`) at most 10-12 GPU-h each (Kunal removed 30 Nov: job cancelled, files, key and access removed) (unknown whether general use is free; ask admins).
      Jatin (`plaksha`) and Prasham (`plaksha2`) reset 1 Dec: course QOS, up to ~25 h each. **Never use H200.**
 3. Copy back JSON only, then `python scripts/report_objectnav.py` (new rows: paperfinal, 'final drive alone',
    'our check alone', v4 vs v3). Check the A86 predictions; update A86, L13, A85 status, slides (new slide for the
