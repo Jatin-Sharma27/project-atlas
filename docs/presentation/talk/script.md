@@ -271,8 +271,8 @@ New on screen this round: the magenta ★, the red × (when a candidate is rejec
 
 ### Say
 
-**[4:20–5:25]** Round 4 is where our own stop rule comes in. The idea: ask about the candidate, not the whole room. Three pieces. First, CLIP now compares 'TV' against look-alikes, sofa, lamp, painting, instead of just 'background'. The sofa's TV score drops from 0.84 to 0.04. Second, we crop. We take the candidate's 3D spot, find it in the image, and cut out a square covering about three metres around it. That's the magenta box, and it's all LLaVA sees. Why three metres? This grid: crop too tight and a TV is just a black rectangle. Third, two looks, and the average has to be over a half. We also added a panel showing what LLaVA's answer is based on, and cyan diamonds marking the real objects. First numbers: 33 percent for the paper's rule, 58 for ours. But our rule was rejecting the real TV up close, and our scoring had bugs. So, preliminary.
-*(155 words)*
+**[4:20–5:25]** Round 4 is where our own stop rule comes in. The idea: ask about the candidate, not the whole room. Three pieces. First, CLIP now compares 'TV' against look-alikes, sofa, lamp, painting, instead of just 'background'. The sofa's TV score drops from 0.84 to 0.04. Second, we crop. We take the candidate's 3D spot, find it in the image, and cut out a square covering about three metres around it. That's the magenta box, and it's all LLaVA sees. Why three metres? This grid: crop too tight and a TV is just a black rectangle. Third, two looks, and the average has to be over a half. We also added a panel showing what LLaVA's answer is based on, and cyan diamonds marking the real objects. First numbers: 33 percent for the paper's rule, 58 for ours. But our rule was rejecting the real TV up close, and our scoring had bugs. So, preliminary. Checking a candidate with a vision-language model before stopping is not new on its own: CLOSER, STRIVE and ZONDA do versions of it, and they are on the footer. What we add is measuring it inside ATLAS.
+*(192 words)*
 
 ### Understand it
 
@@ -293,6 +293,7 @@ We also added two things to the video: a third panel with LLaVA's evidence map, 
 **Walk through it (right card):** first numbers: 33% success for the paper's rule, 58% for ours, and false stops fall from 67% to 25%. But call it preliminary, because we found problems. Our rule walked too close for its second look and rejected the real TV (from under 1.75 m it's a black rectangle again, P 0.20). Our scoring used object centres and an unfair shortest path. And a map-reuse bug ended one task after a single step. All fixed in Round 5.
 
 **If someone asks:**
+- *"Isn't this already published?"* The idea of checking a candidate with a vision-language model before stopping, yes: CLOSER (Wu et al. 2026, arXiv:2610.28476), STRIVE (arXiv:2505.06729) and ZONDA (arXiv:2607.21025, which also uses several views and context). They are cited on the slide footer. We don't claim the check is new; what's ours is measuring it inside ATLAS, against ATLAS's own check, on the same episodes.
 - *"Did you tune the 0.5 and 0.3?"* No, they're our choices. The 3 m was measured.
 - *"Is 0.6 the paper's relevance threshold?"* The paper doesn't give one. Their released code uses 0.7 and asks within 6 m; our version of their rule uses 0.6 and 2.5 m. Both rules use the same 0.6, so the comparison is fair, but it isn't the published setting.
 
@@ -606,8 +607,8 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 
 ### Say
 
-**[12:20–13:00]** Then the standard benchmark, so nobody has to trust our own scoring. Official HM3D ObjectNav episodes: the official starts, the official goal objects, 500 steps, and success only if the robot calls stop within ten centimetres of a goal view point. The paper's rule is ATLAS's own stop check, copied exactly from their code. With Habitat's path follower, eight houses, 96 episodes each: the paper's rule succeeds 12 percent of the time, ours 29. Same episodes, plus 18 points, never worse in any house, p of two in a thousand. With ATLAS's own planner the gap is the same: 5% against 20%, plus 15 points. ATLAS has no exploration of its own; the one we added still gives up early in some runs, which hurts both rules equally.
-*(129 words)*
+**[12:20–13:00]** Then the standard benchmark, so nobody has to trust our own scoring. Official HM3D ObjectNav episodes: the official starts, the official goal objects, 500 steps, and success only if the robot calls stop within ten centimetres of a goal view point. The paper's rule is ATLAS's own stop check, copied exactly from their code. With Habitat's path follower, eight houses, 96 episodes each: the paper's rule succeeds 12 percent of the time, ours 29. Same episodes, plus 18 points, never worse in any house, p of two in a thousand. That matches CLOSER, from Wu and colleagues this year: on a different navigator, VLFM, the stop decision causes over 90 percent of failures on this same benchmark. With ATLAS's own planner the gap is the same: 5% against 20%, plus 15 points. ATLAS has no exploration of its own; the one we added still gives up early in some runs, which hurts both rules equally.
+*(156 words)*
 
 ### Understand it
 
@@ -620,6 +621,8 @@ Then move straight to what happened (slides 17 onward). Every problem and fix is
 **How to read the statistics:** "+18 pts [+5, +32]" is ours minus the paper's success rate, with a 95% interval from resampling whole houses (so one lucky house can't carry it). McNemar's test counts only the episodes where the two rules disagree: ours won 23, lost 6, which happens by chance about 2 times in 1,000.
 
 **Why absolute rates are low:** the 0.1 m rule is strict. About a third of our stops land within a metre of a view point but not within 0.1 m; Part 1's 2 m rule would have counted those. The ranking of the two rules is the same under both rules.
+
+**Independent support:** CLOSER (Wu et al. 2026, arXiv:2610.28476) found the same on a different kind of navigator: on VLFM, the stop decision causes over 90% of failures on HM3D v2 (their Sec. IV-C). VLFM uses a 2D value map; ATLAS a 3D Gaussian map. Same bottleneck in both.
 
 **The honest caveat:** with ATLAS's planner, our added exploration still gives up early in some runs with part of the house unseen (limitation L13). That hurts both stop rules equally, so the comparison stays fair, but those success rates understate what ATLAS plus a better explorer would do.
 
