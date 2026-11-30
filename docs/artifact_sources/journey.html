@@ -1,0 +1,282 @@
+<title>Atlas Research Line</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a document to read, for the team and examiners
+   IDEA a transit line map: each dataset/experiment is a station, each failure a signal fault, the logic is the track
+   PICTURE the route from the apartment through MP3D, ReplicaCAD and HM3D to the official benchmark, with the gain at each stop
+   COLOUR deep green ground for the first screen, white below, lime-white highlight, coral for failures
+   TYPE Inter Tight 700 + Inter
+   LAYOUT laptop: title band, full-width route beneath, then stations as two-column rows (story | facts); phone: route turns vertical, rows stack */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101513);--ink:light-dark(#14201c,#e6ece9);--mute:light-dark(#4d5c57,#a7b4af);--line:light-dark(#d6dfdb,#2a3531);--green:#00463c;--green2:light-dark(#00594c,#2f8f7c);--lime:#e6f5c8;--coral:light-dark(#d9442f,#ff7a63);--panel:light-dark(#f3f7f5,#17201d);--chip:light-dark(#e6f5c8,#22332c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;text-wrap:balance;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--green);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.5rem)}
+.hero h1{font-size:clamp(32px,4.4vw,50px);max-width:20ch}
+.hero p{color:#d7ebe4;max-width:68ch;margin:.9rem 0 0}
+.hero p b{color:var(--lime)}
+.route{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));margin-top:2.2rem;position:relative}
+.route::before{content:"";position:absolute;left:4.5%;right:4.5%;top:21px;height:8px;border-radius:4px;background:var(--lime)}
+.st{position:relative;text-align:center;padding:0 3px;color:#fff;text-decoration:none}
+.st .dot{width:50px;height:50px;border-radius:50%;margin:0 auto;background:var(--green);border:8px solid var(--lime);display:grid;place-items:center;font:700 14px "Inter Tight",sans-serif;position:relative;z-index:1}
+.st.big .dot{background:var(--lime);color:var(--green)}
+.st .nm{display:block;font:600 14px/1.25 "Inter Tight",sans-serif;margin-top:.55rem}
+.st .gn{display:block;font-size:13px;color:#cfe5dd;margin-top:.15rem}
+.st .gn b{color:var(--lime);font-weight:600}
+.st .ft{display:block;font-size:13px;color:#ffb3a6;margin-top:.1rem}
+.st:hover .nm,.st:focus-visible .nm{text-decoration:underline}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:1.6rem;font-size:14px;color:#d7ebe4}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px;background:var(--lime)}
+.legend .f::before{background:#ffb3a6}
+@media(max-width:820px){.route{grid-template-columns:1fr;gap:12px}.route::before{left:21px;right:auto;top:10px;bottom:10px;width:8px;height:auto}.st{display:grid;grid-template-columns:50px 1fr;gap:0 14px;text-align:left;align-items:center}.st .dot{grid-row:span 3}.st .nm{margin-top:0}}
+.why{background:var(--panel)}
+.why h2,.sec h2{font-size:clamp(26px,3vw,34px)}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:18px;margin-top:1.3rem}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h3{font-size:18px;margin-bottom:.35rem}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.card .tag{display:inline-block;font-size:13px;background:var(--chip);color:var(--ink);border-radius:20px;padding:1px 10px;margin-bottom:.5rem}
+.station{border-top:1px solid var(--line)}
+.shead{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.num{flex:none;width:46px;height:46px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font:700 16px "Inter Tight",sans-serif;border:6px solid var(--lime)}
+.shead h2{font-size:clamp(24px,2.8vw,32px);flex:1 1 20em}
+.when{font-size:14px;color:var(--mute);margin-top:.3rem}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:1.2rem}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.story p{margin:.2rem 0 .9rem;max-width:68ch}
+.lbl{font:600 15px "Inter Tight",sans-serif;color:var(--green2);margin-top:.8rem}
+.facts{background:var(--panel);border-radius:10px;padding:16px 18px;align-self:start}
+.facts h3{font-size:16px;margin-bottom:.5rem}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px;margin-bottom:.8rem}
+.res b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fail{border-left:4px solid var(--coral);padding:2px 0 2px 12px;margin:.55rem 0;font-size:15px}
+.fail b{color:var(--coral)}
+.next{margin-top:.8rem;padding:10px 14px;border-radius:8px;background:var(--chip);font-size:15px}
+.next b{font-family:"Inter Tight",sans-serif}
+.scroll{overflow-x:auto;margin-top:.6rem}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+ul.t{margin:.3rem 0 .8rem;padding-left:1.2rem}
+ul.t li{margin:.2rem 0}
+.foot{font-size:14px;color:var(--mute)}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}}
+</style>
+
+<section class="band hero"><div class="wrap">
+<h1>From one apartment to the official benchmark: how Project Atlas got here</h1>
+<p>Each stop answered one question, and its answer, or its failure, set the next question. The line runs from a single test apartment, through an unseen Matterport3D house and ReplicaCAD, to ATLAS's own dataset HM3D, and ends on the <b>official HM3D ObjectNav benchmark, where ATLAS's own stop check is the weak link: 12% vs 29%</b> with Habitat's follower and 5% vs 20% with ATLAS's own planner.</p>
+<nav class="route" aria-label="Stations">
+<a class="st" href="#s0"><span class="dot">0</span><span class="nm">Port</span><span class="gn">ROS-free, on the HPC</span><span class="ft">setup faults A1–A29</span></a>
+<a class="st" href="#s1"><span class="dot">1</span><span class="nm">Apartment R1–3</span><span class="gn">"found" was luck</span><span class="ft">stop unreliable</span></a>
+<a class="st" href="#s2"><span class="dot">2</span><span class="nm">Apartment R4–5</span><span class="gn"><b>25 → 83%</b></span><span class="ft">our scoring flawed</span></a>
+<a class="st" href="#s3"><span class="dot">3</span><span class="nm">MP3D house</span><span class="gn"><b>50 → 67%</b></span><span class="ft">labels wrong</span></a>
+<a class="st big" href="#s4"><span class="dot">4</span><span class="nm">ReplicaCAD ×2</span><span class="gn"><b>+35 pts, p = 0.0002</b></span><span class="ft">look-alikes</span></a>
+<a class="st" href="#s5"><span class="dot">5</span><span class="nm">HM3D 00824</span><span class="gn"><b>17 → 61%</b></span><span class="ft">view check bug</span></a>
+<a class="st" href="#s6"><span class="dot">6</span><span class="nm">Abstract tasks</span><span class="gn">61 → 11% → words</span><span class="ft">our fix blinded it</span></a>
+<a class="st" href="#s7"><span class="dot">7</span><span class="nm">7 HM3D houses</span><span class="gn"><b>+19 with words</b></span><span class="ft">multi-floor trap</span></a>
+<a class="st" href="#s8"><span class="dot">8</span><span class="nm">Audit + repro</span><span class="gn">3 reproduced</span><span class="ft">claims overstated</span></a>
+<a class="st big" href="#s9"><span class="dot">9</span><span class="nm">Official ObjectNav</span><span class="gn"><b>12 → 29%; 5 → 20%</b></span><span class="ft">OOM, give-ups</span></a>
+<a class="st" href="#s10"><span class="dot">10</span><span class="nm">Now (30 Nov)</span><span class="gn">ablation, v4, VLFM</span><span class="ft">running</span></a>
+</nav>
+<div class="legend"><span>result at that stop (paper's rule → ours)</span><span class="f">main failure found there</span></div>
+</div></section>
+
+<section class="band why"><div class="wrap">
+<h2>Why the datasets come in this order</h2>
+<p style="max-width:70ch;margin:.6rem 0 0">Every move to a new dataset fixed a weakness of the one before. Nothing was chosen after seeing its results: targets, answers and success rules were written down before each run.</p>
+<div class="grid4">
+<div class="card"><span class="tag">design house</span><h3>Habitat apartment</h3><p>Small, free, fast. Good for building and debugging a stop rule, and therefore not a fair test of it: we tuned in it.</p></div>
+<div class="card"><span class="tag">first unseen house</span><h3>MP3D 17DRP5sb8fy</h3><p>The only free Matterport3D house with labels. Never used for tuning, so it is the first fair test. One house is too few to call (p = 0.45).</p></div>
+<div class="card"><span class="tag">more unseen, exact labels</span><h3>ReplicaCAD apt_0, apt_3</h3><p>No licence needed and every object has an exact pose, so ground truth is not estimated. Brought the three-house result to significance.</p></div>
+<div class="card"><span class="tag">the paper's own data</span><h3>HM3D, then official ObjectNav</h3><p>ATLAS reports Table 6 on HM3D 00824. Testing there, then on the official benchmark with its own episodes and 0.1 m success rule, removes "you scored it your way".</p></div>
+</div>
+</div></section>
+
+<section class="band station" id="s0"><div class="wrap">
+<div class="shead"><span class="num">0</span><div style="flex:1 1 20em"><h2>Port ATLAS out of ROS and into Habitat, on a shared cluster</h2><p class="when">October 2026 · engineering log A1–A29</p></div></div>
+<div class="cols"><div class="story">
+<p class="lbl">Question</p><p>Can ATLAS's mapping, language features, planner and stop check run without ROS, in a simulator where we know where every object is?</p>
+<p class="lbl">Why this first</p><p>The paper tested on a real robot, six runs, each once. It never measured how often the robot stops at the right thing. To count right and wrong stops you need ground truth, which means a simulator.</p>
+<p class="lbl">What we built</p><p>A ROS-free port wrapped in one loop around Habitat-Sim: ATLAS's Gaussian-splat mapper, CLIP-DINOiser features compressed to 24 numbers, its topological planner, and LLaVA-OneVision as the stop check. Rendering on the CPU (Mesa) because the cluster's GPU slices have no graphics.</p>
+</div><div class="facts">
+<h3>Faults found and fixed</h3>
+<div class="fail"><b>ROS everywhere (A1):</b> stripped file by file.</div>
+<div class="fail"><b>No rendering on the GPU slice (A23):</b> the MIG slices are compute-only; Habitat always picked a dead EGL device. Fix: hide <code>/dev/dri</code> in a private namespace, render with Mesa at 21 fps.</div>
+<div class="fail"><b>The paper's 24-number compression loses small objects (A26):</b> chandelier 0.88 → 0.02 after compression. Refit on our images for rounds 1–7.</div>
+<div class="fail"><b>Region coordinates transformed twice upstream (A7):</b> fixed once, listed as our only change to their planner.</div>
+<div class="fail"><b>No exploration (A8):</b> when nothing is relevant, ATLAS's planner picks an arbitrary node; its frontier code is commented out. We added one.</div>
+<div class="next"><b>Led to:</b> a working loop. Next question: does it work?</div>
+</div></div></div></section>
+
+<section class="band station" id="s1"><div class="wrap">
+<div class="shead"><span class="num">1</span><div style="flex:1 1 20em"><h2>Apartment, Rounds 1–3: the first "found" was luck</h2><p class="when">29 Oct · A30–A39</p></div></div>
+<div class="cols"><div class="story">
+<p class="lbl">Round 1: does it run end to end?</p><p>Yes. It said "found" for the TV at step 436, after one LLaVA "yes". But it stood 4–5 m away, the TV was at the edge of the frame, the heatmap peaked on the sofa, and LLaVA had said "no" four steps earlier.</p>
+<p class="lbl">Round 2: demand two "yes" in a row</p><p>Now it never stopped: 450 steps, "not found". The logs showed why. CLIP scored a lampshade 0.998 for "tv"; LLaVA correctly said no. Round 1's stop rested on one unreliable answer.</p>
+<p class="lbl">Round 3: walk up and check</p><p>Walk to within 1.5 m of the relevant spot, face it, ask twice. The mechanics worked: "confirmed" in 39 steps. But it stood at the sofa: LLaVA was asked about the whole image, not the candidate. And without labels we could not even score it.</p>
+</div><div class="facts">
+<h3>Failures, and what they taught</h3>
+<div class="fail"><b>"Stuck at a scan hole" (A32) was wrong:</b> the logs showed it had run out of goals and was spinning (A34). We corrected our own explanation.</div>
+<div class="fail"><b>"Walking through walls" (A36):</b> camera clipping on corners; 0 real collisions measured.</div>
+<div class="fail"><b>No ground truth (A39).</b></div>
+<div class="next"><b>Led to:</b> label the apartment, ask about the candidate, not the room.</div>
+</div></div></div></section>
+
+<section class="band station" id="s2"><div class="wrap">
+<div class="shead"><span class="num">2</span><div style="flex:1 1 20em"><h2>Apartment, Rounds 4–5: our stop rule, scored against ground truth</h2><p class="when">13 Nov · A40–A52</p></div></div>
+<div class="cols"><div class="story">
+<p class="lbl">The idea (Round 4)</p><p>Ask about the candidate, not the whole room, in three parts, each measured offline before use:</p>
+<ul class="t"><li><b>Contrastive CLIP:</b> score "tv" against look-alikes (sofa, lamp, painting…), not just "background". The sofa's TV score fell 0.84 → 0.04 while the real TV kept 0.98.</li>
+<li><b>Crop:</b> project the candidate into the image and show LLaVA only ~3 m of scene around it. 3 m was measured: tighter and a TV is a black rectangle (P(yes) 0.27).</li>
+<li><b>Two looks</b>, accept if the mean P(yes) &gt; 0.5.</li></ul>
+<p>First numbers: paper 33%, ours 58%. Preliminary, because the results exposed flaws.</p>
+<p class="lbl">Round 5: fix, then test what matters</p><p>Check from 2.5 m and never closer, two looks 10° apart, then drive up to the object. Measure distance to the object's footprint. Then ablations, sensor noise and map reuse.</p>
+</div><div class="facts">
+<h3>Result (apartment, re-scored)</h3>
+<div class="res"><b>25% → 83%</b><span>paper's rule → ours</span><b>58%</b><span>ours without contrastive CLIP</span><b>75%</b><span>ours without the crop</span><b>83 / 92%</b><span>with medium / high depth and pose noise</span><b>−54%</b><span>steps for later tasks when the map is reused</span></div>
+<div class="fail"><b>Our scoring was unfair (A46):</b> object centres and an inflated shortest path.</div>
+<div class="fail"><b>We rejected the real TV from too close (A47):</b> P(yes) 0.74 at 2 m → 0.20 at 1.75 m.</div>
+<div class="fail"><b>One crash killed 38 episodes (A49); seeds 0 and 1 shared a start (A51); our labels missed a plant (A52).</b></div>
+<div class="next"><b>Led to:</b> the rule was designed in this house, so it needs a house we never touched.</div>
+</div></div></div></section>
+
+<section class="band station" id="s3"><div class="wrap">
+<div class="shead"><span class="num">3</span><div style="flex:1 1 20em"><h2>Matterport3D 17DRP5sb8fy: the first unseen house</h2><p class="when">13 Nov, Rounds 5–7 · A50, A53, A54</p></div></div>
+<div class="cols"><div class="story">
+<p class="lbl">Why MP3D</p><p>It is the only labelled Matterport3D house available free, and nothing was tuned on it.</p>
+<p class="lbl">Does a bigger checker help? (Round 6)</p><p>We re-asked all 410 logged questions to LLaVA 7B, 14× bigger, on identical images. Crop AUC 0.75 (0.5B) vs 0.76 (7B); both say yes to ~55% of wrong candidates. Live, 7B made identical decisions until it ran out of memory. The problem is what we ask, not who answers.</p>
+<p class="lbl">The sofa failures (Round 7)</p><p>Two different problems. One "failure" was a 2.3 m L-shaped sectional the dataset calls a chair: relabelled for both rules. The others were real: ours confirmed white armchairs as a sofa.</p>
+</div><div class="facts">
+<h3>Result</h3>
+<div class="res"><b>50% → 67%</b><span>paper's rule → ours, 18 runs each</span><b>p = 0.45</b><span>one house is not enough to call it</span></div>
+<div class="fail"><b>Habitat's MP3D object boxes were all wrong (A50):</b> scores recomputed from rendered geometry.</div>
+<div class="fail"><b>Sofa labelled "chair" (A54).</b></div>
+<div class="next"><b>Led to:</b> more unseen houses with trustworthy labels.</div>
+</div></div></div></section>
+
+<section class="band station" id="s4"><div class="wrap">
+<div class="shead"><span class="num">4</span><div style="flex:1 1 20em"><h2>ReplicaCAD, two layouts: is the gain real? Part 1 closes</h2><p class="when">13–23 Nov · A55–A58 · git tag <code>part1-final</code></p></div></div>
+<div class="cols"><div class="story">
+<p class="lbl">Why ReplicaCAD</p><p>An artist-made apartment whose furniture are named objects with exact poses: ground truth without estimation and without a Matterport licence. Targets fixed before running, including the call that the desk monitor is not a TV.</p>
+<p class="lbl">Statistics</p><p>Wilson intervals, paired differences with a bootstrap over starts, exact McNemar on the disagreeing episodes.</p>
+<p class="lbl">ATLAS's own metric</p><p>Competitive ratio (shortest path / driven path): ours 0.44–0.48 in unseen houses vs the paper's 0.59 on its robot, because ours keeps searching after rejecting a candidate. Half the paper rule's 22 wins started with the target already within reach (A58).</p>
+</div><div class="facts">
+<h3>Part 1 result</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>House</th><th>Paper</th><th>Ours</th><th>p</th></tr></thead><tbody>
+<tr><td data-l="House">Apartment (design)</td><td class="n" data-l="Paper">25%</td><td class="n" data-l="Ours">83%</td><td class="n" data-l="p">0.016</td></tr>
+<tr><td data-l="House">MP3D (unseen)</td><td class="n" data-l="Paper">50%</td><td class="n" data-l="Ours">67%</td><td class="n" data-l="p">0.45</td></tr>
+<tr><td data-l="House">ReplicaCAD A</td><td class="n" data-l="Paper">44%</td><td class="n" data-l="Ours">89%</td><td class="n" data-l="p">0.008</td></tr>
+<tr><td data-l="House">ReplicaCAD B</td><td class="n" data-l="Paper">11%</td><td class="n" data-l="Ours">56%</td><td class="n" data-l="p">0.021</td></tr>
+<tr><td data-l="House"><b>All unseen</b></td><td colspan="2" data-l="Ours − paper"><b>+35 pts [+18, +51]</b></td><td class="n" data-l="p"><b>0.0002</b></td></tr>
+</tbody></table></div>
+<div class="fail"><b>Still failing:</b> look-alikes (armchair → sofa, desk monitor → TV), which a bigger checker doesn't fix.</div>
+<div class="fail"><b>Shortest path overestimated (A57):</b> 9 of 47 ratios hit the cap; fixed for HM3D.</div>
+<div class="next"><b>Led to:</b> test on the paper's own dataset, and give ATLAS a task it says it can't do.</div>
+</div></div></div></section>
+
+<section class="band station" id="s5"><div class="wrap">
+<div class="shead"><span class="num">5</span><div style="flex:1 1 20em"><h2>HM3D 00824, the paper's own scene: does the port hold there?</h2><p class="when">23 Nov · Part 2 Steps 0–1 · A59–A62</p></div></div>
+<div class="cols"><div class="story">
+<p class="lbl">Why this scene</p><p>ATLAS reports its memory results (Table 6) on HM3D 00824. Before anything new, the unchanged port must behave sanely there.</p>
+<p class="lbl">Design (fixed first)</p><p>Six concrete targets present in the house (sofa, bed, toilet, sink, refrigerator, dining table), 3 distinct starts, no tuning on HM3D.</p>
+<p class="lbl">What it showed</p><p>The paper's rule mostly stops short: in 8 of its 15 failures the target was on screen but it said "found" from 2–6 m away. Ours fails on kitchen look-alikes and toilets in far bathrooms.</p>
+</div><div class="facts">
+<h3>Result</h3>
+<div class="res"><b>3/18 → 11/18</b><span>17% → 61%, paper's rule → ours</span><b>+44 pts [+22, +67]</b><span>8 won, 0 lost, p = 0.008</span><b>0.73</b><span>our competitive ratio (paper's robot: 0.59)</span></div>
+<div class="fail"><b>Downloads needed a Matterport login (A60); the login node lost the shared disk (A59):</b> streamed through short CPU jobs.</div>
+<div class="fail"><b>Habitat's HM3D boxes unusable again (A61).</b></div>
+<div class="fail"><b>First run discarded (A62):</b> two seeds shared a start, and the "target in view" check thought a sofa's own cushions hid it.</div>
+<div class="next"><b>Led to:</b> the paper's named limitation, abstract tasks.</div>
+</div></div></div></section>
+
+<section class="band station" id="s6"><div class="wrap">
+<div class="shead"><span class="num">6</span><div style="flex:1 1 20em"><h2>Abstract tasks on 00824: "find a place to rest"</h2><p class="when">24 Nov · Steps 2–5 · A63–A65</p></div></div>
+<div class="cols"><div class="story">
+<p class="lbl">Why</p><p>The paper (Sec. VI.C) says abstract tasks need further reasoning and that LLMs may be needed to break them down. It never measures it.</p>
+<p class="lbl">Step 2: freeze first, predict</p><p>Eight tasks, every accepted answer picked by object id, before any run. Prediction 1: our own look-alike list contains sofa, bed and table, which are exactly the answers for "place to rest".</p>
+<p class="lbl">Step 3: the unchanged agent</p><p>Paper's rule 4/24, all four from starts already beside an answer; 0 of 19 otherwise. Ours: <b>61% → 11%</b> just from saying "place to wash your hands" instead of "sink" (p = 0.004). Prediction 1 confirmed: CLIP at the answers for "rest" was 0.013.</p>
+<p class="lbl">Step 4: LLM decomposition</p><p>A 7B model, given only the phrase, lists objects once before any run ("rest" → bed, couch, chair, ottoman). CLIP scores the words; look-alikes that mean an answer are dropped. Ours 4 → 9 of 24, closing 89% of the gap to the concrete word. The paper's rule: the same 4, because it still stops on the first yes.</p>
+<p class="lbl">Step 5: imagine before driving</p><p>Built (render the robot's own map from the verify spot), then measured before spending GPU hours: 0 of 2,638 steps went to drives later rejected. Nothing to save. Reported as a measured negative.</p>
+</div><div class="facts">
+<h3>What it taught</h3>
+<div class="fail"><b>Our own Part 1 fix blinded the robot (A63):</b> predicted, then confirmed.</div>
+<div class="fail"><b>The LLM's words became the new failure (A64):</b> 6 of 13 wrong stops beside a proposed non-answer (couch for "warm up"). Right check, wrong word.</div>
+<div class="fail"><b>Render-before-drive useless here (A65).</b></div>
+<div class="next"><b>Second time the stop rule was the bottleneck:</b> better words didn't help the paper's rule at all.</div>
+<div class="next"><b>Led to:</b> does it hold in other houses?</div>
+</div></div></div></section>
+
+<section class="band station" id="s7"><div class="wrap">
+<div class="shead"><span class="num">7</span><div style="flex:1 1 20em"><h2>Seven more HM3D houses, and a robot-sized word filter</h2><p class="when">24–25 Nov · A66, A68</p></div></div>
+<div class="cols"><div class="story">
+<p class="lbl">Choosing houses</p><p>The first rule ("answers for all 8 tasks") picked 6 houses, all multi-floor, but the port measures success in 2D, so an answer upstairs could count. Rule changed before any run: one floor ≥ 90% of the walkable area, answers for ≥ 5 tasks → 7 houses. Answer lists frozen and approved.</p>
+<p class="lbl">Word filter</p><p>To fix "right check, wrong word", a 1.5B model that fits the robot scores each word's fit before driving (AUC 0.93 offline). Threshold chosen on 00824 only, then tested on 6 held-out houses.</p>
+</div><div class="facts">
+<h3>Results (396 episodes)</h3>
+<div class="res"><b>20% / 27% / 46%</b><span>paper's rule / ours / ours + words</span><b>+19 pts [+11, +28]</b><span>words vs ours, p &lt; 0.0001, all 7 houses</span><b>+7 pts, p = 0.15</b><span>ours vs paper on raw phrases: not significant</span><b>+10 pts, p = 0.004</b><span>word filter on held-out houses; 0 on development houses</span></div>
+<div class="fail"><b>Multi-floor trap (A66):</b> caught before running.</div>
+<div class="fail"><b>Answers depend on our own written rule;</b> 12 of 32 LLM words were correct under it.</div>
+<div class="next"><b>Led to:</b> an audit. Were we scoring ourselves too kindly?</div>
+</div></div></div></section>
+
+<section class="band station" id="s8"><div class="wrap">
+<div class="shead"><span class="num">8</span><div style="flex:1 1 20em"><h2>Audit and reproduction: is the port faithful, and are the claims honest?</h2><p class="when">24–25 Nov · A67–A79</p></div></div>
+<div class="cols"><div class="story">
+<p class="lbl">Why</p><p>Everything so far used our own starts, targets, answer lists and a 2 m success rule. A review found claims overstated (A71): a render score compared with the paper's outdoor number, Table 6 called "reproduced" when only its ordering held, and "the paper's" baseline running Habitat's path follower instead of ATLAS's planner.</p>
+<p class="lbl">What changed</p><ul class="t"><li>One claims file, generated from result files, is the only source of numbers.</li><li>The LLM work was set aside (the paper uses no LLM).</li><li>The stop check made exactly upstream: 4-bit model, 0.7 threshold, 6 m, every 11th map, their question wording (A76, A78).</li><li>The paper's released compression model instead of our refit (A77).</li><li>Our own scoring replaced by the official benchmark.</li></ul>
+<p class="lbl">Reproduction of the paper's numbers</p><p>On 00824 with the paper's settings: Fig. 15 (collision check linear, 1.32 s at 10⁷ Gaussians), Eq. 4 radius (5.1 m vs 5 m) and Fig. 12 reproduced; Table 6 memory partial on our path and not reproduced on HOV-SG's path, even at 10 m.</p>
+</div><div class="facts">
+<h3>Faults found</h3>
+<div class="fail"><b>Claims overstated (A71):</b> all corrected in slides and docs.</div>
+<div class="fail"><b>Four places where "the paper's rule" was our own reading (A78).</b></div>
+<div class="fail"><b>Fig. 12 rendered black twice (A67, A70)</b> before a working run.</div>
+<div class="fail"><b>Only ATLAS's local planner was missing (A72):</b> vendored their motion-primitive planner.</div>
+<div class="next"><b>Led to:</b> the official benchmark, with ATLAS's planner as a second arm.</div>
+</div></div></div></section>
+
+<section class="band station" id="s9"><div class="wrap">
+<div class="shead"><span class="num">9</span><div style="flex:1 1 20em"><h2>Official HM3D ObjectNav, with two motion layers</h2><p class="when">25–29 Nov · A73, A80–A85</p></div></div>
+<div class="cols"><div class="story">
+<p class="lbl">Setup</p><p>8 single-floor HM3D val houses × 12 official episodes, 500 steps, success only if the robot calls stop within 0.1 m of an official goal view point. Both rules on every episode. Arm 1: Habitat's path follower (knows the floor plan). Arm 2: ATLAS's own planner on its own map, with frontier exploration we added.</p>
+<p class="lbl">What it shows</p><p>The ordering from Part 1 survives the official rule with either motion layer. ATLAS's "one yes ends the task" is the weak link: with the follower it stopped at the wrong place in 36 of 96 runs, ours in 16. When ours says "found" it is right 38% of the time vs 16%.</p>
+</div><div class="facts">
+<h3>Final results (96 paired episodes each)</h3>
+<div class="res"><b>11 → 28 /96</b><span>follower: 12% → 29%, +18 pts [+5, +32], p = 0.0023</span><b>5 → 19 /96</b><span>ATLAS planner: 5% → 20%, +15 pts [+6, +23], p = 0.0013</span></div>
+<div class="fail"><b>Final approach missed by 9 mm (A73):</b> our 1.2 m drive ended 0.109 m from a view point. Set to 0.7 m before the runs.</div>
+<div class="fail"><b>36 of 384 runs ran out of GPU memory (A80):</b> rerun one house at a time; dropping them would have biased success upward.</div>
+<div class="fail"><b>Our exploration gave up early (A81–A84):</b> two fixes; still 26 of 96 give up before seeing the house (L13).</div>
+<div class="fail"><b>Three settings differed from the paper (A85):</b> 6 m map radius, our planner thresholds, faster replanning. Disclosed.</div>
+<div class="next"><b>Led to:</b> one open question a reviewer will ask: is it the better check, or just driving closer?</div>
+</div></div></div></section>
+
+<section class="band station" id="s10"><div class="wrap">
+<div class="shead"><span class="num">10</span><div style="flex:1 1 20em"><h2>Now: split the gain, match the paper's settings, fix exploration, compare with VLFM</h2><p class="when">30 Nov · A86 · predictions written before any result</p></div></div>
+<div class="cols"><div class="story">
+<p class="lbl">Ablation</p><p>A third rule: ATLAS's own check decides, then the robot drives to 0.7 m as ours does. Paper → this rule = what driving closer is worth; this rule → ours = what our check is worth.</p>
+<p class="lbl">Paper's settings</p><p>ATLAS's planner rerun with Table 2's 10 m map radius, the released relevance thresholds (0) and 0.2 Hz replanning.</p>
+<p class="lbl">Exploration fix v4</p><p>The camera can't see the floor closer than ~1.7 m, so a robot standing on a frontier never saw past it. v4 looks at each frontier from 1.75 m back, and clears false obstacles that depth rays pass through.</p>
+<p class="lbl">VLFM</p><p>The navigator CLOSER tested on, run on our same 96 episodes as an outside reference point.</p>
+</div><div class="facts">
+<h3>Predictions (A86)</h3>
+<ul class="t"><li>Driving closer helps the paper's rule, but at least half of the gap stays with our check: driving can't fix a stop at the wrong object.</li><li>v4 lowers early give-ups but doesn't remove them.</li><li>The paper's settings don't change which rule wins.</li></ul>
+<div class="next"><b>Status:</b> tests queued on the cluster; full runs follow.</div>
+</div></div></div></section>
+
+<section class="band sec why"><div class="wrap">
+<h2>What is new here, and what isn't</h2>
+<div class="grid4">
+<div class="card"><span class="tag">ours</span><h3>First repeated, paired evaluation of ATLAS</h3><p>The paper ran each real-robot task once. We ran hundreds of paired episodes, ending on the official benchmark.</p></div>
+<div class="card"><span class="tag">ours</span><h3>The stop check is ATLAS's bottleneck</h3><p>Shown three ways: Part 1, better LLM words not helping the paper's rule, and the official benchmark with two motion layers.</p></div>
+<div class="card"><span class="tag">ours</span><h3>Look-alike lists blind the robot to abstract goals</h3><p>Predicted before running and measured (A63): the fix for concrete words breaks abstract ones.</p></div>
+<div class="card"><span class="tag">already published</span><h3>Checking with a VLM before stopping</h3><p>CLOSER (Wu et al. 2026), STRIVE and ZONDA do versions of it. CLOSER found the same bottleneck on VLFM, which supports ours.</p></div>
+</div>
+<p class="foot" style="margin-top:1.4rem">Sources: <code>docs/rounds.md</code>, <code>docs/engineering_log.md</code> (A-numbers), <code>docs/claims.md</code>, <code>docs/limitations_and_extensions.md</code>, <code>outputs/objectnav_report/report.json</code>. Numbers as of 30 Nov 2026.</p>
+</div></section>
