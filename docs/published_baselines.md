@@ -1,6 +1,6 @@
 # Published HM3D ObjectNav results: the reference point for our official-benchmark runs
 
-**Status (30 Nov 2026).** These are **published numbers** from two papers, read directly from their tables. Our own results on the official HM3D ObjectNav v2 episodes are **final** (29 Nov; `outputs/objectnav_report/report.json`) and are in the last table below. The ported VLFM run on the same 96 episodes is being tested (job 18473, 30 Nov).
+**Status (2 Dec 2026).** These are **published numbers** from two papers, read directly from their tables. Our own results on the official HM3D ObjectNav v2 episodes are **final** (29 Nov; `outputs/objectnav_report/report.json`) and are in the last table below. The ported VLFM run on the same 96 episodes is **done** (jobs 18736-39 + 19345, 2 Dec): 45/96 = 46.9% [37.2, 56.8], SPL 0.193.
 
 ## Where each number comes from
 
@@ -56,7 +56,7 @@ every number.
 So our numbers will be a **reference point, not a ranking**: a different episode subset, camera and movement. A
 fair head-to-head needs VLFM run on our exact 96 episodes, which is the port below.
 
-## Our results on the same episodes (to fill in)
+## Our results on the same episodes
 
 | Method | Episodes | SR (%) [95% Wilson] | SPL | False stops | Source |
 |---|---|---|---|---|---|
@@ -64,7 +64,22 @@ fair head-to-head needs VLFM run on our exact 96 episodes, which is the port bel
 | Our stop rule, navmesh follower | 96 | 29.2 [21.0, 38.9] | 0.166 | 16 | `outputs/objectnav/` |
 | ATLAS's rule (paper), ATLAS's local planner (no navmesh) | 96 | 5.2 [2.2, 11.6] | 0.017 | 23 | `outputs/objectnav_atlaslp_v3/` |
 | Our stop rule, ATLAS's local planner (no navmesh) | 96 | 19.8 [13.1, 28.9] | 0.077 | 14 | `outputs/objectnav_atlaslp_v3/` |
-| VLFM, ported (below) | 96 | pending | | | |
+| ATLAS's rule (paper), ATLAS's local planner v4 (paper settings + exploration fix) | 96 | 11.5 [6.5, 19.4] | 0.045 | 30 | `outputs/objectnav_atlaslp_v4/` |
+| ATLAS's rule + our final drive (paperfinal), v4 | 96 | 11.5 [6.5, 19.4] | 0.056 | 16 | `outputs/objectnav_atlaslp_v4/` |
+| Our stop rule, ATLAS's local planner v4 | 96 | 21.9 [14.8, 31.1] | 0.097 | 14 | `outputs/objectnav_atlaslp_v4/` |
+| **VLFM, ported to PyTorch 2.7, PyTorch attention fallback** (below) | 96 | **46.9 [37.2, 56.8]** | **0.193** | 11 | `outputs/vlfm/` |
+
+**VLFM vs ours, paired on the same 96 episodes** (`python scripts/report_objectnav.py`; house bootstrap CI, exact McNemar):
+follower + our rule −18 pts [−35, −1], 8 / 25, p = 0.0046; ATLAS v4 + our rule −25 pts [−47, −4], 9 / 33, p = 0.00027;
+ATLAS v4 + paper rule −35 pts [−58, −12], 3 / 37, p = 2e-8. VLFM is clearly the stronger navigator. It is a whole
+system (its own camera, 30° turns, frontier exploration with a BLIP-2 value map, detector-based stop), so this says
+our setup is in a sane range (VLFM: 63.6% on all 1,000 HM3D v2 val episodes, CLOSER Table III, with its own code and
+libraries; 47% here on our 96-episode single-floor subset under the port; success rule the same official one), not that the stop rule is worse: the stop rule was compared with ATLAS's, with everything else fixed.
+**VLFM's own failures are mostly stop failures too:** of its 51 failures, 24 stopped within 1 m of a view point but
+not within 0.1 m, and 11 stopped at the wrong place (35 of 51 = 69%); 16 ran out of steps. Same pattern as CLOSER
+(stop decision > 90% of VLFM's failures on its own definition).
+Selection note (A94): the first full run used the first 12 episodes per house, not ours; those 56 extra episodes
+(27 successes) are kept in `outputs/vlfm_firstN/` and not used in any paired number.
 
 False stops = called stop more than 1 m from every goal view point ("stopped at the wrong place" in the report). Success
 uses the official 0.1 m rule. Generated from `outputs/objectnav_report/report.json`; typed here, so recheck after any rerun.

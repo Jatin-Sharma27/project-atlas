@@ -71,7 +71,7 @@ def paired(a, b, rng):
     per_house = {h: round(float(d[idx[h]].mean()), 3) for h in houses}
     return {"n_pairs": len(keys), "houses": len(houses), "diff": round(float(d.mean()), 3),
             "ci95_house_bootstrap": [round(float(np.percentile(boots, 2.5)), 3), round(float(np.percentile(boots, 97.5)), 3)],
-            "a_only": w, "b_only": l_, "mcnemar_p": round(mcnemar_exact(w, l_), 4), "per_house_diff": per_house,
+            "a_only": w, "b_only": l_, "mcnemar_p": float(f"{mcnemar_exact(w, l_):.3g}"), "per_house_diff": per_house,
             "houses_a_better": sum(v > 0 for v in per_house.values()), "houses_b_better": sum(v < 0 for v in per_house.values())}
 
 
