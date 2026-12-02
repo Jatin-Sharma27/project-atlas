@@ -84,7 +84,7 @@ code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;ov
 <a class="st" href="#s7"><span class="dot">7</span><span class="nm">7 HM3D houses</span><span class="gn"><b>+19 with words</b></span><span class="ft">multi-floor trap</span></a>
 <a class="st" href="#s8"><span class="dot">8</span><span class="nm">Audit + repro</span><span class="gn">3 reproduced</span><span class="ft">claims overstated</span></a>
 <a class="st big" href="#s9"><span class="dot">9</span><span class="nm">Official ObjectNav</span><span class="gn"><b>12 → 29%; 5 → 20%</b></span><span class="ft">OOM, give-ups</span></a>
-<a class="st" href="#s10"><span class="dot">10</span><span class="nm">Now (30 Nov)</span><span class="gn">ablation, v4, VLFM</span><span class="ft">running</span></a>
+<a class="st" href="#s10"><span class="dot">10</span><span class="nm">Now (30 Nov)</span><span class="gn">ablation, v4, VLFM</span><span class="ft">done</span></a>
 </nav>
 <div class="legend"><span>result at that stop (paper's rule → ours)</span><span class="f">main failure found there</span></div>
 </div></section>
@@ -258,7 +258,7 @@ code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;ov
 </div></div></div></section>
 
 <section class="band station" id="s10"><div class="wrap">
-<div class="shead"><span class="num">10</span><div style="flex:1 1 20em"><h2>Now: split the gain, match the paper's settings, fix exploration, compare with VLFM</h2><p class="when">30 Nov · A86 · predictions written before any result</p></div></div>
+<div class="shead"><span class="num">10</span><div style="flex:1 1 20em"><h2>Split the gain, match the paper's settings, fix exploration, compare with VLFM</h2><p class="when">30 Nov &ndash; 2 Dec · A86, A92&ndash;A94 · predictions written before any result</p></div></div>
 <div class="cols"><div class="story">
 <p class="lbl">Ablation</p><p>A third rule: ATLAS's own check decides, then the robot drives to 0.7 m as ours does. Paper → this rule = what driving closer is worth; this rule → ours = what our check is worth.</p>
 <p class="lbl">Paper's settings</p><p>ATLAS's planner rerun with Table 2's 10 m map radius, the released relevance thresholds (0) and 0.2 Hz replanning.</p>
@@ -267,7 +267,9 @@ code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;ov
 </div><div class="facts">
 <h3>Predictions (A86)</h3>
 <ul class="t"><li>Driving closer helps the paper's rule, but at least half of the gap stays with our check: driving can't fix a stop at the wrong object.</li><li>v4 lowers early give-ups but doesn't remove them.</li><li>The paper's settings don't change which rule wins.</li></ul>
-<div class="next"><b>Status:</b> tests queued on the cluster; full runs follow.</div>
+<h3>Results (96 official episodes each)</h3>
+<ul class="t"><li><b>Prediction 1 half wrong:</b> driving closer adds nothing (+0 pts, 7 / 7). The whole gain is our check: +10 pts, better in 7 houses, worse in 0.</li><li><b>Prediction 2 confirmed:</b> give-ups 40 &rarr; 13, but those runs now run out of steps instead (7 &rarr; 32).</li><li><b>Prediction 3 confirmed:</b> with the paper's settings ours still wins, 12% &rarr; 22%.</li><li><b>VLFM, ported:</b> 47% (SPL 0.19), 18 pts above our best arm. Most of its failures are stops too (35 of 51).</li><li><b>All runs pooled:</b> ours won 54 episodes, the paper's rule 13, p = 1&times;10<sup>&minus;5</sup>.</li></ul>
+<div class="next"><b>Status:</b> done; a noise repeat on 2 houses is running (how often identical runs disagree).</div>
 </div></div></div></section>
 
 <section class="band sec why"><div class="wrap">

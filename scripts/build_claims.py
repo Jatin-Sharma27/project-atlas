@@ -163,24 +163,38 @@ if on:
     at = [a for k, a in on["arms"].items() if k.startswith("atlas/")]
     FINAL = bool(at) and all(a["episodes"] == 96 and a["houses"] == 8 for a in at)    # all 8 houses x 12 episodes in
     ST_AT = "OUR RESULT" if FINAL else "PROVISIONAL"
-    PROV = (("ATLAS-planner arm (v3, after the A81 and A83 fixes), all 8 houses. " if FINAL else
+    PROV = (("ATLAS-planner arms (v3 = A81 + A83 fixes; v4 = paper settings + exploration fix, A86), all 8 houses. " if FINAL else
              "ATLAS-planner arm (v3, after the A81 and A83 fixes) is PROVISIONAL: houses still running on the general "
              "queue. ") + "Our added exploration still gives up early in about a quarter of our-rule runs with part of "
             "the house unseen (A84, limitation L13), so these rates understate ATLAS plus a better explorer; both rules "
             "share it. ")
     for name, a in on["arms"].items():
         planner, rule = name.split("/")
-        add(S, f"Success / SPL, {'ATLAS planner' if planner == 'atlas' else 'Habitat path follower'}, "
-               f"{'paper' if rule == 'paper' else 'our'} stop rule", "-",
+        PL = {"atlas": "ATLAS planner v3", "atlas_v4": "ATLAS planner v4 (paper settings + exploration fix)",
+              "navmesh": "Habitat path follower", "vlfm": "VLFM, ported to PyTorch 2.7, PyTorch attention fallback"}
+        RL = {"paper": "paper stop rule", "paperfinal": "paper check + our final drive", "ours": "our stop rule",
+              "vlfm": "its own stop"}
+        add(S, f"Success / SPL, {PL.get(planner, planner)}, {RL.get(rule, rule)}", "-",
             f"{a['success']}/{a['episodes']} = {pct(a['sr'])} [{pct(a['sr_wilson95'][0])}, {pct(a['sr_wilson95'][1])}], "
-            f"SPL {a['spl']:.3f}", ST_AT if planner == "atlas" else "OUR RESULT", src,
-            (PROV if planner == "atlas" else "") + f"{a['houses']} houses. Outcomes: " + ", ".join(f"{k} {v}" for k, v in a["outcomes"].items()))
+            f"SPL {a['spl']:.3f}", ST_AT if planner == "atlas" else ("BASELINE (ported)" if planner == "vlfm" else "OUR RESULT"), src,
+            (PROV if planner == "atlas" else "") + ("Whole external system (own camera, 30 deg turns, own explorer); "
+            "reference point, not a stop-rule comparison. Episodes matched to ours after A94. " if planner == "vlfm" else "") + f"{a['houses']} houses. Outcomes: " + ", ".join(f"{k} {v}" for k, v in a["outcomes"].items()))
     for name, c in on["paired"].items():
         add(S, f"Paired: {name}", "-",
             f"{100 * c['diff']:+.0f} pts {ci(c['ci95_house_bootstrap'])}, {c['a_only']} / {c['b_only']}, "
             f"McNemar p = {c['mcnemar_p']}, houses {c['houses_a_better']} / {c['houses_b_better']}",
             ST_AT if "atlas" in name.lower() else "OUR RESULT", src,
             (PROV if "atlas" in name.lower() else "") + f"{c['n_pairs']} paired episodes.")
+
+rb = load("outputs/objectnav_report/robust.json")
+if rb and rb.get("pooled"):
+    for k, c in rb["pooled"].items():
+        add(S, f"Pooled ours vs paper over runs: {k}", "-",
+            f"{c['diff_pts']:+.1f} pts, ours-only {c['ours_only_total']} / paper-only {c['paper_only_total']}, "
+            f"MH odds ratio {c['mh_odds_ratio']}, per-episode sign-flip p = {c['episode_signflip_p']:.2g}, "
+            f"house-level p = {c['house_signflip']['p']}", "OUR RESULT",
+            "outputs/objectnav_report/robust.json (scripts/robust_stats.py)",
+            "Per-episode sign-flip over independent runs (A93); the headline significance figure.")
 
 # ---------------------------------------------------------------- LLM extension (set aside)
 S = "C. LLM extension (set aside 25 Nov; on record only)"

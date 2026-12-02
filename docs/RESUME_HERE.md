@@ -1,5 +1,16 @@
 # Resume here (updated 2 Dec 2026)
 
+## 2 Dec (evening): VLFM DONE on matched episodes (A94); everything updated
+
+- VLFM, ported: **45/96 = 47% [37, 57], SPL 0.193** on exactly ATLAS's 96 episodes (18736-39 + rerun 19345 after the
+  first-N selection bug). 18 pts above our best arm (follower + ours, p = 0.005). 35 of its 51 failures are stops.
+  Extra first-N episodes in `outputs/vlfm_firstN/` (unused).
+- Updated + republished: published_baselines, claims, deck v2 slides 16-17, Q&A Q7, study guide s.17, journey st. 10.
+- Running: noise repeat on Prasham (19333 running since 17:39, 19334 queued) -> `outputs/objectnav_atlaslp_v3_repeat`;
+  then `python scripts/robust_stats.py` ("Noise repeat" section) and update A90/A93, slide 17 row, study guide.
+- Proposed next (user said the reproduction is weak): Table 4 on the paper's 5 ScanNet scenes (needs user to sign
+  the ScanNet terms), Table 6 no-submaps diagnosis (no GPU first), Fig. 12 retrieval on ScanNet.
+
 ## 2 Dec: A86 v4 runs DONE and reported (A92); VLFM fixed and re-testing (A91)
 
 - All v4 jobs completed (Prasham 18724-31, Jatin 18732-35); 288 episode JSON copied to `outputs/objectnav_atlaslp_v4/`;

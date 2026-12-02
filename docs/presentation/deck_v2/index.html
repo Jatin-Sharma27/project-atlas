@@ -385,40 +385,41 @@ img.shot{width:100%;border-radius:8px;display:block;border:1px solid var(--line)
   <div class="grid g3">
     <div class="panel"><h3><span class="tag t-ok">holds up</span></h3><ul class="small">
       <li>ATLAS's exact stop check is its weak link on official ObjectNav: <b>5% → 20%</b> (own planner, no floor plan, p = 0.001) and <b>12% → 29%</b> (follower, p = 0.002).</li>
-      <li>Same direction in every earlier test (unseen houses +35 pts; there with our reading of the paper's rule).</li>
-      <li>Independent: CLOSER finds the stop decision causes &gt; 90% of VLFM's failures.</li>
+      <li>Holds on every run: pooled over 3 runs (follower, ATLAS v3, ATLAS v4 with the paper's settings), ours won 54 episodes, the paper's rule 13: <b>+14 pts, p = 1e-5</b>.</li>
+      <li>The gain is the check, not driving closer: paper's check + our drive-up +0 pts; our check alone +10 pts, better in 7 houses, worse in 0.</li>
+      <li>Independent: CLOSER finds the stop decision causes &gt; 90% of VLFM's failures. Our VLFM port agrees: 35 of its 51 failures are stops 0.1&ndash;1 m short or at the wrong place.</li>
       <li>Reproduced: Fig. 15, r* (Eq. 4), Fig. 12.</li></ul></div>
     <div class="panel"><h3><span class="tag t-bad">does not hold / not shown</span></h3><ul class="small">
       <li>Table 6 memory: not reproduced.</li>
       <li>Our rule alone on abstract phrases: +7 pts, p = 0.15.</li>
-      <li>Low absolute rates (5–29%): not a ranking against other navigators.</li>
-      <li>Runs are not bit-exact: two identical test runs disagreed on 4 of 8 outcomes. Three flipped wins would make the headline not significant; repeat running.</li></ul></div>
+      <li>Low absolute rates (5–29%): VLFM, ported, gets <b>47%</b> on the same 96 episodes; 18 pts above our best arm (follower + our rule, won 25 / lost 8, p = 0.005). It is a better navigator; we change only ATLAS's stop.</li>
+      <li>Runs are not bit-exact (4 of 8 test outcomes changed). Single runs are fragile (v4 alone p = 0.04); the pooled result is the robust one. Repeat on 2 houses running.</li></ul></div>
     <div class="panel"><h3><span class="tag t-na">not comparable</span></h3><ul class="small">
       <li>The paper's robot numbers (competitive ratio 0.59): one run each, outdoors, no success rate.</li>
-      <li>Published ObjectNav rates (VLFM 63.6%): other episodes, camera, turn size.</li>
+      <li>Published ObjectNav rates (VLFM 63.6% on all 1,000 v2 episodes): other episodes; our port gets 47% on our 96.</li>
       <li>Segmentation and time per frame: other data, other GPU.</li></ul></div>
   </div>
-  <p class="small soft">Settings that differ from the paper (6 m local map, region thresholds 0.3/0.5, planner every ~2 s) apply to both rules; a rerun with the paper's values is queued.</p>
+  <p class="small soft">With the paper's own settings (10 m map, released thresholds, 0.2 Hz) and our exploration fix (v4), ours is still ahead: 12% &rarr; 22%, won 15 / lost 5.</p>
   <div class="notes">Say it first: "we claim one thing — in ATLAS, changing only the stop check more than triples success on the official benchmark. We don't claim to beat the paper's numbers; there are none in simulation, and the paper says so itself."</div>
 </section>
 
 <!-- 17 -->
 <section class="slide">
-  <h2>Running now: each job removes one doubt about the headline</h2>
+  <h2>We predicted each result before running it: what came true</h2>
   <div class="scroll"><table>
-    <tr><th>Run</th><th>Doubt it answers</th><th>Our prediction, written before results</th></tr>
-    <tr><td><b>Paper's check + our final drive</b> (same 96 episodes)</td><td>Is the gain from checking better, or just from driving closer?</td><td>Driving helps, but at least half the gap remains from the check</td></tr>
-    <tr><td><b>Paper's exact settings</b> (10 m map, released thresholds, 0.2 Hz)</td><td>Did our settings favour our rule?</td><td>Ranking of the rules unchanged</td></tr>
-    <tr><td><b>Better exploration</b> (look at frontiers from 1.75 m, clearable obstacles)</td><td>40 of 96 of our runs gave up with the house unexplored</td><td>Fewer give-ups, not zero</td></tr>
-    <tr><td><b>VLFM</b> (Vision-Language Frontier Maps, ICRA 2024), ported, same 96 episodes</td><td>Is our setup sane next to a published navigator?</td><td>Reference point, not a ranking</td></tr>
-    <tr><td><b>Noise repeat</b>, 2 houses holding 8 of our 16 wins</td><td>How much do outcomes move between identical runs?</td><td>Measured, then reported with the headline</td></tr>
+    <tr><th>Run (96 official episodes each)</th><th>Doubt it answers</th><th>Prediction, written before</th><th>Result</th></tr>
+    <tr><td><b>Paper's check + our final drive</b></td><td>Is the gain from checking better, or just from driving closer?</td><td>Driving helps, at least half the gap is the check</td><td><span class="tag t-bad">half wrong</span> driving adds <b>+0</b> (7 / 7); the check alone <b>+10</b> pts (15 / 5, houses 7 / 0)</td></tr>
+    <tr><td><b>Paper's exact settings</b> (10 m map, released thresholds, 0.2 Hz)</td><td>Did our settings favour our rule?</td><td>Ranking unchanged</td><td><span class="tag t-ok">confirmed</span> 12% &rarr; 22% (paper's rule gains 6 pts too)</td></tr>
+    <tr><td><b>Better exploration</b> (frontiers from 1.75 m, clearable obstacles)</td><td>40 of 96 of our runs gave up with the house unexplored</td><td>Fewer give-ups, not zero</td><td><span class="tag t-ok">confirmed</span> 40 &rarr; 13 give-ups, but they now run out of steps (7 &rarr; 32)</td></tr>
+    <tr><td><b>VLFM</b> (ICRA 2024), ported, same 96 episodes</td><td>Is our setup sane next to a published navigator?</td><td>Reference point, not a ranking</td><td><b>47%</b>, SPL 0.19 (published 63.6% on all 1,000); its failures are mostly stops too (35 / 51)</td></tr>
+    <tr><td><b>Noise repeat</b>, 2 houses holding 8 of our 16 wins</td><td>How much do outcomes move between identical runs?</td><td>Measured, reported with the headline</td><td><span class="tag t-na">running</span></td></tr>
   </table></div>
   <div class="grid g2">
-    <div class="panel small"><h3>Why this is better than more of the same</h3>Each run targets a specific objection with a prediction fixed in advance, on the official benchmark, with ATLAS's own planner.</div>
-    <div class="panel small"><h3>Then</h3>Multi-floor houses (paper p. 18), a stop check that asks about look-alikes directly, LLM words on the official benchmark's harder categories.</div>
+    <div class="panel small"><h3>Robust, not one lucky run</h3>Three independent runs of every episode, ours vs paper's rule: ours won 54, the paper's rule 13. Per-episode sign-flip test p = 1&times;10<sup>&minus;5</sup>; odds ratio 4.2.</div>
+    <div class="panel small"><h3>Then</h3>Multi-floor houses (paper p. 18), a stop check that asks about look-alikes directly, a stronger explorer (VLFM's value map) under our stop check.</div>
   </div>
   <p style="margin-top:.4em"><b>Thank you.</b> <span class="soft">Questions.</span></p>
-  <div class="notes">Close on the table: "everything a reviewer could object to is being measured right now."</div>
+  <div class="notes">One prediction was wrong, say so: we expected the drive-up to help; it added nothing. The whole gain is the check. VLFM is better overall; say it before anyone asks.</div>
 </section>
 
 </div>
