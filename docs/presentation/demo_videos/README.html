@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo videos, Rounds 1–7</title>
+<style>
+:root { --ink:#151a24; --muted:#5b6475; --line:#d9dee8; --accent:#2450b8; --bg:#f7f8fb; --card:#ffffff; }
+@media (prefers-color-scheme: dark) { :root { --ink:#e8ecf5; --muted:#a3abbb; --line:#2c3446;
+  --accent:#8fb0ff; --bg:#0f1420; --card:#161c2b; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+main { max-width: 920px; margin: 0 auto; padding: 32px 18px 72px; }
+h1 { font-size: 30px; line-height: 1.2; }
+h2 { font-size: 22px; color: var(--accent); margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--line); }
+h3 { font-size: 18px; margin-top: 24px; }
+a { color: var(--accent); }
+code { font: 14px Consolas, "Cascadia Mono", ui-monospace, monospace; background: var(--card);
+  border: 1px solid var(--line); padding: 1px 4px; border-radius: 4px; }
+pre { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; }
+pre code { border: 0; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0; background: var(--card); font-size: 15px; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--bg); }
+blockquote { margin: 12px 0; padding: 4px 14px; border-left: 4px solid var(--accent); color: var(--muted); }
+img, video { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<h1 id="demo-videos-rounds-17">Demo videos, Rounds 1–7</h1>
+<p>Every video the talk deck uses, renamed by round, house, target and outcome. Each <code>.mp4</code> has a <code>.md</code> with the task, the stop rule, the result, timestamps to watch and how to read the screen. Videos are recorded at 12 frames/s, one frame per agent step (step ÷ 12 = seconds). Round 4's runs had no usable video (200-step smoke tests), so Round 4 is explained with a figure on slide 7.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Round</th>
+<th>House</th>
+<th>Find</th>
+<th>Rule</th>
+<th>Outcome</th>
+<th>Length</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>R1</td>
+<td>apartment</td>
+<td>TV</td>
+<td>paper loop</td>
+<td>"found" by luck, 4–5 m away</td>
+<td>38 s</td>
+</tr>
+<tr>
+<td>02</td>
+<td>R2</td>
+<td>apartment</td>
+<td>TV</td>
+<td>2 yes in a row</td>
+<td>never stops (extra)</td>
+<td>40 s</td>
+</tr>
+<tr>
+<td>03</td>
+<td>R3</td>
+<td>apartment</td>
+<td>TV</td>
+<td>walk up + check twice</td>
+<td>stops at the sofa, unscorable</td>
+<td>5 s</td>
+</tr>
+<tr>
+<td>04</td>
+<td>R5</td>
+<td>apartment</td>
+<td>TV</td>
+<td>paper's</td>
+<td>false stop, 3.5 m (TV in view, too far)</td>
+<td>22 s</td>
+</tr>
+<tr>
+<td>05</td>
+<td>R5</td>
+<td>apartment</td>
+<td>TV</td>
+<td>ours</td>
+<td>success, 1.6 m</td>
+<td>9 s</td>
+</tr>
+<tr>
+<td>06</td>
+<td>R6</td>
+<td>MP3D house</td>
+<td>toilet</td>
+<td>paper's</td>
+<td>false stop at step 37, toilet not in view</td>
+<td>5 s</td>
+</tr>
+<tr>
+<td>07</td>
+<td>R6</td>
+<td>MP3D house</td>
+<td>toilet</td>
+<td>ours</td>
+<td>success, 1.5 m</td>
+<td>21 s</td>
+</tr>
+<tr>
+<td>08</td>
+<td>R7</td>
+<td>ReplicaCAD A</td>
+<td>sofa</td>
+<td>paper's</td>
+<td>false stop, 3.6 m, sofa not in view</td>
+<td>26 s</td>
+</tr>
+<tr>
+<td>09</td>
+<td>R7</td>
+<td>ReplicaCAD A</td>
+<td>sofa</td>
+<td>ours</td>
+<td>success, 1.0 m</td>
+<td>27 s</td>
+</tr>
+</tbody>
+</table>
+<h2 id="which-to-show-if-time-is-short">Which to show if time is short</h2>
+<p><strong>Show these three (about 45 s of video in total):</strong></p>
+<ol>
+<li><strong>01, Round 1 at 2× (~19 s), on slide 4.</strong> It's the only video that shows the whole loop from the start: the 360° turn, exploring with stars, the heatmap, LLaVA's answer and the stop. Once the audience has seen it, every later video makes sense. It also shows the problem the project is about: one shaky "yes" ends it.</li>
+<li><strong>06 + 07, Round 6 toilet, on slide 10.</strong> Play 06 in full (5 s): the paper's rule stops after the opening turn with no toilet in view. Then let 07 run, or jump to ~17 s, to show ours keep searching and confirm the real toilet. This is the paper's failure mode at its clearest, in a house we never tuned on.</li>
+<li><strong>08 + 09, Round 7 sofa, on slide 11, side by side at 1.5× (~18 s).</strong> Same start, opposite outcomes, in a house with exact labels: the strongest single piece of evidence for the result slide that follows.</li>
+</ol>
+<p><strong>Optional, if you have 10 more seconds:</strong> 03 (Round 3, 5 s). It introduces the magenta ★ walk-up-and-check and shows why we needed labels.</p>
+<p><strong>Skip, or show as a still:</strong></p>
+<ul>
+<li><strong>04 + 05 (Round 5 TV).</strong> Ours is clearly better (83 vs 245 steps), but the paper's "false stop" had the TV in view and failed only on distance. An interviewer who looks closely could call that a scoring technicality. Use the slide's poster frames and the 25% vs 83% table instead.</li>
+<li><strong>02 (Round 2).</strong> 40 s of searching with no stop; the lampshade still on slide 5 makes the point faster.</li>
+</ul>
+<p><strong>In the deck:</strong> slides 6 and 8 still show their poster frames if you don't press V, so skipping a video doesn't leave a black box.</p>
+<p>These files are copies; the originals stay in <code>outputs/</code>. The <code>.mp4</code> files are git-ignored (about 60 MB), so copy this folder along with <code>talk/</code> when moving the presentation.</p>
+<h2 id="part-2-videos-abstract-tasks-hm3d">Part 2 videos (abstract tasks, HM3D)</h2>
+<p>Made by <code>scripts/part2_demo.py</code> from the episode logs (timestamps in each <code>.md</code>).</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Part</th>
+<th>House</th>
+<th>Find</th>
+<th>Rule</th>
+<th>Outcome</th>
+<th>Length</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>P2</td>
+<td>00824</td>
+<td>place to rest</td>
+<td>ours</td>
+<td>Out of steps (400), ended 2.57 m from the nearest answer</td>
+<td>33 s</td>
+</tr>
+<tr>
+<td>11</td>
+<td>P2</td>
+<td>00824</td>
+<td>place to rest</td>
+<td>ours + words</td>
+<td>Success, 1.35 m from the nearest answer (couch)</td>
+<td>4 s</td>
+</tr>
+<tr>
+<td>12</td>
+<td>P2</td>
+<td>00824</td>
+<td>place to cook dinner</td>
+<td>paper</td>
+<td>Wrong stop, 2.26 m from the nearest answer (VLM yes (paper rule))</td>
+<td>4 s</td>
+</tr>
+<tr>
+<td>13</td>
+<td>P2</td>
+<td>00824</td>
+<td>place to cook dinner</td>
+<td>ours + words</td>
+<td>Success, 1.63 m from the nearest answer (stove)</td>
+<td>6 s</td>
+</tr>
+<tr>
+<td>14</td>
+<td>P2</td>
+<td>00824</td>
+<td>place to warm up on a cold evening</td>
+<td>ours + words</td>
+<td>Wrong stop, 7.55 m from the nearest answer (VLM confirmed (mean P(yes) 0.93))</td>
+<td>4 s</td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

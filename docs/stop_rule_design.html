@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check before stopping: the design logic of our stop rule</title>
+<style>
+:root { --ink:#151a24; --muted:#5b6475; --line:#d9dee8; --accent:#2450b8; --bg:#f7f8fb; --card:#ffffff; }
+@media (prefers-color-scheme: dark) { :root { --ink:#e8ecf5; --muted:#a3abbb; --line:#2c3446;
+  --accent:#8fb0ff; --bg:#0f1420; --card:#161c2b; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+main { max-width: 920px; margin: 0 auto; padding: 32px 18px 72px; }
+h1 { font-size: 30px; line-height: 1.2; }
+h2 { font-size: 22px; color: var(--accent); margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--line); }
+h3 { font-size: 18px; margin-top: 24px; }
+a { color: var(--accent); }
+code { font: 14px Consolas, "Cascadia Mono", ui-monospace, monospace; background: var(--card);
+  border: 1px solid var(--line); padding: 1px 4px; border-radius: 4px; }
+pre { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; }
+pre code { border: 0; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0; background: var(--card); font-size: 15px; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--bg); }
+blockquote { margin: 12px 0; padding: 4px 14px; border-left: 4px solid var(--accent); color: var(--muted); }
+img, video { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<h1 id="check-before-stopping-the-design-logic-of-our-stop-rule">Check before stopping: the design logic of our stop rule</h1>
+<p>ATLAS ends a task the first time LLaVA answers "yes". This document explains why that is not enough, what our rule does
+instead, the reason behind every step (each tied to a measurement in <code>docs/rounds.md</code> or a log entry in
+<code>docs/engineering_log.md</code>), how it relates to published work, and why it fits the paper's robot hardware.</p>
+<h2 id="1-the-papers-rule-and-why-it-fails">1. The paper's rule and why it fails</h2>
+<p><strong>ATLAS (Sec. III.C, "Task termination criteria"):</strong> every second mapping update, take the current camera frame, mask
+pixels beyond the depth range, and if any pixel's CLIP relevancy to the task is above a threshold, ask LLaVA-OneVision
+0.5B <em>"Is there a <task> in this image?"</em> about the <strong>whole image</strong>. One "yes" ends the task.</p>
+<p>The paper never measures whether that stop is right: each robot task ran once (p. 14). In simulation with ground truth,
+we measured three ways it goes wrong:</p>
+<table>
+<thead>
+<tr>
+<th>failure</th>
+<th>what happens</th>
+<th>evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CLIP false alarm</strong></td>
+<td>a look-alike (lampshade for a TV, armchair for a sofa) lights up the heatmap and triggers a question</td>
+<td>Round 2 lampshade; A47</td>
+</tr>
+<tr>
+<td><strong>LLaVA says yes to the room, not the object</strong></td>
+<td>asked about a whole image, LLaVA answers yes when the target <em>could</em> be there; ~55% of wrong candidates still get "yes"</td>
+<td>Round 6 replay (AUC 0.75, 0.5B; 0.76, 7B)</td>
+</tr>
+<tr>
+<td><strong>stop from too far</strong></td>
+<td>the robot says "found" with the object on screen 2–6 m away, and never drives to it</td>
+<td>Part 2 Step 1: 8 of the paper's 15 failures</td>
+</tr>
+</tbody>
+</table>
+<p>Result: the paper's rule succeeds 11–50% of the time in unseen houses, and its false stops are 50–89% (Part 1 summary).</p>
+<h2 id="2-our-rule-as-a-decision-procedure">2. Our rule as a decision procedure</h2>
+<pre><code class="language-mermaid">stateDiagram-v2
+    [*] --&gt; Search
+    Search --&gt; Approach: enough task-relevant pixels (CLIP vs look-alikes &gt; 0.6 on &gt;= 0.3% of the frame), not near a rejected spot
+    Approach --&gt; Face: within 2.5 m along the line of sight it was seen from
+    Approach --&gt; Search: approach timed out / unreachable (rejected)
+    Face --&gt; Verify: candidate within +-15 deg of the camera centre
+    Verify --&gt; Search: look 1 P(yes) &lt; 0.3 (rejected)
+    Verify --&gt; Verify: look 2 after a 10 deg turn
+    Verify --&gt; Final: mean P(yes) of 2 looks &gt; 0.5
+    Verify --&gt; Search: mean P(yes) &lt;= 0.5 (rejected)
+    Final --&gt; [*]: within 1.2 m of the candidate -&gt; report &quot;found&quot;
+    Search --&gt; Approach: no goals left -&gt; re-check the most relevant spot in the whole map
+</code></pre>
+<p>In words: <strong>find a candidate in 3D → go to a fixed checking distance → look at the candidate, not the room → look twice
+→ only then drive up and report.</strong></p>
+<h2 id="3-why-each-step-principle-measurement">3. Why each step (principle → measurement)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>step</th>
+<th>why</th>
+<th>measured in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Separate "where" from "whether"</strong>: CLIP's map proposes a 3D candidate (median of relevant pixels); LLaVA decides</td>
+<td>CLIP is good at <em>where</em> something might be, bad at <em>whether</em> it is the thing; LLaVA the reverse. Asking LLaVA only about a localized candidate makes each question specific</td>
+<td>Round 4 (A47)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Score against look-alikes</strong> (contrastive CLIP): a pixel counts for "TV" only if it beats "monitor", "picture", "sofa", ...</td>
+<td>Plain CLIP scores the task only against "background", so anything vaguely similar wins. Cuts false candidates before any VLM call</td>
+<td>Round 4; Round 5 ablation</td>
+</tr>
+<tr>
+<td>2b</td>
+<td><strong>…but the look-alike list must depend on the task</strong></td>
+<td>A fixed list contained the answers of abstract tasks ("place to rest": bed, sofa) and blinded the agent (CLIP 0.013 on the answers)</td>
+<td>Part 2 Step 3, A63; fixed in Step 4</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Ask about a crop of ~3 m of scene around the candidate</strong>, not the whole image</td>
+<td>3 m measured best: real TV P(yes) &gt;= 0.81, lampshade/painting/plant &lt;= 0.23. A 1.2 m crop showed a TV as a black rectangle (0.27)</td>
+<td><code>scripts/diag_crop_context.py</code>, A47</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>From a fixed distance (2.5 m), facing the candidate</strong></td>
+<td>The crop then covers the same amount of scene every time, so one threshold works. Stepping closer for the 2nd look rejected a real TV (0.74 → 0.20 at 1.75 m)</td>
+<td>A47, Round 5</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Two looks, decide on the mean; reject early if look 1 &lt; 0.3</strong></td>
+<td>One view can be ambiguous (occlusion, odd angle); two views 10 degrees apart average out single-view noise. Clear "no" on look 1 saves time</td>
+<td>Round 5</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Then drive up to 1.2 m and report</strong></td>
+<td>Stopping at the checking distance (2.5 m) was scored as a false stop under the 2 m success rule even when right</td>
+<td>A48</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Remember rejected spots (1 m)</strong></td>
+<td>Prevents re-checking the same wrong object forever</td>
+<td>Round 4</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>When nothing is left to explore, re-check the most relevant place in the whole map</strong> (incl. offloaded submaps)</td>
+<td>With map reuse, a target seen earlier sat in an offloaded submap and was invisible</td>
+<td>A47</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Thresholds</strong> (0.6 relevancy, 0.3% of pixels, 2.5 m, 0.3 / 0.5 P(yes), 1.2 m) were set in Rounds 4–5 on the
+design apartment and then <strong>never changed</strong> for the unseen houses, MP3D, ReplicaCAD and all of HM3D (Part 2).</p>
+<h2 id="4-evidence-that-it-works">4. Evidence that it works</h2>
+<table>
+<thead>
+<tr>
+<th>test</th>
+<th>paper's rule</th>
+<th>ours</th>
+<th>paired difference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3 unseen houses, Part 1 (MP3D, ReplicaCAD ×2)</td>
+<td>11–50%</td>
+<td>56–89%</td>
+<td><strong>+35 pts [+18, +51], p = 0.0002</strong></td>
+</tr>
+<tr>
+<td>HM3D 00824 (paper's scene), concrete objects</td>
+<td>17%</td>
+<td>61%</td>
+<td><strong>+44 pts [+22, +67], p = 0.008</strong></td>
+</tr>
+<tr>
+<td>HM3D 00824, abstract tasks + LLM words</td>
+<td>17%</td>
+<td>38%</td>
+<td>+21 pts [0, +42], p = 0.13 (24 pairs)</td>
+</tr>
+<tr>
+<td>7 new HM3D houses, abstract tasks</td>
+<td><em>running</em></td>
+<td><em>running</em></td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<p>The step-by-step ablations (contrastive only, crop only) are in Round 5: both parts matter.</p>
+<h2 id="5-related-work-what-is-the-same-what-is-ours">5. Related work: what is the same, what is ours</h2>
+<p>Checking a candidate before stopping is an established idea in zero-shot object navigation; we do not claim it as new.</p>
+<table>
+<thead>
+<tr>
+<th>work</th>
+<th>how it verifies</th>
+<th>relation to ours</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://arxiv.org/abs/2505.06729">STRIVE</a> (CoRL 2025)</td>
+<td>VLM-based target verification inside a room/viewpoint graph policy</td>
+<td>same principle (step 1)</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/2607.21025">ZONDA</a></td>
+<td>keeps several views of each candidate, scores view quality, VLM reasons over context and close-up to reject look-alikes (radio vs TV)</td>
+<td>closest: multi-view + context (our steps 3–5)</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/html/2511.13207v1">PIGEON</a></td>
+<td>verification triggered by detector confidence; VLM gets multi-view snapshots</td>
+<td>same trigger-then-verify structure</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/2603.18443">SR-Nav</a></td>
+<td>VLM check of suspected false positives with crop + context + relations</td>
+<td>crop-with-context (our step 3)</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/2604.03139">FSUNav</a></td>
+<td>global scene check + local instance matching</td>
+<td>two-level check</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/html/2410.21926v1">Unlu et al. 2024</a></td>
+<td>detector + separate validating VLM</td>
+<td>detector/validator split (our step 1)</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/2605.09869">ConsistNav</a></td>
+<td>suppresses unverified stopping</td>
+<td>targets the same failure</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What is specific to this project:</strong> (a) it is built into ATLAS's language-embedded Gaussian-splat map and its
+existing LLaVA checker, without new models; (b) the crop size, checking distance and thresholds are <em>measured</em> for the
+paper's 0.5B checker, not assumed; (c) the effect is measured paired against the paper's own rule with ground truth,
+which the paper could not do; (d) the finding that a fixed look-alike list breaks abstract tasks (A63) and the
+task-aware fix.</p>
+<h2 id="6-fit-to-the-papers-hardware">6. Fit to the paper's hardware</h2>
+<p>The robot carries an <strong>RTX 4000 Ada SFF (20 GB), Ryzen 5 3600, 32 GB RAM</strong> and maps at <strong>1 Hz</strong> (paper Sec. IV.C,
+Table 2). Our rule adds no model: it reuses the paper's CLIP-DINOiser and LLaVA-OneVision 0.5B.</p>
+<table>
+<thead>
+<tr>
+<th>cost</th>
+<th>paper's rule</th>
+<th>ours</th>
+<th>source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LLaVA questions per episode (HM3D, concrete / abstract / words)</td>
+<td>2.3 / 1.0 / 3.8</td>
+<td>1.9 / 1.3 / 2.0</td>
+<td>episode logs</td>
+</tr>
+<tr>
+<td>peak GPU memory of the whole stack (mapping + CLIP + LLaVA + display heatmaps)</td>
+<td>13.8–16.4 GB</td>
+<td>14.4–16.2 GB</td>
+<td>episode logs</td>
+</tr>
+<tr>
+<td>extra driving</td>
+<td>none (stops early)</td>
+<td>walk to 2.5 m + final 1.2 m approach</td>
+<td>Part 1 competitive ratio 0.44–0.91</td>
+</tr>
+</tbody>
+</table>
+<p>Both rules fit the 20 GB card with 4+ GB to spare; the display-only LLaVA heatmaps (<code>llava_maps</code>) are not needed on a
+robot and would lower the peak further. Our rule asks LLaVA about as often as the paper's, and on a crop (fewer image
+tokens).</p>
+<h2 id="7-known-limits">7. Known limits</h2>
+<ul>
+<li>Look-alikes LLaVA itself confuses still pass two looks (white armchairs → "sofa", desk monitor → "TV"): ~55% of wrong
+  candidates get "yes" from both the 0.5B and 7B model (Round 6). A bigger checker does not fix it.</li>
+<li>The rule checks the <em>object words</em> it is given. With abstract tasks, a correct check of a wrong word (a couch for
+  "warm up") still ends the task (A64).</li>
+<li>Walking up to check costs path: on successes, our path is less direct than the paper's few successes (competitive
+  ratio 0.44–0.48 vs 0.67–0.75 in unseen houses), in exchange for far more successes.</li>
+</ul>
+</main>
+</body>
+</html>

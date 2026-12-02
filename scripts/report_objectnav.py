@@ -19,8 +19,11 @@ from stats import mcnemar_exact, wilson  # noqa: E402
 
 ROOTS = {"navmesh": "outputs/objectnav", "atlas": "outputs/objectnav_atlaslp_v3",   # v3 = exploration fix (A81, A83)
          # v4 (30 Nov): the paper's settings (R_map 10 m, release thresholds 0/0, planner 0.2 Hz; A85) + L13 fix
-         "atlas_v4": "outputs/objectnav_atlaslp_v4"}
-RULES = ("paper", "paperfinal", "ours")   # paperfinal = the paper's check + our final drive (ablation, 30 Nov)
+         "atlas_v4": "outputs/objectnav_atlaslp_v4",
+         # VLFM (Yokoyama et al. 2024) ported to PyTorch 2.7 (scripts/run_vlfm.py, A88, A91): its own camera (640x480,
+         # HFOV 79, 0.88 m), 30 deg turns, own depth map and PointNav policy; same episodes and success rule
+         "vlfm": "outputs/vlfm"}
+RULES = ("paper", "paperfinal", "ours", "vlfm")   # paperfinal = the paper's check + our final drive (ablation, 30 Nov)
 OUT = "outputs/objectnav_report"
 B = 10000
 
@@ -44,7 +47,9 @@ def why(r):
         return "success"
     if o["stopped"]:
         return "stopped, within 1 m of a view point" if o["dist_to_goal_m"] <= 1.0 else "stopped at the wrong place"
-    return "out of steps" if r.get("end_reason") == "max steps" else "gave up (not found)"
+    if r.get("end_reason") == "max steps" or (r.get("variant") == "vlfm" and r.get("steps", 0) >= o.get("max_steps", 500)):
+        return "out of steps"
+    return "gave up (not found)"
 
 
 def arm(rows, planner, rule):
@@ -116,6 +121,11 @@ def main():
         c = paired(arm(rows, "atlas_v4", rule), arm(rows, "atlas", rule), rng)
         if c:
             comps[f"{rule}: ATLAS planner v4 (paper settings + L13 fix) vs v3"] = c
+    # VLFM against each of our systems on the same episodes (different robots/cameras: system vs system, not a rule test)
+    for planner, rule in (("navmesh", "ours"), ("atlas_v4", "ours"), ("atlas_v4", "paper")):
+        c = paired(arm(rows, planner, rule), arm(rows, "vlfm", "vlfm"), rng)
+        if c:
+            comps[f"{planner}/{rule} vs VLFM (ported)"] = c
     rep = {"arms": arms, "paired": comps,
            "definition": "official success: stop called and geodesic <= 0.1 m to a goal view point; SPL (Anderson 2018) "
                          "with the episode's geodesic start distance; 500 steps; HM3D ObjectNav v2 val, single-floor houses"}

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to run and watch everything yourself</title>
+<style>
+:root { --ink:#151a24; --muted:#5b6475; --line:#d9dee8; --accent:#2450b8; --bg:#f7f8fb; --card:#ffffff; }
+@media (prefers-color-scheme: dark) { :root { --ink:#e8ecf5; --muted:#a3abbb; --line:#2c3446;
+  --accent:#8fb0ff; --bg:#0f1420; --card:#161c2b; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+main { max-width: 920px; margin: 0 auto; padding: 32px 18px 72px; }
+h1 { font-size: 30px; line-height: 1.2; }
+h2 { font-size: 22px; color: var(--accent); margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--line); }
+h3 { font-size: 18px; margin-top: 24px; }
+a { color: var(--accent); }
+code { font: 14px Consolas, "Cascadia Mono", ui-monospace, monospace; background: var(--card);
+  border: 1px solid var(--line); padding: 1px 4px; border-radius: 4px; }
+pre { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; }
+pre code { border: 0; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0; background: var(--card); font-size: 15px; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--bg); }
+blockquote { margin: 12px 0; padding: 4px 14px; border-left: 4px solid var(--accent); color: var(--muted); }
+img, video { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<h1 id="how-to-run-and-watch-everything-yourself">How to run and watch everything yourself</h1>
+<p>All commands run from the project folder in Git Bash. Cluster jobs use the <code>plaksha</code> SSH alias and the course
+account. Each GPU job counts toward the 30 GPU-hours a month, and the course allows <strong>one GPU job at a time</strong>, so a live
+run waits until your other jobs finish.</p>
+<h2 id="1-watch-the-robot-live-gpu-on-the-cluster">1. Watch the robot live (GPU, on the cluster)</h2>
+<pre><code class="language-bash">hpc/live.sh --scene 00824-Dd4bFSTQ8gi --task rest --rule ours+llm --seed 1
+</code></pre>
+<p>What happens:</p>
+<ol>
+<li>It pushes the code and submits <code>hpc/live.sbatch</code> (one GPU slice, at most 40 min).</li>
+<li>It waits for the job to start, opens an SSH tunnel and opens <strong>http://localhost:8765</strong> in your browser.</li>
+<li>The page shows every frame as it is made:
+   - camera
+   - CLIP heatmap (how well each pixel matches the task words)
+   - what LLaVA's answer rests on (the magenta box marks the crop it was asked about)
+   - top-down map with the path and goals
+   - a live graph
+   - a status panel: step, mode, distance to the nearest answer, CLIP score, last LLaVA P(yes)
+   - the event log</li>
+<li>At the end the page and the terminal show the metrics, each with its source.</li>
+</ol>
+<p>Ctrl+C stops the run and copies the results to <code>outputs/live/&lt;episode&gt;/</code>. They are:</p>
+<ul>
+<li><code>video.mp4</code></li>
+<li><code>final.jpg</code></li>
+<li><code>timeline.png</code>: distance, CLIP and LLaVA P(yes) over time</li>
+<li><code>llava.png</code>: every question LLaVA was asked</li>
+<li><code>results.md</code> and <code>result.json</code></li>
+</ul>
+<p>Options:</p>
+<table>
+<thead>
+<tr>
+<th>option</th>
+<th>values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--scene</code></td>
+<td><code>00824-Dd4bFSTQ8gi</code> (the paper's house) or any of the new houses: <code>00813-svBbv1Pavdk</code>, <code>00827-BAbdmeyTvMZ</code>, <code>00848-ziup5kvtCCR</code>, <code>00853-5cdEh9F2hJL</code>, <code>00871-VBzV5z6i1WS</code>, <code>00876-mv2HUxq3B53</code>, <code>00880-Nfvxx8J5NCo</code></td>
+</tr>
+<tr>
+<td><code>--task</code></td>
+<td>a task id: <code>rest wash cold meal toilet cook work warm</code>; or a labelled object such as <code>sofa</code>; or any phrase (then no success scoring)</td>
+</tr>
+<tr>
+<td><code>--rule</code></td>
+<td><code>paper</code> (ATLAS's rule), <code>ours</code> (check before stopping), <code>ours+llm</code> (+ the LLM's object words), <code>ours+llm+fit</code> (+ only the words the 1.5B model scored as a good fit), <code>paper+llm</code></td>
+</tr>
+<tr>
+<td><code>--words "a,b,c"</code></td>
+<td>your own object words for a <code>+llm</code> rule</td>
+</tr>
+<tr>
+<td><code>--seed</code></td>
+<td>start position (0, 1, 2 are the starts used in the reports)</td>
+</tr>
+<tr>
+<td><code>--slow 0.1</code></td>
+<td>seconds of pause per frame, to watch more easily</td>
+</tr>
+<tr>
+<td><code>--steps</code></td>
+<td>step limit (reports use 400)</td>
+</tr>
+</tbody>
+</table>
+<p>Examples worth watching:</p>
+<table>
+<thead>
+<tr>
+<th>what you will see</th>
+<th>command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the paper's rule stopping at the wrong place</td>
+<td><code>hpc/live.sh --task cook --rule paper --seed 0</code></td>
+</tr>
+<tr>
+<td>our rule checking twice, then finding the stove</td>
+<td><code>hpc/live.sh --task cook --rule ours+llm --seed 0</code></td>
+</tr>
+<tr>
+<td>a correct check of a wrong word (it stops at a couch for "warm up")</td>
+<td><code>hpc/live.sh --task warm --rule ours+llm --seed 0</code></td>
+</tr>
+<tr>
+<td>a new house</td>
+<td><code>hpc/live.sh --scene 00853-5cdEh9F2hJL --task cook --rule ours+llm+fit</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-replay-a-finished-episode-no-gpu-on-your-laptop">2. Replay a finished episode (no GPU, on your laptop)</h2>
+<pre><code class="language-bash">python scripts/live.py --replay outputs/part2/step4/00824-Dd4bFSTQ8gi_rest_s0_ours+llm.json
+</code></pre>
+<p>This opens the same page, fed from the saved episode, and writes the same graphs and results.</p>
+<h2 id="3-browse-all-results">3. Browse all results</h2>
+<pre><code class="language-bash">python scripts/part2_gallery.py        # -&gt; outputs/part2/index.html
+</code></pre>
+<p>The page has every report with its metric sources, every plot, and one row per episode with:</p>
+<ul>
+<li>the outcome</li>
+<li>the words given</li>
+<li>a timeline graph</li>
+<li>the video</li>
+<li>the final frame</li>
+<li>every LLaVA question as a heatmap tile</li>
+</ul>
+<h2 id="4-rebuild-the-reports-cpu-seconds">4. Rebuild the reports (CPU, seconds)</h2>
+<table>
+<thead>
+<tr>
+<th>report</th>
+<th>command</th>
+<th>output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Step 4 (LLM words, 00824)</td>
+<td><code>python scripts/part2_step4_report.py</code></td>
+<td><code>outputs/part2/step4/report.md</code></td>
+</tr>
+<tr>
+<td>7 new houses</td>
+<td><code>python scripts/part2_scenes_report.py</code></td>
+<td><code>outputs/part2/scenes/report.md</code>, <code>outputs/plots/part2_scenes_*.png</code></td>
+</tr>
+<tr>
+<td>word pruning by task fit</td>
+<td><code>python scripts/part2_fit_report.py</code></td>
+<td><code>outputs/part2/fit/report.md</code>, <code>outputs/plots/part2_fit_effect.png</code></td>
+</tr>
+<tr>
+<td>demo videos with timestamped notes</td>
+<td><code>python scripts/part2_demo.py</code></td>
+<td><code>docs/presentation/demo_videos/</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-re-run-the-experiments-cluster">5. Re-run the experiments (cluster)</h2>
+<table>
+<thead>
+<tr>
+<th>what</th>
+<th>submit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>reproduction of the paper (Table 6, Fig. 15, render quality, segmentation, Fig. 12)</td>
+<td><code>ssh plaksha 'cd /tmp &amp;&amp; sbatch --chdir=$HOME/project-atlas' &lt; hpc/reproduce.sbatch</code></td>
+</tr>
+<tr>
+<td>one new house, 3 rules</td>
+<td><code>ssh plaksha "cd /tmp &amp;&amp; sbatch --chdir=\$HOME/project-atlas --export=ALL,SCENE=00853-5cdEh9F2hJL" &lt; hpc/part2_scenes.sbatch</code></td>
+</tr>
+<tr>
+<td>word pruning, some houses</td>
+<td><code>ssh plaksha "cd /tmp &amp;&amp; sbatch --chdir=\$HOME/project-atlas --export=ALL,HOUSES='00827-BAbdmeyTvMZ 00848-ziup5kvtCCR'" &lt; hpc/part2_fit.sbatch</code></td>
+</tr>
+<tr>
+<td>task-fit scores of the small LLMs (CPU only, no GPU hours)</td>
+<td><code>ssh plaksha 'cd /tmp &amp;&amp; sbatch --chdir=$HOME/project-atlas' &lt; hpc/task_fit.sbatch</code></td>
+</tr>
+</tbody>
+</table>
+<p>To fetch results:</p>
+<pre><code class="language-bash">ssh plaksha 'cd /tmp &amp;&amp; srun -A courses -q course -p rtx -c 1 --mem=1G -t 00:03:00 tar -cf - -C $HOME/project-atlas outputs/part2' | tar -xf -
+</code></pre>
+<h2 id="where-the-reasoning-is">Where the reasoning is</h2>
+<table>
+<thead>
+<tr>
+<th>document</th>
+<th>what it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/stop_rule_design.md</code></td>
+<td>the check-before-stopping logic, why each step exists, and related work</td>
+</tr>
+<tr>
+<td><code>docs/limitations_and_extensions.md</code></td>
+<td>the paper's limitations in simulation, the reproduction, and the task-fit direction, all within the robot's hardware budget</td>
+</tr>
+<tr>
+<td><code>docs/rounds.md</code></td>
+<td>every experiment in order</td>
+</tr>
+<tr>
+<td><code>docs/engineering_log.md</code></td>
+<td>every problem found and how it was fixed</td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

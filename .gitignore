@@ -15,3 +15,4 @@ docs/presentation/demo_videos/*.mp4
 # HM3D tars downloaded in the browser (Matterport licence, never commit)
 *.tar
 *.crdownload
+docs/presentation/deck_v2/video/*.mp4
