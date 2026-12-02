@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01_R1_apartment_find-TV_paper-loop_stops-by-luck</title>
+<style>
+:root { --ink:#151a24; --muted:#5b6475; --line:#d9dee8; --accent:#2450b8; --bg:#f7f8fb; --card:#ffffff; }
+@media (prefers-color-scheme: dark) { :root { --ink:#e8ecf5; --muted:#a3abbb; --line:#2c3446;
+  --accent:#8fb0ff; --bg:#0f1420; --card:#161c2b; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+main { max-width: 920px; margin: 0 auto; padding: 32px 18px 72px; }
+h1 { font-size: 30px; line-height: 1.2; }
+h2 { font-size: 22px; color: var(--accent); margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--line); }
+h3 { font-size: 18px; margin-top: 24px; }
+a { color: var(--accent); }
+code { font: 14px Consolas, "Cascadia Mono", ui-monospace, monospace; background: var(--card);
+  border: 1px solid var(--line); padding: 1px 4px; border-radius: 4px; }
+pre { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; }
+pre code { border: 0; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0; background: var(--card); font-size: 15px; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--bg); }
+blockquote { margin: 12px 0; padding: 4px 14px; border-left: 4px solid var(--accent); color: var(--muted); }
+img, video { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<h1 id="01_r1_apartment_find-tv_paper-loop_stops-by-luck">01_R1_apartment_find-TV_paper-loop_stops-by-luck</h1>
+<ul>
+<li><strong>Task:</strong> Find the <strong>TV</strong> in a scanned apartment (Habitat test scene <code>apartment_1</code>)</li>
+<li><strong>Stop rule:</strong> Round 1: the paper's loop, ported. One LLaVA "yes" ends the run</li>
+<li><strong>Result:</strong> "Task complete" at step 436, 14.5 m walked. Judged by eye (no labels yet): <strong>luck</strong>, stopped 4–5 m from the TV</li>
+<li><strong>Length:</strong> 38 s at 1× (deck plays it at 2×)</li>
+<li><strong>Shown on:</strong> deck slide 4</li>
+<li><strong>Source:</strong> <code>outputs/round1/apartment_1_tv_s0.mp4</code></li>
+</ul>
+<h2 id="what-to-watch">What to watch</h2>
+<ul>
+<li>0–3 s: turns 360° to seed the map</li>
+<li>≈15–33 s: turns in place for ~216 steps. It had run out of goals (first misread as a scan hole, A32/A34)</li>
+<li>≈36 s: LLaVA said "no" at step 432, then "yes" at step 436 → stop; the TV is only at the right edge of the frame and the heatmap is brightest on the sofa</li>
+</ul>
+<h2 id="why-its-here">Why it's here</h2>
+<p>Shows the whole loop (explore → map → heatmap → ask LLaVA → stop) and the core problem: a single unreliable "yes" decides the run.</p>
+<p><strong>Screen:</strong> top left = camera; top right = CLIP heatmap (how much each pixel matches the word, blue → red); bottom = top-down map (grey = walkable floor, dots = 3D map coloured by relevance, blue line = path, red arrow = agent, yellow ★ = exploring, green ★ = relevant goal).</p>
+</main>
+</body>
+</html>

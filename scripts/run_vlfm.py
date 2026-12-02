@@ -34,6 +34,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from atlas_sim.habitat_env import HabitatEnv  # noqa: E402
 
 from habitat_baselines.common.tensor_dict import TensorDict  # noqa: E402
+import atlas_sim.vlfm_compat  # noqa: E402,F401  (habitat-baselines 0.3 patches for VLFM, A88)
+
 from vlfm.policy.habitat_policies import HM3D_ID_TO_NAME, HabitatITMPolicyV2  # noqa: E402
 from vlfm.policy.base_objectnav_policy import VLFMConfig  # noqa: E402
 
@@ -53,7 +55,11 @@ os.makedirs(args.out, exist_ok=True)
 
 h = args.scene.split("-", 1)[1]
 D = json.load(gzip.open(os.path.join(args.episodes, f"{h}.json.gz")))
-episodes = D["episodes"][:args.limit or None]
+episodes = D["episodes"]
+# same selection as scripts/run_objectnav.py (N evenly spaced through the file), so VLFM runs the SAME episodes as ATLAS.
+# Was D["episodes"][:limit] (first N) in jobs 18736-39: only 40 of 96 episodes matched ours (A94).
+if args.limit and args.limit < len(episodes):
+    episodes = [episodes[i] for i in np.unique(np.linspace(0, len(episodes) - 1, args.limit).round().astype(int))]
 cat_id = D["category_to_task_category_id"]
 SD = os.path.join(os.environ["ATLAS_DATA"], "scene_datasets", "hm3d")
 split = next(sp for sp in ("val", "minival") if os.path.isdir(os.path.join(SD, sp, args.scene)))
@@ -77,13 +83,19 @@ def wrap(a):
     return (a + math.pi) % (2 * math.pi) - math.pi
 
 
+DEV = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
 def observations(depth_m, rgb, pos, yaw, p0, yaw0, goal_id):
     """What habitat-lab's ObjectNav task gives VLFM: normalised depth, EpisodicGPS, EpisodicCompass, Heading."""
     d = (np.clip(depth_m, MIN_D, MAX_D) - MIN_D) / (MAX_D - MIN_D)
     rel = np.asarray(pos) - np.asarray(p0)
     a = -yaw0                                              # rotate the offset into the start frame
     x, z = rel[0] * math.cos(a) + rel[2] * math.sin(a), -rel[0] * math.sin(a) + rel[2] * math.cos(a)
-    t = lambda v, dt=torch.float32: torch.as_tensor(np.asarray(v), dtype=dt).unsqueeze(0)  # noqa: E731
+    # on the GPU, as habitat-baselines hands them to VLFM: VLFM's move_obs_to_device only moves numpy arrays, so CPU
+    # tensors reached the PointNav network unmoved (job 19328: 'Input type (torch.FloatTensor) and weight type
+    # (torch.cuda.FloatTensor)', A91)
+    t = lambda v, dt=torch.float32: torch.as_tensor(np.asarray(v), dtype=dt, device=DEV).unsqueeze(0)  # noqa: E731
     return TensorDict({"rgb": t(rgb, torch.uint8), "depth": t(d[..., None]),
                        "gps": t([-z, x]), "compass": t([wrap(yaw - yaw0)]), "heading": t([wrap(yaw)]),
                        "objectgoal": t([goal_id], torch.long)})
@@ -111,8 +123,10 @@ for ep in episodes:
     rgb, depth, _ = env.reset(ep["start_position"], yaw_deg=math.degrees(yaw0))
     p0 = np.asarray(ep["start_position"])
     goal_id = cat_id[cat]
-    policy._reset()
-    masks = torch.zeros(1, 1, dtype=torch.bool)
+    # no policy._reset() here: VLFM resets itself, and reads the target name, on the first step of an episode (masks = 0),
+    # but only if it was not reset just before ('if not self._did_reset and masks[0] == 0'). Calling _reset() here left
+    # the target as '' for the whole episode: GroundingDINO got empty captions, YOLOv7 was never asked (job 19329, A91).
+    masks = torch.zeros(1, 1, dtype=torch.bool, device=DEV)
     pl, stopped, steps, collisions, t0, err = 0.0, False, 0, 0, time.time(), None
     print(f"== {name}: '{HM3D_ID_TO_NAME[goal_id]}', geodesic {ep['info']['geodesic_distance']:.2f} m", flush=True)
     try:
@@ -120,7 +134,7 @@ for ep in episodes:
             st = env.agent.get_state()
             obs = observations(depth, rgb, st.position, yaw_of(st.rotation), p0, yaw0, goal_id)
             out = policy.act(obs, None, None, masks, deterministic=True)
-            masks = torch.ones(1, 1, dtype=torch.bool)
+            masks = torch.ones(1, 1, dtype=torch.bool, device=DEV)
             a = int(out.actions[0].item())
             steps += 1
             if a == 0:

@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineering Log: Challenges and Solutions</title>
+<style>
+:root { --ink:#151a24; --muted:#5b6475; --line:#d9dee8; --accent:#2450b8; --bg:#f7f8fb; --card:#ffffff; }
+@media (prefers-color-scheme: dark) { :root { --ink:#e8ecf5; --muted:#a3abbb; --line:#2c3446;
+  --accent:#8fb0ff; --bg:#0f1420; --card:#161c2b; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+main { max-width: 920px; margin: 0 auto; padding: 32px 18px 72px; }
+h1 { font-size: 30px; line-height: 1.2; }
+h2 { font-size: 22px; color: var(--accent); margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--line); }
+h3 { font-size: 18px; margin-top: 24px; }
+a { color: var(--accent); }
+code { font: 14px Consolas, "Cascadia Mono", ui-monospace, monospace; background: var(--card);
+  border: 1px solid var(--line); padding: 1px 4px; border-radius: 4px; }
+pre { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; }
+pre code { border: 0; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0; background: var(--card); font-size: 15px; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--bg); }
+blockquote { margin: 12px 0; padding: 4px 14px; border-left: 4px solid var(--accent); color: var(--muted); }
+img, video { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<h1 id="engineering-log-challenges-and-solutions">Engineering Log: Challenges and Solutions</h1>
+<p>Running record of problems hit while porting ATLAS Navigator (Ong et al., 2026) from a ROS robot stack
+to a Habitat simulation on the Plaksha HPC. Every entry says what happened, how we found it, what we
+did, and whether the fix is verified. Problems we only expect are listed separately until they actually happen.</p>
+<p>Status: <strong>Solved</strong> = fixed and checked. <strong>Pending check</strong> = fix in place, waiting on a test run.</p>
+<hr />
+<h2 id="a-problems-found-and-solved">A. Problems found and solved</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Problem</th>
+<th>How we found it</th>
+<th>Solution</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td><strong>ROS was spread through the code.</strong> The released code is one ROS node. Sensor input, timing, settings and visualization all go through ROS in 4 files (<code>active_gs.py</code>, <code>submap.py</code>, <code>global_planner.py</code>, <code>topological_graph.py</code>).</td>
+<td>Searched the code for every <code>rospy</code> and ROS-message use.</td>
+<td>Copied in only the ROS-free math (rendering, losses, language features, clustering). Removed publishers, ROS-message builders and <code>rospy.Time</code> from <code>submap.py</code> and <code>global_planner.py</code>. The main loop and the planner are being rewritten as plain Python calls.</td>
+<td>Solved (2 of 4 files); rest in progress</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><strong>A file named "ROS" helper wasn't actually ROS.</strong> <code>ros_helper.py</code> only resizes images and makes poses relative to the first frame.</td>
+<td>Read the file.</td>
+<td>Not needed in simulation: Habitat renders at the target resolution, and the relative pose is one matrix product. Dropped it.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A3</td>
+<td><strong>GPU architecture mismatch.</strong> Upstream pins PyTorch 2.4.1 + CUDA 12.4 and compiles kernels for archs only up to 8.9. The HPC's sliced RTX cards are probably Blackwell (sm_120), which needs CUDA ≥ 12.8.</td>
+<td>Compared the upstream Dockerfile (<code>TORCH_CUDA_ARCH_LIST="7.5;8.0;8.6;8.9+PTX"</code>) with the HPC guide's GPU slice sizes.</td>
+<td>Moved to PyTorch 2.7.1 + CUDA 12.8 and compile for <code>8.9;9.0;12.0</code>, which covers every GPU type on the cluster. Raised bitsandbytes to ≥ 0.45.5 for CUDA 12.8.</td>
+<td>Solved: every GPU job from Round 1 to Round 7 ran on the RTX PRO 6000 Blackwell slices with this build (closed at the Part 1 wrap-up, 23 Nov)</td>
+</tr>
+<tr>
+<td>A4</td>
+<td><strong>Docker isn't usable on the cluster.</strong> Upstream only ships a Docker image, and Docker needs root, which students don't have.</td>
+<td>HPC guide: no sudo, no system changes.</td>
+<td>Planned two options: a user-space conda env, or an Apptainer image. A check on the cluster found <strong>no Apptainer/Singularity installed</strong>, so we use conda. <code>hpc/atlas.def</code> stays as a written recipe of the full setup.</td>
+<td>Solved (conda)</td>
+</tr>
+<tr>
+<td>A5</td>
+<td><strong>Wrong CLIP weights assumed.</strong> I first set up pre-download of the <code>openai</code> CLIP weights.</td>
+<td>Read CLIP-DINOiser's <code>configs/maskclip.yaml</code>: it uses <code>ViT-B-16</code> with <code>laion2b_s34b_b88k</code>.</td>
+<td>Fixed the pre-download to fetch the right weights, so GPU jobs can run offline.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A6</td>
+<td><strong>Task/background order in relevance scores.</strong> ATLAS takes column <code>[:, 1]</code> of a softmax as the "task" score. With the wrong order, the agent would chase the background.</td>
+<td>Read <code>clipdino_gpu.py</code>: prompts are stored as <code>[background, task]</code>.</td>
+<td>Confirmed index 1 is the task. Task strings are always passed as <code>"&lt;task&gt;,background"</code>.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A7</td>
+<td><strong>Submap region coordinates seem to be transformed twice.</strong> Region centers are computed in world coordinates (<code>cluster_submaps</code> applies each submap's anchor pose), then <code>add_regions_to_graph</code> applies <code>first_cam2world</code> again.</td>
+<td>Traced coordinate frames through <code>submap.py</code> → <code>language_features.py</code> → <code>global_planner.py</code>.</td>
+<td>Our port passes the identity there, so regions are transformed once. Will confirm by drawing region nodes over the top-down map in the first run.</td>
+<td>Solved: region goals are used in world coordinates by every run since Round 1; in Rounds 4–7 the agent ends within 2 m of real targets in 70 of 132 episodes (both rules), which a double transform (offset by the first camera pose) would make impossible (closed 23 Nov)</td>
+</tr>
+<tr>
+<td>A8</td>
+<td><strong>No exploration when nothing relevant is visible.</strong> If every region scores ~0, the planner just picks an arbitrary node. On the real robot, noisy scores hid this. In clean simulation the agent could stall.</td>
+<td>Read <code>TopoTree.dijkstra</code> / <code>plan_level</code>; <code>get_nearest_unvisited</code> is computed but never used.</td>
+<td>Planned fallback: go to the nearest unexplored reachable point on Habitat's navmesh when no region passes the relevance threshold.</td>
+<td>In progress</td>
+</tr>
+<tr>
+<td>A9</td>
+<td><strong>Windows line endings break Linux scripts.</strong> Code is edited on Windows, but bash on the HPC fails on CRLF line endings.</td>
+<td>Checked bytes of every script (0 CRLF so far).</td>
+<td>Added <code>.gitattributes</code> (<code>eol=lf</code>) so git always stores and writes LF.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A10</td>
+<td><strong>Course GPU quota is small.</strong> <code>course</code> QoS: 4 h per job, 1 GPU, 2 jobs at a time, 30 GPU-h/month, no H200.</td>
+<td>HPC user guide and account email.</td>
+<td>Default to the cheapest slice (24 GB, 0.5 credit/h, still above the paper's 20 GB GPU); keep jobs short; compile on CPU nodes; <code>hpc/gpu_usage.sh</code> tracks hours.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A11</td>
+<td><strong>Compute nodes may not have internet.</strong> A job stuck on a download wastes GPU time.</td>
+<td>HPC guide doesn't say; checked in <code>probe_gpu</code>.</td>
+<td>All downloads (packages, CLIP, LLaVA, test scenes) happen once on the login node; GPU jobs run with <code>HF_HUB_OFFLINE=1</code>.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A12</td>
+<td><strong>Home quota.</strong> PyTorch wheels and conda packages take several GB.</td>
+<td>HPC guide: <code>/home</code> has a quota, <code>/scratch</code> doesn't.</td>
+<td>pip, conda, Hugging Face and Apptainer caches all on <code>/scratch/$USER</code>; only the env and code in <code>/home</code>.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A13</td>
+<td><strong>Sharing the GPU nodes politely.</strong> Python libraries can take every CPU core on a node, and stale temp files pile up.</td>
+<td>HPC guide fair-use section.</td>
+<td><code>hpc/common.sh</code> limits threads to the cores the job booked, uses a private temp folder per job that's deleted on exit, never touches <code>CUDA_VISIBLE_DEVICES</code>, and the container sees only our own folders.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A14</td>
+<td><strong>No git on the dev PC.</strong></td>
+<td><code>git</code> not found.</td>
+<td>Installed Git 2.56 with winget; project is under version control.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A15</td>
+<td><strong>SSH key rejected after installing it.</strong> The server still refused key login.</td>
+<td>Printed <code>authorized_keys</code> with <code>cat -A</code>: the key line started with <code>M-oM-;M-?</code> (a UTF-8 byte-order mark) and ended with <code>^M</code> (Windows line ending). PowerShell 5.1 adds both when piping text into native programs, and changing <code>$OutputEncoding</code> didn't stop it.</td>
+<td>Removed both with <code>sed</code>, sending the command as an argument instead of through standard input. Key login then worked. Lesson: never pipe files from Windows PowerShell 5.1 into Linux tools.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A16</td>
+<td><strong>Home folder allows only ~90k files</strong> (9 GB soft / 10 GB hard, 90k/100k files). A PyTorch + Habitat conda env exceeds the file limit by itself.</td>
+<td><code>lfs quota -u $USER /home</code>.</td>
+<td>Moved Miniforge and the env to <code>/scratch/$USER</code> (223 TB, 7% used). Home holds only code and results. Scratch can be purged, so <code>setup_env.sh</code> can safely be re-run to rebuild.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A17</td>
+<td><strong>No CPU partition.</strong> Only <code>rtx</code> and <code>h200</code> exist, so the planned CPU-only compile job had nowhere to run.</td>
+<td><code>sinfo -s</code>.</td>
+<td>CPU-only jobs on <code>rtx</code> <strong>without requesting a GPU</strong> (<code>--gres</code> omitted). Verified with job 6942 on cn02.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A19</td>
+<td><strong>Intermittent <code>[Errno 14] Bad address</code> when installing onto <code>/scratch</code> (Lustre 2.17).</strong> First conda failed unpacking habitat-sim, then pip failed installing PyTorch, twice.</td>
+<td>Narrowed down step by step: (1) checksum: download was complete; (2) memory limits: none; (3) random-data writes of 300 MB–3 GB: all OK; (4) unpacked every file of the PyTorch wheels onto scratch: <strong>reproduced</strong> on <code>libtorch_cuda.so</code>, <code>libcublasLt.so</code>, <code>libcudnn_adv.so</code>, each failing partway; (5) compressible vs random data: both OK, so not compression; (6) per-OST disk fill: all ~7%; (7) same file via cp / local copy / zip stream at 64 KB, 1 MB, 4 MB blocks: <strong>all OK</strong>. Conclusion: not our data or code, but an intermittent file-system client problem on the busy shared login node.</td>
+<td>(a) conda unpacks packages on local disk (<code>CONDA_PKGS_DIRS=/tmp/...</code>), then copies into the env; (b) heavy installs moved off the login node into a <strong>CPU-only batch job</strong> (<code>hpc/setup_env.sbatch</code>, no GPU hours), which the HPC rules prefer anyway; (c) automatic retries for pip.</td>
+<td>Solved: the <code>atlas</code> env installed through this route has run every job since (closed 23 Nov)</td>
+</tr>
+<tr>
+<td>A20</td>
+<td><strong>PowerShell → SSH quoting.</strong> Inline remote commands lost their inner quotes (PowerShell 5.1 strips <code>"</code> when calling native programs), so one test silently ran <code>pip --help</code> instead of the download.</td>
+<td>Output was pip's help text, not results.</td>
+<td>Anything non-trivial goes in a script file that's copied to the server and run there (<code>hpc/bg.sh</code>, <code>hpc/diag_*.sh</code>).</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A21</td>
+<td><strong>False "still running" from process checks.</strong> <code>pgrep -f setup_env.sh</code> matched the checking command itself, so a wait loop sat for 8 minutes after the setup had already crashed.</td>
+<td>Log showed an error, yet the status said running.</td>
+<td><code>hpc/bg.sh</code> tracks background tasks by PID file and exit-code file.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A22</td>
+<td><strong>conda <code>pkgs_dirs</code> is a list.</strong> <code>conda config --set pkgs_dirs</code> fails in current conda; and cuda-nvcc's activation hook uses unset variables, which crashes scripts running with <code>set -u</code>.</td>
+<td>Setup log errors (<code>CondaKeyError</code>, <code>NVCC_PREPEND_FLAGS: unbound variable</code>).</td>
+<td>Use the <code>CONDA_PKGS_DIRS</code> env var; relax <code>set -u</code> around <code>conda activate</code>.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A23</td>
+<td><strong>Habitat couldn't render on the GPU slice.</strong> <code>unable to find CUDA device 0 among 2 EGL devices</code>.</td>
+<td>Ran 12 device-selection variants in isolated subprocesses over 4 short jobs. Key result: with only NVIDIA's EGL library enabled, <strong>"no EGL devices found"</strong>: the RTX PRO 6000 Blackwell <strong>MIG profiles are compute-only</strong>, so there's no hardware OpenGL. The 2 visible EGL devices are Mesa's: #0 = Mesa's view of the NVIDIA card (no driver, <code>/dev/dri/card1</code> unreadable), #1 = Mesa's software renderer. Habitat ignores <code>MAGNUM_DEVICE</code> and always picks #0.</td>
+<td>Render with Mesa's CPU rasterizer (llvmpipe) and <strong>hide <code>/dev/dri</code> in a private user+mount namespace</strong> (<code>unshare --user --map-root-user --mount</code>, no root needed). Mesa then sees only its software device, while CUDA (<code>/dev/nvidia*</code>) keeps working in the same process. Habitat uses <code>gpu_device_id=-1</code>. Result: <strong>21 fps at 320×240</strong> on 4 CPU cores, plenty for mapping at ~1 Hz. Built into <code>hpc/common.sh</code>. Long-term option: ask HPC admins about graphics-capable MIG profiles.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A24</td>
+<td><strong>PyTorch 2.6+ refuses to load CLIP-DINOiser's files.</strong> <code>torch.load</code> now defaults to <code>weights_only=True</code>, which rejects the PCA file and checkpoint (they contain NumPy arrays).</td>
+<td><code>UnpicklingError: Weights only load failed</code> in <code>check_env</code>.</td>
+<td>Patch the two <code>torch.load</code> calls in <code>clipdino_gpu.py</code> to <code>weights_only=False</code> (authors' published files). <code>hpc/patch_third_party.sh</code>, re-applied on every setup.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A25</td>
+<td><strong>Model download overflowed the 9 GB home quota.</strong></td>
+<td><code>Disk quota exceeded</code>; the LLaVA-OneVision repo holds ~17 GB of ONNX variants besides the 1.7 GB PyTorch weights.</td>
+<td>Listed the repo's files with sizes (<code>hpc/hf_files.py</code>), deleted the partial download right away, and fetched only <code>model.safetensors</code> + configs/tokenizer. Home now 2.4 GB.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A26 (update)</td>
+<td><strong>Refit PCA on Habitat frames.</strong></td>
+<td><code>scripts/fit_pca.py</code> (job 6977): 1080 frames from 3 test scenes, 10% held out.</td>
+<td>Held-out reconstruction cosine: released 0.828, <strong>refit-24 0.934</strong>, refit-48 0.956. On the reference frame: chandelier 0.02 → <strong>0.83</strong>, chair 0.33 → <strong>1.00</strong>; objects that are absent stay low (sofa 0.05, bed 0.13). Demos use <code>models/pca_habitat_24.pt</code> (same 24 dims as the paper).</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A26</td>
+<td><strong>ATLAS's released 24-d PCA loses small objects on Habitat images.</strong> In the first semantic test, "painting" relevance stayed at 0.02 on a frame full of paintings.</td>
+<td><code>scripts/diag_relevancy.py</code>, same frame, 6 prompts: full 512-d CLIP-DINOiser features recognize chair <strong>1.00</strong>, chandelier <strong>0.88</strong>, floor 0.99; after the released 24-d PCA: chair 0.33, chandelier 0.02, floor 0.99. PCA reconstruction cosine <strong>0.80</strong> (paper Fig. 4 reports ~0.96 at 24 dims on ScanNet). Raw [0,1] input (as ATLAS does) beats ImageNet normalization.</td>
+<td>Not a setup bug. CLIP-DINOiser itself works; the compression is the weak link on our images. Planned: refit the PCA on our own rendered frames and compare 24/48/64 dims (cheap, and doubles as an ablation result).</td>
+<td>Open: decision pending</td>
+</tr>
+<tr>
+<td>A27</td>
+<td><strong>Feature renderer returned 3 channels instead of 12, but only inside the full program.</strong> In a standalone test the same module returned 12.</td>
+<td>Added a shape check that printed the module, input and output shapes; the standalone test didn't import Habitat, the full program did.</td>
+<td>Both rasterizers are compiled from the <strong>same C++ code with identical symbol names</strong> (3 vs 12 channels). <strong>Habitat-Sim switches Python's library loading to <code>RTLD_GLOBAL</code></strong>, so a rasterizer loaded after it exposes its functions to the whole process, and the 12-channel module was linked to the 3-channel module's kernels. Fix: <code>atlas_sim/__init__.py</code> loads both rasterizers with <code>RTLD_LOCAL</code> before Habitat is imported.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A28</td>
+<td><strong>Planner returns a tour, not a single goal.</strong> A unit test showed the plan visits several regions (ATLAS maximizes relevance accumulated along the path).</td>
+<td><code>tests/test_logic.py</code> (CPU-only).</td>
+<td>Follow the waypoints in order, as upstream's local planner does, re-planning every 8 steps.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A29</td>
+<td><strong>First demo frame was black, and the top-down map showed the ceiling.</strong></td>
+<td>Visual check of <code>debug_final.jpg</code>.</td>
+<td>(a) The test scan has holes, so <code>reset_good()</code> picks start points whose views see real geometry in all directions; (b) top-down map keeps only Gaussians between floor+0.15 m and floor+1.9 m (furniture/objects).</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A30</td>
+<td><strong>Weak result in the first demo: the stop was justified by an edge-of-frame TV, and the heatmap's peak was on the sofa/coffee table, not the TV.</strong></td>
+<td>Visual check of <code>apartment_1_tv_s0_final.jpg</code>.</td>
+<td>Not fixed; it's a limitation of the method as published. Likely causes (hypotheses, not yet tested): (1) relevance is a 2-way softmax "tv vs background", so anything less "background-like", such as living-room furniture CLIP links with TVs, scores high; (2) coarse 16-px patches (15×20 feature map) plus 24-d compression; (3) a dark, low-texture TV on a dark wall, only partly in view; (4) the stop check fires on any relevant pixel within 2.5 m, then asks a small 0.5B VLM about the whole image, with no step to approach or center the object. Planned tests: extra negative prompts, VLM false-positive rate on frames without a TV, logging which pixels triggered the check.</td>
+<td>Open: limitation</td>
+</tr>
+<tr>
+<td>A31</td>
+<td><strong>The agent uses privileged map knowledge: Habitat's navmesh of the whole house.</strong> The paper's robot knows nothing in advance and avoids obstacles using its own Gaussian map. Our agent (a) walks with Habitat's shortest-path follower, which knows every wall and doorway including unexplored ones, (b) samples exploration targets from the full navmesh, (c) snaps goals to it. The top-down image in the video is display-only and isn't used for decisions.</td>
+<td>Code review after a user question.</td>
+<td>Not fixed yet. Path lengths and the "unknown environment" claim are therefore optimistic. Planned fix: plan only through space the agent has actually observed (an occupancy grid from its own depth/Gaussians), using the navmesh only for movement physics and for evaluation metrics. <strong>29 Nov:</strong> done for the official ObjectNav benchmark's second arm (ATLAS's planner on its own map, frontier exploration; A72-A84): stop-rule gain +15 pts, p = 0.001. Part 1 and the abstract-task runs still use the navmesh.</td>
+<td>Partly addressed</td>
+</tr>
+<tr>
+<td>A32</td>
+<td><strong>Agent stuck for ~216 of 437 steps in the first demo.</strong> From step ~180 to ~396 the camera view and path length (13.8 m) don't change; status says "exploring".</td>
+<td>Contact sheet of the video (<code>scripts/video_sheet.py</code>, every 36th frame).</td>
+<td>~~Hypothesis: a hole in the 3D scan keeps the explorer targeting one spot.~~ <strong>Wrong, corrected in Round 2 (see A34).</strong> The agent was <strong>spinning in place with no goal</strong>. The contact sheet sampled every 36 frames = 36 turns × 10° = one full turn, so every snapshot showed the same view and it looked frozen. Lesson: sample analysis frames at a rate that isn't a multiple of the motion period.</td>
+<td>Corrected → A34</td>
+</tr>
+<tr>
+<td>A33</td>
+<td><strong>The VLM's stop decision is unstable.</strong> At step 432 LLaVA answered "No, there is no tv in this image"; at step 436, from nearly the same view, "Yes, there is a tv in this image", which ended the episode. The stop happened at the doorway, before the agent reached the semantic goal (green star) on the TV wall.</td>
+<td>Same contact sheet + final frame.</td>
+<td>A single "yes" from a 0.5B VLM ends the episode. Planned: require agreement over consecutive checks and/or walk to the semantic goal first; measure the false-yes rate on frames without a TV.</td>
+<td>Open: limitation</td>
+</tr>
+<tr>
+<td>A34</td>
+<td><strong>Round 2: the agent runs out of goals and spins in place.</strong> The new stuck detector fired 16 times, every 20 steps from step 202, but dropping the goal changed nothing: from step 182 the agent had <strong>no goal at all</strong>.</td>
+<td>Round 2 event log: <code>goal_kind</code> empty at every stuck event at the same position [0.61, −2.54].</td>
+<td>Cause: once the explorer considers every reachable cell "seen" (depth marks cells up to 5 m away) and the semantic planner has removed everything within 3 m of visited positions, neither returns a goal, and the code just turns left. Neither ATLAS nor our Round 1 had a "nothing left to do" state. Round 3: go back to the most relevant place seen and verify it close up; if nothing is left, end the episode as "not found" instead of spinning.</td>
+<td>Open → Round 3</td>
+</tr>
+<tr>
+<td>A35</td>
+<td><strong>CLIP thinks dark rectangles are TVs.</strong> The stop check's trigger pixels were a <strong>dark lampshade</strong> (step 68, "tv" relevancy 0.998) and a <strong>large dark painting</strong> (step 420). LLaVA correctly answered "No" both times.</td>
+<td>Round 2 saves every VLM query image with the triggering pixels in red (<code>outputs/round2/apartment_1_tv_s0_log/vlm/</code>).</td>
+<td>A known weakness of CLIP-style matching: shape and color cues ("dark flat rectangle") outweigh context. The two-yes rule turned these into correct "no"s, but Round 2 then never got close enough to the real TV for a "yes". Round 3: walk to the triggering object and ask from close up.</td>
+<td>Open → Round 3</td>
+</tr>
+<tr>
+<td>A36</td>
+<td><strong>"Walking through walls" explained: the camera clips through overhanging objects and wall edges.</strong> Frame 76 shows the camera <strong>inside a lampshade</strong>; frame 144 is pressed against a door-frame edge.</td>
+<td>Contact sheets around the flagged steps.</td>
+<td>The agent's collision body is a thin cylinder on the navmesh (floor footprint only); the camera at 1.25 m has no collision volume. A lampshade overhanging a side table, or a wall corner, can intersect the camera while the body is on valid floor. A real robot would hit these.</td>
+<td>Explained (simulation artifact)</td>
+</tr>
+<tr>
+<td>A37</td>
+<td><strong>Collision and wall-crossing measurements.</strong> Habitat's own collision flag (<code>collided</code> in each step's observations, verified in habitat-sim 0.3.3 source): <strong>0 collisions in 450 steps</strong>. Our straight-line check flagged <strong>5 steps</strong> whose start–end segment passed over non-walkable cells, all at doorways or corners (steps 75–86 near the living-room lamp, 134–151 at the dining-room door).</td>
+<td>Round 2 event log + contact sheets.</td>
+<td>The agent never passes through a wall the navmesh knows about. The flags come from cutting corners at doorways while moving in 0.25 m steps. What looks like wall-walking in the video is camera clipping (A36) and scan holes.</td>
+<td>Solved (measured)</td>
+</tr>
+<tr>
+<td>A38</td>
+<td><strong>Round 3: approach-and-verify stops too early on an ambiguous image.</strong> Confirmed "tv" after 39 steps and 0.25 m: right after the look-around, the walk-to spot was <strong>the sofa</strong> (full-feature relevancy peaked there), and LLaVA said "yes" twice, from 1.5 m and 1.2 m. The only TV-like thing in view is a small dark rectangle on a far side table, half hidden by the lampshade the camera is clipping into.</td>
+<td>Round 3 VLM images + a 4× zoom of the far wall (<code>outputs/round3/zoom_far_wall.png</code>).</td>
+<td>The mechanics work (detect → walk → face → ask twice), but the <strong>question is image-level</strong> ("is there a tv in this image?"), so anything TV-like anywhere in view passes, and the <strong>candidate is wherever relevance peaks</strong>, which for "tv" is the sofa (A30). Round 4: ask about a <strong>crop around the candidate</strong> ("is this a tv?"), so the answer is about the object we walked to; add a hand-labelled TV position in apartment_1 so success can be checked against ground truth.</td>
+<td>Open → Round 4</td>
+</tr>
+<tr>
+<td>A39</td>
+<td><strong>No ground truth in the test scenes.</strong> Success is whatever LLaVA says; we can't tell a lucky "yes" from a real find automatically.</td>
+<td>Rounds 1–3 all needed manual frame inspection.</td>
+<td>Short term: hand-label the target's position in apartment_1 (one-time) and score "ended within 1.5 m and facing it". Long term: HM3D, which has object labels.</td>
+<td>Solved: ground truth added from Round 4 on (A40 hand labels, A50 MP3D boxes, A55 ReplicaCAD scene file) (closed 23 Nov)</td>
+</tr>
+<tr>
+<td>A40</td>
+<td><strong>Round 4: hand-labelled ground truth.</strong> The test scenes have no object labels, so success had to be judged by eye.</td>
+<td>Needed for any real success measure (A39).</td>
+<td><code>scripts/label_targets.py</code>: render 64 views with a pixel grid (CPU-only job), pick object pixels by eye, convert to 3D with depth. Labels for tv, sofa, plant (2), dining table in <code>data/targets/apartment_1.json</code>. <strong>Self-check: the TV picked in two different views lands within 5 cm in 3D</strong>; heights are plausible (TV 1.3 m, sofa 0.65 m, plant pot 0.2 m above the floor).</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A41</td>
+<td><strong>Which question to ask LLaVA about a crop.</strong> "Is this a tv?" on a crop around the real TV gave P(yes) <strong>0.33</strong>; "Is there a tv in this image?" gave <strong>0.75</strong>, while look-alikes stayed ≤ 0.31.</td>
+<td><code>scripts/diag_crops.py</code> (6 crops, 2 questions).</td>
+<td>Crops use "Is there a {task} in this image? Answer yes or no."</td>
+<td>Solved (measured)</td>
+</tr>
+<tr>
+<td>A42</td>
+<td><strong>Two bugs found by the first Round 4 smoke test.</strong> (1) The agent walked to the <strong>wrong side of the wall the TV hangs on</strong>: "go to the walkable point nearest the object" landed in the next room, 1.4 m from the TV but behind a wall; LLaVA correctly said no to a blank wall. (2) The ground-truth visibility check counted the TV as <strong>visible through that wall</strong>, because it allowed 0.35 m between rendered depth and the TV's distance and the wall is only ~0.1–0.2 m behind the TV surface. This also made the paper rule's CLIP statistics look worse than they are.</td>
+<td>Logged VLM image (a blank wall in the crop) + per-query ground truth (<code>target_in_scope: True</code>).</td>
+<td>(1) Approach <strong>along the line of sight</strong>: stop 1.5 m short of the object on the side it was seen from (that space was just seen to be open). (2) Visible only if nothing is more than 0.10 m in front of the labelled point.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A43</td>
+<td><strong>A tight crop hides what makes a TV a TV.</strong> After A42, the crop framed the TV perfectly and LLaVA still said P(yes) = <strong>0.08</strong>: up close, a TV filling the crop is a featureless black rectangle. On the whole image, LLaVA's evidence sat exactly on the TV.</td>
+<td><code>scripts/diag_crop_context.py</code>: crops covering 1.2 / 2 / 3 / 4 m of scene.</td>
+<td><strong>3 m of context</strong> separates best: real TV ≥ 0.81 (at 2 m and 3.8 m), lampshade 0.23, painting 0.06, plant 0.05. At 1.2 m the lampshade even scored <em>higher</em> than the TV (0.57 vs 0.27).</td>
+<td>Solved (measured)</td>
+</tr>
+<tr>
+<td>A44</td>
+<td><strong>Contrastive CLIP scoring removes most false alarms.</strong> Scoring "tv" against background <em>and</em> indoor confusers (sofa, lamp, painting, …) instead of background only.</td>
+<td><code>scripts/diag_round4.py</code> on the Round 2/3 frames + two clean TV views.</td>
+<td>Max "tv" score: sofa 0.84 → <strong>0.04</strong>, painting 0.95 → <strong>0.15</strong>, Round 3's sofa frame 0.89 → <strong>0.14</strong>; the real TV keeps <strong>0.98 / 0.88</strong>, still the top pixel. The lampshade survives (0.98 → 0.90), which is why LLaVA's crop check is still needed. In the smoke test, contrastive CLIP's top pixel was on the TV in 75% of the frames where it was visible (mean score at the TV 0.98).</td>
+<td>Solved (measured)</td>
+</tr>
+<tr>
+<td>A45</td>
+<td><strong>LLaVA's whole-image answers aren't reliable evidence.</strong> (1) The same lampshade frame got "No" in Round 2 but "Yes" (0.83) after JPEG compression; with a shorter question it was 0.47. (2) Round 3's "yes" frame scored 0.92 overall, but <strong>no window of it scored above 0.18</strong>, and the occlusion map put its evidence on the sofa and lamp, so it was a context guess.</td>
+<td>LLaVA heatmaps (<code>atlas_sim/vlm.py</code>: window "where" map, occlusion "why" map) + P(yes) from the answer-token logits.</td>
+<td>Measure LLaVA as a probability, show where its answer comes from, and only trust it on a context crop around a candidate CLIP found.</td>
+<td>Explained (measured)</td>
+</tr>
+<tr>
+<td>A46</td>
+<td><strong>Two flaws in our own scoring, found in the Round 4 results.</strong> (1) Big objects were scored by distance to their labelled <em>points</em>: the ~3 m dining table had 2 points near its middle, so an agent standing at the table's edge was ~2.1 m away and counted as a false stop (ours ended at 2.06–2.32 m in all 3 table runs; the paper rule at 3.4–5.9 m). (2) "Path ratio" came out as 3.04 (impossible): the shortest path was measured to the object itself, while success only requires getting within 2 m.</td>
+<td>Round 4 eval summary + per-episode end distances.</td>
+<td>(1) Distance to the object's <strong>footprint</strong>: MP3D bounding boxes; 3 more hand-labelled points along the apartment table. (2) Shortest path = geodesic − 2 m success radius; SPL/path ratio skipped when the target is already within reach at the start (e.g. the sofa next to the start). Round 5 re-runs everything with the fixed scoring; Round 4 numbers are preliminary.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A47</td>
+<td><strong>Our verification rejected the real TV twice, and map reuse ended a task after 1 step.</strong> (1) Round 4, TV start 0: first look at 2.0 m P(yes) <strong>0.74</strong>, then the agent stepped closer for its 2nd look and at 1.75 m got <strong>0.20</strong> → rejected; start 2: asked at 1.38 m, <strong>0.10</strong>. Too close, a TV is a featureless black rectangle (same effect as A43). (2) Part 2 reuse: after the TV task, the plant task ended after 1 step as "not found": the "re-check the best spot" fallback only searched the GPU-resident local map, not offloaded submaps.</td>
+<td>Per-query logs (P(yes), distance, GT in crop) of <code>apartment_1_tv_s0/s2_ours</code>; first lines of the sequence job, which was cancelled to save GPU time.</td>
+<td>(1) Verify from <strong>2.5 m</strong>; 2nd look after a <strong>10° turn</strong> (same distance, new viewpoint); decide on the <strong>mean P(yes)</strong>, rejecting at once if the first look is &lt; 0.3. (2) Best-spot search over the <strong>whole map</strong> (<code>AtlasMapper.all_means_relevancy</code>). These fixes were tuned on the apartment; the unseen MP3D house is the fair test.</td>
+<td>Solved → tested in Round 5</td>
+</tr>
+<tr>
+<td>A48</td>
+<td><strong>After A47, a correct "yes" could still be scored as a miss.</strong> Verifying from 2.5 m means the agent stopped 2.5 m from the object, outside the 2 m success radius, even when LLaVA was right. Seen in the first Round 5 attempt before results were counted.</td>
+<td>Planned Round 5 batch reviewed against the success rule; the first episodes of job 12904.</td>
+<td>After the two looks confirm (mean P(yes) ≥ 0.5), a <strong>final approach</strong> drives to 1.2 m from the object (ends when within 1.5 m, no path left, or 40 steps). Job 12904 was cancelled (the segmentation part was kept). Smoke test 12907: TV found, P(yes) 0.84/0.75, ended 1.84 m from the TV → success.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A49</td>
+<td><strong>One crashed episode killed 38 others.</strong> Round 5 apartment stage stopped after 10 of 48 episodes: <code>ValueError: can't optimize a non-leaf Tensor</code> while building the mapping optimizer (episode <code>tv_s2_ours-nocontrast</code>, step ~92, after its 3rd approach). The whole <code>run_eval.py</code> process exited, so every remaining apartment episode was lost (the other stages ran, since the batch used <code>set +e</code>).</td>
+<td>Job 12909 log: traceback in <code>mapper._map</code> → <code>torch.optim.Adam</code>.</td>
+<td>(1) Before building the optimizer, any map tensor that is not a leaf is re-wrapped as a fresh parameter (and logged by name). (2) <code>run_eval.py</code> catches a crash per episode, logs it and moves on, and <strong>resumes</strong>: finished episodes (their JSON exists) are skipped, so a re-run only does the missing ones. Round 6 job finishes the 38 episodes.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A50</td>
+<td><strong>The MP3D ground truth was wrong: every object box.</strong> Habitat 0.3.3 reports each MP3D object's axis-aligned box as running from the <strong>world origin to one corner of the object</strong> (<code>min</code> or <code>max</code> is exactly 0), so the "centre" we stored was half the corner's coordinates and the "size" was twice that: a 9.7 m bed, a 3.9 m toilet, a TV centre 5.3 m from the real TV (median error <strong>2.2 m</strong>). Our Round 5 "alignment check" (207/214 pixels inside their box) passed <em>because</em> the boxes were huge. <code>obb.to_aabb()</code> returns the same broken box, and the oriented boxes' own extents are erratic (an 11 m sofa, a 9 cm sink). Spotted because the bed scores looked impossible (both methods "false stop" at exactly 3.0 m).</td>
+<td>Printed raw <code>aabb</code> / <code>obb</code> fields; size == 2 × centre for every object.</td>
+<td>New ground truth (<code>scripts/fix_boxes.py</code>): <strong>centre</strong> from the oriented box in the MP3D house file, cross-checked against a measurement from the rendered geometry (semantic + depth from 600 views, back-projected; centres agree to ~0.1 m); <strong>size</strong> from that object's rendered pixels within 1.5 m of the centre (5th–95th percentile). Result: TVs 0.5–1.6 m, beds ~1.9 × 2.1 m, toilets ~0.5 m. Visual check: <code>outputs/round6/box_check.jpg</code> (every label on its object). Round 5 MP3D outcomes re-scored exactly from the saved end positions (<code>scripts/rescore.py</code>; the agent never sees ground truth): <strong>paper 61% → 39% success, ours 78% → 67%</strong>: all changes were success → failure, and the gap between methods grew. In-episode measurements (target in view, CLIP-on-target, LLaVA ground truth, SPL) can't be repaired offline → MP3D re-run in Round 6.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A51</td>
+<td><strong>Seeds 0 and 1 started at the same spot.</strong> Habitat's path-finder sampler gives the same first random point for seed 0 and seed 1, so every Round 5 comparison had 2 distinct start positions, not 3 (seeds 0/1 differ only in the starting heading).</td>
+<td>Start positions in the job logs (<code>tv_s0</code> and <code>tv_s1</code> identical in both houses).</td>
+<td>Kept as is for the apartment (so the resumed episodes stay comparable; disclosed as a limitation). New <code>--start-offset</code>: the Round 6 MP3D re-run uses sampler seeds 10–12 → 3 distinct starts spread across the house (checked in a CPU job).</td>
+<td>Solved (from Round 6)</td>
+</tr>
+<tr>
+<td>A52</td>
+<td><strong>Our hand labels missed a plant: two "false stops" were correct finds.</strong> In the map-reuse runs (start 1) both the reuse and from-scratch agents confirmed "plant" with P(yes) 0.97 at the same spot, 3.7 m from either labelled plant, and were scored as false stops. The logged LLaVA images show a small potted plant on the coffee table, and LLaVA's evidence map lights up exactly on it.</td>
+<td><code>outputs/round5/sequence/scratch_s1_1_log/vlm/step0043_yes.jpg</code> (camera, "where" map, "why" map).</td>
+<td>Added the plant (at the agent's mapped candidate point, ±0.3 m) to <code>data/targets/apartment_1.json</code> <em>after</em> Round 6 (changing it mid-job would mix ground truths); all apartment/sequence episodes are re-scored offline with <code>scripts/rescore.py</code>. Labels as used in Round 5: <code>apartment_1_round5.json</code>. Lesson: the ground-truth audit has to be part of every round, not just the first.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A53</td>
+<td><strong>The live 7B test ran out of GPU memory, and where it ran it changed nothing.</strong> Round 6 stage 4 (our agent with LLaVA-OneVision 7B as the checker) finished 8 of 18 MP3D episodes; the other 10 hit <code>CUDA out of memory</code> in the mapper once the map grew (7B takes 16 GB of the 24 GB slice). In the 8 that finished, 7B gave different numbers (e.g. TV 0.94 vs 0.58) but <strong>every accept/reject decision was the same</strong>, so the routes and outcomes were identical to the 0.5B runs.</td>
+<td>Job 13008 log (10 OOM tracebacks in <code>compute_relevancy_ptcloud</code>); per-question P(yes) in both runs' episode files.</td>
+<td>Not re-run (that would cost GPU hours to measure what the data already shows). Instead <code>scripts/counterfactual_7b.py</code>: the agent is deterministic until its checker decides differently, so the replayed 7B answers on the exact images the 0.5B agent saw show where a 7B run would first diverge. Validated on the 8 live episodes (predicted "same" or borderline; all were the same; replayed vs live 7B P(yes): median difference 0.036). Over <strong>54 logged episodes: 45 same decisions, 6 flips within 0.1 of a threshold (replay noise), 1 where 7B would look again, 1 clear flip where 7B is right, 1 where it is wrong.</strong> If a 7B run is ever wanted: load it in 4-bit (<code>bitsandbytes</code> 0.48 is installed).</td>
+<td>Explained (measured)</td>
+</tr>
+<tr>
+<td>A54</td>
+<td><strong>The unseen house has a sofa labelled "chair", and our sofa failures were two different problems.</strong> All three "ours" sofa runs in the MP3D house were false stops (~2.8 m). The logged LLaVA images show: start 1 (both rules) stopped next to a 2.3 m L-shaped sectional with cushions, which MP3D labels <em>chair</em> (object 152: 3 cushions and a painting above it); starts 0 and 2 confirmed a group of white lounge armchairs, a genuine mistake (both models say "yes, sofa" to that crop). Audit of every other Round 6 false stop found no further label errors.</td>
+<td><code>outputs/round6/mp3d/17DRP5sb8fy_sofa_s1_ours_log/vlm/step0037_yes.jpg</code> (sectional); <code>..._s0_ours_log/vlm/step0141_yes.jpg</code> (armchairs); objects within 2.6 m of the stop in <code>17DRP5sb8fy_objects.json</code>.</td>
+<td>Object 152 relabelled sofa (Round 6 labels kept as <code>17DRP5sb8fy_round6*.json</code>); both rules re-scored with <code>scripts/rescore.py --old-labels</code>; shortest paths recomputed for the changed targets (<code>scripts/recompute_sp.py</code>, CPU job 13012) since a saved shortest path is stale once a target gains an instance. MP3D: paper 44% → 50%, ours 61% → 67%. The armchair confusion stays a real failure.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A55</td>
+<td><strong>A second labelled house without a Matterport licence.</strong> Only one MP3D house is free. ReplicaCAD (CC BY 4.0) is an artist-made apartment whose furniture are named objects with exact poses, so ground truth needs no estimation. Problems on the way: (1) Habitat's downloader needs libOpenGL, absent on the login node → plain <code>git clone</code> + git-lfs from the conda env; (2) ReplicaCAD ships a navmesh of the <em>empty</em> stage, so the agent would walk through furniture → navmesh recomputed with all objects made static (<code>HabitatEnv(navmesh="static_objects")</code>); (3) our Habitat build has no Bullet physics, so the articulated kitchen units and fridge do not load (some kitchen items float) → no fridge target, bike instead; (4) <code>tv_object</code> is a set-top box, not a TV → relabelled before the run. Decided before running: the wall-mounted desk monitor is <em>not</em> a TV.</td>
+<td><code>scripts/label_replicacad.py</code> renders every target with its box (<code>outputs/round7/labels/</code>): all boxes sit on the right object. CPU jobs 13010/13011.</td>
+<td>Two furniture layouts (apt_0, apt_3) of the same apartment, 6 targets × 3 starts, paper vs ours, unchanged agent (job 13013). Starts closer than 1 m count as one start in the statistics.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A56</td>
+<td><strong>Round 7 ran 1 episode over its time limit.</strong> 72 ReplicaCAD episodes took ~2.4 min each (≈120 objects rendered on the CPU) and job 13013 hit its 3 h limit at episode 71 (<code>DUE TO TIME LIMIT</code>).</td>
+<td><code>sacct -j 13013</code>: TIMEOUT 03:00:03; 71 episode files.</td>
+<td>Resubmitted the same script with a 30 min limit (job 13021): finished episodes are skipped (A49 resume), only the last one ran. Lesson: budget ReplicaCAD at 2.5 min/episode.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A57</td>
+<td><strong>Our shortest path is sometimes too long, so 9 competitive ratios hit the cap.</strong> Adding ATLAS's competitive ratio SP/PL at the Part 1 wrap-up showed 9 of 47 successful episodes where the robot drove <em>less</em> than the "shortest" path (e.g. apartment TV: drove 4.25 m, SP 4.98 m). <code>GroundTruth.shortest_path</code> takes the geodesic to the walkable point nearest the object and subtracts the 2 m radius. When the 2 m zone can be entered from another side (across a table, through a doorway nearer the object), that overestimates SP.</td>
+<td><code>scripts/part1_summary.py</code>, listing successes with PL &lt; SP</td>
+<td>Part 1: reported as is, with the cap and this caveat (affects both rules; all 9 are TV/table/chair). Part 2: compute SP as the minimum geodesic over navigable points sampled inside the 2 m zone, which is exact up to the sampling.</td>
+<td>Known limitation (Part 1); fix planned for Part 2</td>
+</tr>
+<tr>
+<td>A58</td>
+<td><strong>Half of the paper's rule's successes needed no navigation at all.</strong> 11 of its 22 successes (and all 3 in the apartment) started with the target already within reach (shortest path &lt; 0.5 m), so the success came from the first look, not the search. Ours: 12 of 48.</td>
+<td>Same script: successes whose competitive ratio is undefined</td>
+<td>Reported in the Part 1 table as "k of n successes with a defined ratio". It explains why the paper's rule has a higher ratio on the few runs it wins: it only wins the easy ones.</td>
+<td>Finding (no fix needed)</td>
+</tr>
+<tr>
+<td>A59</td>
+<td><strong>HPC: the shared file system was missing from the login node (23 Nov).</strong> Part 2 Step 0 could not start: SSH key login was refused, although the key was in <code>~/.ssh/authorized_keys</code>. After the user re-added the key by password login, the connection worked, and showed why: on the login node <code>master1</code>, <code>/home</code> and <code>/scratch</code> were on the node's local disk (<code>/dev/sdb4</code>), <code>/scratch</code> was empty, and the home folder had been newly created at 11:39 that day. The shared (Lustre) file system holding our home, code, conda env, model weights and datasets was not mounted, so the original <code>authorized_keys</code> was invisible. Slurm and the job history were intact.</td>
+<td><code>df -h /home /scratch</code>, <code>mount</code>, <code>ls -la ~</code> over SSH</td>
+<td>Stopped: nothing written or run, because files written now would land on the local disk and be hidden once the shared file system is back. Reported to the user, to raise with the HPC helpdesk.</td>
+<td>Pending (HPC side)</td>
+</tr>
+<tr>
+<td>A60</td>
+<td><strong>HM3D downloads need a Matterport login after all.</strong> The tar links in the HM3D GitHub README downloaded in the user's browser, so we assumed they were public. From the HPC, <code>curl</code> got an 8 KB HTML page: the link answers <code>307</code> to <code>authn.matterport.com</code>, i.e. it only works for a signed-in Matterport account (the browser had the login cookie). <code>get_hm3d.sh</code> was written to catch exactly this (it stops if the file starts with <code>&lt;html</code>). Also found: the HPC login node has internet but (today) no shared storage, compute nodes have the shared storage but no internet.</td>
+<td><code>curl -I</code> on the link; first bytes of the "tar"</td>
+<td>Download in the user's browser on the PC, copy to the login node's local disk, then stream into <code>/scratch</code> through a short CPU job (<code>srun ... tar -x</code>), which works around both problems. Code sync uses the same route. Done for minival on 23 Nov: the user's browser saved the three tars into the project folder (<code>*.tar</code> now in <code>.gitignore</code>), <code>cat tar | ssh plaksha srun tar -x</code> put 609 MB, 10 scenes (4 with labels) into <code>/scratch/.../hm3d/minival</code>.</td>
+<td>Solved (minival); val next</td>
+</tr>
+<tr>
+<td>A61</td>
+<td><strong>HM3D label check (Step 0): Habitat's object boxes are not real, again.</strong> First run on minival 00800 crashed (<code>aabb.center</code> is a method in habitat-sim 0.3.3), then reported that 397 of 624 boxes sat &gt; 0.5 m from the object's own pixels. Checking why: the box centres track the measured centres with correlation 0.99 but at about half scale, and a probe printing the raw fields shows the boxes are all zeros (no semantic camera) or a range from the world origin to about the object. This is the same defect as MP3D's boxes in Round 6 (A50), so it is habitat-sim's, not HM3D's. Two smaller fixes: floors were found by gaps between sorted walkable heights, which stairs fill in (00800 showed 1 floor; now peaks holding &gt;= 5% of samples: 0.2 m and 3.2 m, 63% / 31%); spot-check tiles were shot from the nearest 2.3 m point even through walls (bathroom items "missed"), now the best of 12 viewpoints by visible pixels. Result: 00800 21 of 23 on target, 2 never visible (0% pixels); <strong>00824 (the paper's scene): 393 objects, 386 seen, 72 categories, 1 floor, 78.7 m², 17 of 18 spot-checked objects on target, 1 never visible</strong>.</td>
+<td><code>outputs/part2/step0/{00800-TEEsavR23oF,00824-Dd4bFSTQ8gi}_{boxcheck,semantic}.jpg</code>, <code>_summary.json</code>, <code>_categories.csv</code>; correlation and probe in this entry</td>
+<td>Ignore <code>ob.aabb</code> entirely; every box is the 5th–95th percentile of the object's back-projected pixels from 800 random walkable views; objects with &lt; 30 pixels are dropped and counted (<code>objects_never_seen</code>).</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A62</td>
+<td><strong>Step 1, first run (job 15906): two mistakes found before using the numbers.</strong> (1) <code>--start-offset</code> was left out, so seeds 0 and 1 started at the same spot (the Habitat quirk already known from A51): 2 distinct starts, not 3. (2) The "target in view" check (evaluation only) projected one point per object and required nothing more than 0.10 m in front of it (tuned for wall TVs, A42). On HM3D every box comes from geometry (A61), so its centre sits <em>inside</em> the object: a sofa's own cushions "hid" it. Seen in the sofa video: the sofa fills the frame, the green "in view" line stays flat; 0 of 18 sofa/dining-table/toilet episodes ever "saw" the target. Success, false stops, SPL and the competitive ratio do not use this check and were right; first-seen, CLIP-on-target, LLaVA accuracy and the failure split (stopped short vs. wrong object) were wrong.</td>
+<td><code>outputs/part2/step1_run1_visbug/</code> (kept); sofa_s0 final frames; <code>series.vis</code> per episode</td>
+<td>Visibility now uses HM3D's per-pixel object ids (a semantic camera, evaluation only, from the same render, so no extra cost): a target is in view when &gt;= 30 of its own pixels are on screen. Test: sofa from start 2 in view on 17 of 50 steps (was 9). Clean rerun with <code>--start-offset 10</code>: job 15915 (46 min, 3 distinct starts, no crashes): paper 3/18, ours 11/18, +44 points [+22, +67], McNemar p = 0.008. Run 1 headline for the record: paper 7/18, ours 13/18.</td>
+<td>Solved</td>
+</tr>
+<tr>
+<td>A63</td>
+<td><strong>Step 3: our own Round 4 fix blinds the agent to abstract answers (predicted in Step 2, confirmed).</strong> Contrastive CLIP (Round 4) scores each pixel against a fixed confuser list (sofa, bed, table, ...) so a sofa no longer lights up for "tv". For "place to rest" those confusers are the answers: mean CLIP relevancy on visible answers fell to 0.013 (plain CLIP 0.417; ours on the concrete words sofa + bed 0.692). The video shows the whole map dark blue while beds and couches are in view, LLaVA is never asked, and all 3 episodes run out of steps, two of them ending within 0.6–0.9 m of a bed or couch. Not a bug: a design assumption (the task is one object name) that abstract tasks break.</td>
+<td>Written as prediction 1 in Step 2 before the run; checked with the CLIP-at-answer diagnostic and the episode video. Also found while reporting: the paper's rule's 4 abstract successes all started within reach of an answer (shortest walk &lt; 0.5 m, as in A58), so on the other 19 starts it scores 0 (ours 2 of 19); the first report clustered pairs by start only (3 clusters, degenerate interval), changed to task × start as in Step 1.</td>
+<td>Recorded, not fixed (Step 3 measures the unchanged agent). First thing Step 4 must handle: the confuser list must not contain the answers the decomposition proposes.</td>
+<td>Fixed in Step 4 (confusers that mean an answer word are dropped; rest 0/3 → 3/3, CLIP at answers 0.32 → 0.60)</td>
+</tr>
+<tr>
+<td>A64</td>
+<td><strong>Step 4: the LLM's words become the new failure; and two smaller snags.</strong> (1) Job 16428 failed: the 7B model is not in the HF cache, it lives in <code>/scratch/$USER/hf_models/llava-ov-7b</code>. (2) Full run (job 16458): ours + words 9/24 vs ours + phrase 4/24 (+21 pts [−4, +46], p = 0.18), 0.89 of the gap to the concrete word closed; paper + words gets exactly the same 4 episodes as paper + phrase. But 6 of ours + words' 13 wrong stops are beside an object the LLM proposed that the frozen list does not accept (couch for "warm up" with LLaVA P(yes) 0.93/0.95, chairs for "work on a laptop", a microwave for "family meal"): the check is right, the word list is wrong. (3) The report's "beside a proposed non-answer" class first missed the couch stops (it looked only at the 2 nearest object centres; a fan is nearer than a couch's centre) and then over-matched (towel ~ paper towel dispenser).</td>
+<td>warm s0 <code>_final.jpg</code> (agent at the couch, CLIP lit on it); <code>outputs/part2/step4/report.json</code> <code>failures[].beside</code></td>
+<td>(1) copy the local model to node-local <code>/tmp</code> first (job 16432). (3) any object centre within 2.5 m whose head noun equals a proposed word's; the matched object is printed per failure. (2) Not fixed: recorded as the reason for Step 5 (choose among candidates before driving / rank the words).</td>
+<td>Measured</td>
+</tr>
+<tr>
+<td>A65</td>
+<td><strong>Step 5 (imagine before driving) has nothing to save on our agent.</strong> Built it (render the robot's own Gaussian map from the verify standpoint, ask LLaVA, skip the drive on a clear no), then measured the room for gain on Step 4 before a full run: of 40 approaches by ours + words, 13 drove &gt; 5 steps and all 13 were confirmed; 0 of 2638 steps went to driving to a candidate later rejected. The GPU smoke test (job 16644) never triggered a render: both candidates were within the 2.5 m verify distance when picked.</td>
+<td><code>outputs/part2/step4/*ours+llm.json</code> events (approach step vs. first LLaVA step); smoke <code>outputs/part2/step5_smoke</code></td>
+<td>Not run at scale (would only risk skipping true answers). Code kept off by default. The remaining errors are wrong objects confirmed and answers never seen, which a drive gate cannot fix.</td>
+<td>Measured, idea dropped</td>
+</tr>
+<tr>
+<td>A66</td>
+<td><strong>More scenes: the first scene rule picked only multi-floor houses.</strong> "Every labelled HM3D val scene with a candidate answer for all 8 tasks" gave 6 scenes (00814, 00815, 00823, 00839, 00862, 00891); labelling them showed 2-3 floors each (walkable-height peaks). The port is single-floor: success is a 2D distance (an answer on the floor above would count as reached) and the planner and top-down map use one floor height.</td>
+<td><code>outputs/part2/step0/&lt;scene&gt;_summary.json</code> (floors), <code>outputs/part2/scenes/hm3d_val_floors.json</code> (all 36 scenes from the navmesh: 10 single-floor)</td>
+<td>User chose (option 1): single-floor scenes (one floor &gt;= 90% of walkable samples) with answers for &gt;= 5 of 8 tasks: 00813, 00827, 00848, 00853, 00871, 00876, 00880; each runs only the tasks it has (44). Multi-floor houses (option 2, floor-restricted starts + 3D success) deferred. Also found: some answers sit on navmesh islands no start can reach (00876: all 5 beds) -&gt; dropped and listed per task.</td>
+<td>Solved (rule changed before any run)</td>
+</tr>
+<tr>
+<td>A67</td>
+<td><strong>Reproduction: Fig. 12 renders came out black, and the plots failed on the cluster.</strong> The region query worked (ATLAS's own <code>submap.regions</code>), but the map render covered 0% of the image for all six queries: <code>render_all</code> draws only GPU-resident Gaussians, and with 2 m submaps the most relevant region sat in an offloaded submap. The plot step raised <code>unhashable type: 'list'</code> on the cluster's matplotlib; the same code runs locally.</td>
+<td><code>outputs/repro/repro.json</code> (<code>fig12[*].coverage = 0.0</code>), <code>logs/atlas-repro-16701.out</code></td>
+<td>Fig. 12 now builds one map without submaps (<code>--parts fig12</code>, <code>hpc/repro_fig12.sbatch</code>); plots regenerated locally from <code>repro.json</code>. Also seen in the black-render run: "sofa", "bed" and "dining table" all retrieve the same bedroom region (nearest labels pillow, bed) -&gt; PCA-24 region features do not separate these queries in 00824 (fits the 3D mIoU of 0.02, L5).</td>
+<td>Fixed (re-run queued)</td>
+</tr>
+<tr>
+<td>A68</td>
+<td><strong>Task fit: a 1.5B model screens the LLM's words, offline.</strong> Robot-sized LLMs scored "would a <word> be a good answer to <task>?" on 704 labelled (task, object) pairs. AUC: 7B 0.98, <strong>1.5B 0.93</strong>, 3B 0.76 (its yes/no scores collapse: tau 0.0002, likely its chat template), 0.5B 0.70 (decomposes into "sure, ..."). With tau from 00824's labels only, the 1.5B's scores would have removed 6 of the 18 wrong stops of ours + words in 00824 + 00813 (13 + 5) and no success (the 7B's own scores: 1 and 0). Correction to L6: the decomposer runs once per task <strong>before</strong> driving, so it never has to share the GPU with mapping; even the 7B runs on the CPU (3.5 s per task on 16 cores, ~15 GB of the robot's 32 GB RAM); the 1.5B needs ~2.9 GB RAM and 2.4 s.</td>
+<td><code>outputs/part2/taskfit/report.md</code>, <code>taskfit.json</code> (<code>tau_dev</code>)</td>
+<td>Frozen before any run: <code>ours+llm+fit</code> = the 7B words minus words with 1.5B fit &lt; 0.439 (<code>data/tasks/00824-Dd4bFSTQ8gi_decomposed_fit.json</code>; drops soap/paper-towel/sanitizer dispensers, refrigerator + microwave for meal, vanity/toilet paper/bidet, microwave + refrigerator for cook, chair + computer tower for work; keeps couch for warm). The model was picked after seeing the 00824 + 00813 replay, so those 2 houses are reported apart; the 6 others are held out (<code>hpc/part2_fit.sbatch</code>).</td>
+<td>Testing (jobs 16762 held-out, 16763 dev)</td>
+</tr>
+<tr>
+<td>A69</td>
+<td><strong>LLM claims checked against the paper and the robot budget.</strong> Question raised: the paper uses no LLM. Paper text: CLIP ViT-B/16 + LLaVA-OneVision stop check only (size not stated); an LLM decomposer appears only as Sec. VI.C future work. Our reproduction uses no LLM. Correction: Step 4's 7B words were made once offline on a cluster GPU, and the earlier 'CPU, ~15 GB' figure came from a 16-core run plus an estimate. Measured (job 16953, 12 threads, no GPU, <code>outputs/part2/taskfit/robot_budget.md</code>): 7B 2.8 s per task, 19.5 GB peak RAM, 155 s load; 1.5B scoring 5.7 s per task.</td>
+<td>Fits the 32 GB robot only before driving and one model at a time; times are a lower bound (EPYC 9335 vs Ryzen 5 3600, no native bf16 on the Ryzen). L6 rewritten; new section 'The LLM: what the paper uses vs what we added'. Next: a robot-only variant where the 1.5B also lists the words</td>
+<td>Corrected</td>
+<td></td>
+</tr>
+<tr>
+<td>A70</td>
+<td><strong>Fig. 12 produced nothing on the 2nd run, silently.</strong> ATLAS builds region nodes only when a submap is offloaded (<code>cluster_submaps</code>, upstream language_features.py), so the map without submaps had none and every query was skipped; the script wrote no image and did not fail.</td>
+<td>Regions now chosen on the 2 m map, render on a map without submaps; the script raises if no region or no usable render (coverage &lt; 0.2). Job 17007.</td>
+<td>Fixed, re-run</td>
+<td></td>
+</tr>
+<tr>
+<td>A71</td>
+<td><strong>Audit (user, 25 Nov): claims were overstated.</strong> Render quality had been compared with the paper's OUTDOOR Table 4 number; Table 6 called reproduced although only the ordering holds; r* said 'not stated' (Table 2 gives 5 m); the baseline called 'the paper' although its local planner is Habitat's navmesh follower.</td>
+<td><code>docs/claims.md</code>, generated by <code>scripts/build_claims.py</code> from result files, is now the only source of numbers; status words defined in the script. Doc + slide corrected. Table 6 re-run on HOV-SG's published 00824 poses (the paper's stated source, 2,253 frames, 1080x720 -&gt; 320x240), job 17009. Abstract tasks + LLM set aside; official HM3D ObjectNav v2 episodes (224 in the 8 single-floor houses, success = stop within 0.1 m of an official view point) replace our own starts / targets / answer lists.</td>
+<td>In progress</td>
+<td></td>
+</tr>
+<tr>
+<td>A72</td>
+<td><strong>Baseline gap narrowed: only ATLAS's LOCAL planner was missing.</strong> The global (topological) planner was already a port of upstream <code>topological_graph.py</code>; the motion-primitive planner (mpl_py submodule) was replaced by Habitat's navmesh follower, which knows the true free space.</td>
+<td>Vendored mpl_py core unchanged (<code>third_party/mpl_py</code>, rospy clock shim); <code>atlas_sim/local_planner.py</code> adds the Habitat glue; upstream yaml parameters. Synthetic doorway test (tests/test_local_planner_synthetic.py): upstream robot_size 1.2 m cannot pass a 1.0 m door (so not 0.8-0.9 m interior doors) -&gt; 0.6 m (upstream code default, ~Jackal footprint); 3 collision samples per 1 s primitive let a 0.6 m robot through a 0.6 m gap (upstream behaviour, kept). No navmesh snapping with this planner. Real-house test job 17027.</td>
+<td>Testing</td>
+<td></td>
+</tr>
+<tr>
+<td>A73</td>
+<td><strong>ATLAS-planner test in a real house (job 17027, 5 episodes before preemption): runs, but two faults.</strong> (1) The robot's own position collided in its map (3-sigma inflation of nearby Gaussians): <code>start_not_free</code> 267/337 and 410/431 plans in 2 of 5 episodes, robot turned in place until 500 steps. (2) Our rule's final approach (1.2 m from the object) ended 0.109 m from the nearest official view point: a real find scored as a failure by 9 mm under the official 0.1 m rule. Paper rule stopped where LLaVA first said yes, 5-6 m away (twice).</td>
+<td>(1) Gaussians touching the start pose are ignored for that plan (upstream reverses instead; Habitat physics still blocks real contact, counted). (2) <code>--final-dist 0.7</code> for ObjectNav and the planner tolerance for the final goal 0.25 m (both stop rules use the same planner; the paper rule has no approach step and is left as published). Budget: 224 episodes x 2 rules x 2 planners &gt; 30 GPU-h serially, so 12 evenly spaced episodes per house (96 per arm), 2 houses in parallel per job; ATLAS-planner jobs 17074-17077 first, Habitat follower 17078-17081 after.</td>
+<td>Running</td>
+<td></td>
+</tr>
+<tr>
+<td>A74</td>
+<td><strong>Table 6 on HOV-SG's published 00824 poses (job 17009): not reproduced</strong> under the criterion fixed before the run. Peak 9.18 / 8.50 / 9.75 GB (2 m / 5 m / none) vs the paper's 9.68 / 12.51 / 16.32: 2 m matches, the ordering fails. Without submaps the map stays at ~1.2 M Gaussians (no growth); with submaps revisits are mapped again (2.5 M / 2.9 M total). Also: the report template still says "our trajectory" and the plot step failed (unhashable list); numbers in repro.json are correct.</td>
+<td>Recorded as NOT REPRODUCED in docs/claims.md, limitations doc and slide. The paper does not state its densification or input resolution, so the cause stays open; not chased further within the 1-2 day limit.</td>
+<td>Done</td>
+<td></td>
+</tr>
+<tr>
+<td>A75</td>
+<td><strong>Why Table 6 failed: one setting differed from the paper.</strong> Paper Table 2: local map radius R_map = 10 m (submaps within 10 m stay on the GPU). Our runs used 5 m (SubmapManager code default). With 5 m, few large submaps are loaded, which fits our 5 m-submap run being the lowest. Checked and ruled out: keyframes (ours stores them on the GPU exactly as upstream active_gs.py, about 4 GB, the same in all three settings), max depth 5 m, 320x240, PCA-24, 10 mapping iterations (all as the paper). Still ambiguous: Table 2's 'Gaussian update rate 1 Hz' vs upstream map_every=1 (HOV-SG frames carry no timestamps), and how the paper measured memory.</td>
+<td>Re-run with --local-map-radius 10 (job 17086, Prasham's account), the same pass rule as A74. It now also records whole-device memory in use (what nvidia-smi shows: CUDA context and allocator cache included) besides PyTorch's peak. If the no-submap value is still about 40% low, that part is not explained by any stated setting.</td>
+<td>Running</td>
+<td></td>
+</tr>
+<tr>
+<td>A76</td>
+<td><strong>Two more differences from ATLAS's released code, found while making the reproduction as close as possible.</strong> (1) Stop check: upstream loads LLaVA-OV 0.5B 4-bit NF4 (language_features._load_vlm); we loaded it fp16. (2) Exploration: ATLAS has none (paper Sec. III.B: the planner only visits nodes already in the map; the released loop's frontier call is commented out), and our Explorer (A8) picked targets from Habitat's navmesh samples, which the robot could not know.</td>
+<td>(1) <code>TaskVerifier(quant="4bit")</code>, exactly the upstream config; falls back to fp16 and logs it if bitsandbytes fails. (2) With ATLAS's planner, exploration targets are frontier cells of the robot's own Gaussian map (floor cells with no obstacle within one cell, next to unmapped cells); the navmesh-follower arm keeps the old Explorer so it stays comparable with rounds 1-7. Job 17074 (old setup, about 1 h) cancelled; its results are kept as outputs/objectnav_atlaslp_v1_fp16_navmeshexplore and are not used. Test job 17097 (1 house, 2 episodes, 40 min).</td>
+<td>Testing</td>
+<td></td>
+</tr>
+<tr>
+<td>A77</td>
+<td><strong>The fidelity table turned up a fourth difference:</strong> the ObjectNav runner used our Habitat PCA refit (A6, reconstruction cosine 0.93) instead of the paper's released <code>ipca_coco_indoor_24.pt</code> (0.83).</td>
+<td>ObjectNav now defaults to the released PCA for both stop rules and both planners. Changed before any ObjectNav job started (all were still queued), so every official result uses the paper's PCA. Also: the guide's <code>sreport</code> command gives 28 GPU-hours used on the first account, so the 30 h limit is in hours, not credits; last job capped at 1 h 55 min.</td>
+<td>Done</td>
+<td></td>
+</tr>
+<tr>
+<td>A78</td>
+<td><strong>Where the paper is unclear, decide from the code, hardware specs or literature (user instruction, 25 Nov).</strong> Found while checking: our 'paper rule' (rounds 1-7) differed from upstream <code>check_termination</code> in 4 places that were our own, undocumented choices (relevancy 0.6 vs 0.7, depth 2.5 m vs 6 m, every 2nd vs every 11th frame, question wording).</td>
+<td>ObjectNav runs: the paper rule is exactly upstream (<code>paper_upstream=True</code>, verbatim question "Are there {} in this image? Please answer with yes or no"). Unclear items decided: robot footprint 0.67 m (Clearpath Jackal 508 x 430 mm, circumscribed radius 0.334 m; the paper's 0.7 m radius is the r* parameter); map rate every 4 moves in navigation (4 x 0.25 m at the paper's v_max 0.9 m/s = 1.1 s, about 1 Hz) and every frame on HOV-SG (released code; no timestamps); exploration = nearest frontier of the robot's own map (Yamauchi 1997; VLFM, Yokoyama et al. 2024); final approach 0.7 m (official success about 1 m, Batra et al. 2020); Table 6 headline = whole-GPU memory (nvidia-smi view; Table 6 compares different codebases), PyTorch peak beside it, decided BEFORE job 17086's result. All ObjectNav jobs were still queued: every official result uses these settings. CPU import check job 17115 passed.</td>
+<td>Done</td>
+<td></td>
+</tr>
+<tr>
+<td>A79</td>
+<td><strong>Table 6 rerun with the paper's local map radius (10 m instead of our 5 m code default), job 17086 on a 2g.48gb slice.</strong> Hypothesis from A75: the 5 m radius pushed Gaussians off the GPU early, hiding the growth. Also: the HPC plot step failed (<code>unhashable type: 'list'</code>) because the cluster's matplotlib is older than 3.4 and cannot index <code>spines</code> with a list.</td>
+<td>Whole-GPU memory 12.03 / 14.97 / 12.97 GB (PyTorch peak 9.26 / 11.82 / 10.17) vs paper 9.68 / 12.51 / 16.32. With the criterion fixed before the run (2 m &lt; 5 m &lt; none AND each within 15%): <strong>not reproduced</strong>. 2 m &lt; 5 m now holds (it failed at 5 m radius), and 5 m is within 20% of the paper, but no-submaps is still below 5 m: without submaps the map stays at ~1.2 M Gaussians, while 5 m submaps reach 1.95 M because revisited areas are mapped again into new submaps. The radius explained part of the gap, not the no-submaps row; the paper does not give the mapping settings that would decide it. Plot fixed (loop over spines) and redrawn locally from the JSON; the report row now shows whole-GPU memory and points to <code>docs/claims.md</code> for the verdict.</td>
+<td>Done (not reproduced, reported)</td>
+<td></td>
+</tr>
+<tr>
+<td>A80</td>
+<td><strong>Official ObjectNav: 36 of 384 runs crashed with CUDA out of memory</strong> (29 Habitat follower, 7 ATLAS planner). Each job ran two houses in parallel on one 24 GB slice; on long episodes the two maps together outgrew it. Dropping them would bias success upward, because long episodes are mostly failures. Also: the local copy-back failed when the laptop's C: drive hit 0 MB free; results were safe on the cluster.</td>
+<td><code>hpc/objectnav.sbatch</code> gets <code>SEQ=1</code> (one house at a time) and <code>PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True</code>. Only the crashed episodes were rerun (the script skips episodes with a saved result): jobs 17283 (follower, 8 houses) and 17284 (ATLAS planner, 5 houses), on Prasham's account. From now on only JSON is copied back; videos stay on the cluster. Provisional report on the 348 finished runs is in <code>outputs/objectnav_report/</code>; claims not updated until the reruns finish.</td>
+<td>Rerunning</td>
+<td></td>
+</tr>
+<tr>
+<td>A81</td>
+<td><strong>ATLAS-planner arm: exploration ended far too early.</strong> With our rule, 44 of 92 runs ended 'explored everything' with a median 34% of the house observed (example: 00813 ep1, 25 of 78 m^2 after 97 steps). With the paper's rule the same failure appears as 'out of steps' (55%): that rule never gives up, it keeps turning. Cause: frontiers were computed from the GPU-resident local submap only; after a submap switch the robot's known area shrinks to what it just saw, the remaining frontiers lie within min_goal_dist or next to reached goals, so none are left. Found by checking an outcome that looked wrong in the provisional figure, before any claim was updated.</td>
+<td>Floor and obstacle cells now accumulate over all submaps (still only the robot's own map), recorded at every map update. The 7-episode rerun (17284) was cancelled because it used the old code. Short test 17321 (00813, 2 episodes, both rules) before rerunning the whole ATLAS-planner arm. The Habitat-follower arm does not use this code and is unaffected.</td>
+<td>Testing</td>
+<td></td>
+</tr>
+<tr>
+<td>A82</td>
+<td><strong>A81 fix only partly worked.</strong> Test 17321 and the v2 rerun (jobs 17327-17333, 7 houses): with our rule, runs ending 'explored everything' fell from 44/92 to 38/80, and the median share of the house seen in those runs rose from 35% to 52%. Still too early. Prasham's account reached 31.5 GPU-h (limit 30); the last house (00880, job 17334) was put on hold.</td>
+<td>Diagnostics added to every ATLAS-planner result (<code>frontier_log</code>: floor / obstacle / free / frontier cells, how many frontiers are beyond min_goal_dist and away from reached goals, at each replan), so one short test on the next account can show which filter empties the frontier list. Habitat-follower arm final after the out-of-memory reruns (17283): paper 11/96 = 12%, ours 28/96 = 29%, +18 pts [+5, +32], p = 0.0023, houses 5/0. ATLAS-planner rows in <code>docs/claims.md</code> marked PROVISIONAL. New slide after the reproduction slide (<code>img/objectnav.png</code>, <code>scripts/plot_objectnav.py</code>).</td>
+<td>Diagnosed in A83</td>
+<td></td>
+</tr>
+<tr>
+<td>A83</td>
+<td><strong>Why ATLAS's planner gave up early (diagnostic job 17654, Vaibhav's account, house 00871, 4 episodes x 2 rules, 40 min).</strong> At every give-up the robot's map still had 12-36 frontier cells beyond min_goal_dist, but 0 were more than 0.75 m from an earlier goal: every reached explore goal was added to the 'failed' list (13-26 per run) and blocked a 0.75 m disc. The surviving frontiers were holes in the sparse Gaussian floor on ground already seen, so each reached goal fenced off its own neighbourhood. Separately, ep4 (ours) gave up at step 36: a cramped start where the one-cell obstacle margin removed every floor cell (34 floor, 173 obstacle, 0 free). Result 2/8 successes.</td>
+<td>(1) A cell is 'unknown' only if neither the map nor any depth reading touched it (<code>explorer.observed</code>), so map holes on seen floor stop counting as frontiers. (2) Reached explore goals go to <code>explorer.reached</code>, excluded at 0.5 m; only unreachable / stuck goals stay 'failed' at 0.75 m. (3) If no frontier survives, retry once without the obstacle margin before giving up. Habitat-follower arm untouched (changes only run with ATLAS's planner). Full arm rerun as v3 on Vaibhav's account (jobs 17792-17799, one house per job, 12 episodes, all 8 houses incl. 00880); v2 job 17334 cancelled.</td>
+<td>Partly fixed; see A84</td>
+<td></td>
+</tr>
+<tr>
+<td>A84</td>
+<td><strong>A83 fix barely changed the give-up rate (interim, v3 jobs 17792-17795 + part of 17796, 51 our-rule episodes in 5 houses, compared with the same 51 in v2).</strong> 'Explored everything' 23 -&gt; 22; median area seen / navigable area at give-up 0.63 -&gt; 0.69. Of the 22: 9 had seen the whole house (ratio &gt;= 0.95, a 10th at 0.948; the area seen includes walls, so it can exceed 1) and are true 'not confirmed' misses; 13 are still early, 9 of them under 40% seen and within 156 steps. In every early one the frontier list was not empty (1-29 cells) but every remaining frontier lay within 0.5 m of a goal the robot had already reached (3-11 reached, 0-4 failed): standing on a frontier did not turn its unknown neighbour into seen space, and no frontier pointed into the unseen part of the house. Likely causes, not yet tested: the camera cannot see the floor just in front of the robot (vertical field of view), so frontier cells next to the robot stay unknown; obstacle cells accumulate for the whole episode with no decay, so noise in a doorway closes it for good. Job 17794 also lost 2 episodes of 00824 to GPU out-of-memory (single process at 15 GB asked for 8.5 GB more on a 24 GB slice).</td>
+<td>No code change while the arm runs, so all 8 houses use one version. Recorded as a limitation of our exploration addition (ATLAS itself has none, A8). Next fix if hours allow: a 360-degree look on reaching each frontier, and obstacle evidence that can be cleared by later floor readings. The 2 OOM episodes rerun on a 48 GB slice (job 18022) after the last house. GPU queue: Vaibhav's general-QOS jobs pre-empted 6 times by course and faculty jobs (27-28 Nov). <strong>Final (29 Nov, 96 our-rule episodes, 8 houses):</strong> 40 of 96 end 'explored everything' (median seen 0.64); 14 had seen the whole house, 26 had not (18 under 40%). Job 18022 reran the 2 OOM episodes on a 48 GB slice without error. Exploration fix not attempted before the talk.</td>
+<td>Open (limitation L13)</td>
+<td></td>
+</tr>
+<tr>
+<td>A85</td>
+<td><strong>Final audit against the paper and released code (29 Nov): three settings in the navigation runs differ from what the fidelity table and slide 18 said.</strong> (1) Local map radius R_map: the table said 10 m 'fixed from job 17086', but only <code>reproduce_atlas.py</code> passes the radius; <code>run_objectnav.py</code> (and every earlier navigation runner) used the <code>AtlasMapper</code> default of 6 m. Paper Table 2: 10 m; upstream <code>SubmapManager</code> default: 5 m. (2) Region / object relevance thresholds for planner nodes: ours 0.3 / 0.5 since the first port (bf5126e), never documented; upstream code defaults 0.5 / 0.7, and the released launch file loads <code>local_planner.yaml</code>, which sets both to 0. (3) Discrete planner every 2nd map update (about 0.5 Hz) vs the paper's 0.2 Hz. Also: slide 18 said exploration is 'nearest frontier of the robot's own map' for both arms; the Habitat-follower arm samples the navmesh (privileged, A31, A76).</td>
+<td>Re-read the paper (all 19 pages) and diffed our runners' settings against <code>active_gs.py</code>, <code>global_planner.py</code>, <code>launch/active_3dgs_robot.launch</code> and Table 2. No ground-truth leak found: the semantic sensor and goal positions feed only logged metrics (checked <code>agent.py</code> uses of <code>gt</code>, <code>uvs</code>).</td>
+<td>Not rerun: all three are shared by both stop rules, so the paired comparisons stand; absolute success rates could shift. Fidelity table, slide 18 (table, title, spoken note) and its explanation corrected.</td>
+<td>Stated (deviation)</td>
+</tr>
+<tr>
+<td>A86</td>
+<td><strong>Ablation + paper settings + exploration fix (30 Nov; predictions written before any result).</strong> Three open points: (a) our rule both checks better and drives to 0.7 m, so the +15-18 pts cannot be split (weak point 1); (b) A85's three settings differ from the paper; (c) L13, our exploration gives up early with ATLAS's planner.</td>
+<td>Code (commit 818e989, all off by default so earlier runs reproduce): rule <code>paperfinal</code> = ATLAS's <code>check_termination</code> decides, then the robot drives to 0.7 m of the median 3D point of the pixels that triggered it, as ours does after confirming. <code>--local-map-radius 10 --region-rel 0 --object-rel 0 --replan-every 5</code> = Table 2 R_map, the released <code>local_planner.yaml</code> thresholds, 0.2 Hz. <code>--explore-v4</code>: a frontier is looked at from a free cell ~1.75 m back, facing its unknown side (at 1.25 m height and 74 deg vertical FOV the floor is visible only beyond ~1.7 m, so a frontier the robot stands on stays unknown, A84), and obstacle cells that depth rays pass through (&gt;= 3 passes, &gt; 2x the hits, band 0.15-1.0 m) are cleared. Test job 18471 (00871, 4 episodes, paperfinal + ours). <strong>Predictions (before results):</strong> P1 paperfinal beats paper (the drive turns 'stopped &lt; 1 m' into successes) but stays clearly below ours, because wrong-place stops (36 vs 16 with the follower) are not fixed by driving; we expect at least half of the gap to remain as 'our check alone'. P2 v4 lowers the early give-ups (26 of 96 in v3) but does not remove them. P3 the paper's settings do not change the ranking of the rules.</td>
+<td>Runs: follower arm <code>paperfinal</code> on the same 96 episodes (<code>outputs/objectnav</code>), ATLAS-planner v4 with all three rules (<code>outputs/objectnav_atlaslp_v4</code>); report rows 'final drive alone' / 'our check alone' (<code>scripts/report_objectnav.py</code>).</td>
+<td>Running</td>
+</tr>
+<tr>
+<td>A18</td>
+<td><strong>Jobs would bill the wrong account.</strong> The user's default account is <code>general</code>; the course allocation is a separate account, <code>courses</code>, with QoS <code>course</code>.</td>
+<td><code>sacctmgr show assoc user=$USER</code>.</td>
+<td>Every job sets <code>--account=courses --qos=course</code> explicitly.</td>
+<td>Solved</td>
+</tr>
+</tbody>
+</table>
+<h2 id="b-expected-problems-and-their-fixes-waiting-to-see-if-they-happen">B. Expected problems and their fixes (waiting to see if they happen)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Risk</th>
+<th>Fix already in place</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1</td>
+<td>~~GPU slices may not support Habitat's EGL rendering.~~ <strong>Happened</strong> (no hardware GL on MIG) and solved with CPU rendering, see A23.</td>
+<td>–</td>
+</tr>
+<tr>
+<td>B2</td>
+<td>Old rasterizer code fails to compile with newer GCC (<code>uint32_t</code> undeclared).</td>
+<td>Setup script adds <code>#include &lt;cstdint&gt;</code> automatically.</td>
+</tr>
+<tr>
+<td>B3</td>
+<td>~~<code>habitat-sim=0.3.3</code> might not resolve on conda.~~ Didn't happen: it resolved fine.</td>
+<td>–</td>
+</tr>
+<tr>
+<td>B4</td>
+<td>~~<code>cpu</code> partition may reject the <code>course</code> QoS.~~ Confirmed: there is no <code>cpu</code> partition (see A17).</td>
+<td>Compile on <code>rtx</code> without a GPU.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="results-measurements">Results / measurements</h2>
+<p>(Filled in from job logs as they come in: GPU model, render speed, mapping time per frame, GPU memory, GPU-hours spent.)</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPU</td>
+<td>NVIDIA RTX PRO 6000 Blackwell Server Edition, MIG <code>1g.24gb</code> slice (24 GB), compute capability 12.0, driver 610.43</td>
+<td>job 6957 (<code>probe_gpu</code>)</td>
+</tr>
+<tr>
+<td>Software stack</td>
+<td>Python 3.9, PyTorch 2.7.1 + CUDA 12.8 (<code>sm_120</code> supported), Habitat-Sim 0.3.3 headless, Rocky Linux 9.6, GCC 11.5</td>
+<td>jobs 6955, 6956</td>
+</tr>
+<tr>
+<td>Environment check</td>
+<td>4/4 OK: torch+GPU, Gaussian rasterizer, Habitat render (navmesh loaded), CLIP-DINOiser features</td>
+<td>job 6965</td>
+</tr>
+<tr>
+<td>Habitat render speed (Mesa llvmpipe, 4 CPU cores, 320×240)</td>
+<td>21 fps standalone; ~10 steps/s inside the full check</td>
+<td>jobs 6963, 6965</td>
+</tr>
+<tr>
+<td>CLIP-DINOiser 512-d vs 24-d PCA (same frame)</td>
+<td>chair 1.00 vs 0.33; chandelier 0.88 vs 0.02; floor 0.99 vs 0.99; reconstruction cosine 0.80</td>
+<td>job 6975</td>
+</tr>
+<tr>
+<td>PCA refit (24 dims): held-out reconstruction cosine</td>
+<td>released 0.828 → refit 0.934 (48 dims: 0.956)</td>
+<td>job 6977</td>
+</tr>
+<tr>
+<td><strong>First demo: "find tv" in apartment_1</strong> (seed 0)</td>
+<td><strong>Success</strong> at step 436 (VLM: "Yes, there is a tv in this image."), path 14.5 m, 110 map updates, 5 submaps, 263 s wall time, peak GPU memory 6.45 GB</td>
+<td>job 6992, <code>outputs/demos/apartment_1_tv_s0.mp4</code></td>
+</tr>
+<tr>
+<td>GPU time for the whole setup + debugging</td>
+<td>≈ 4 GPU-minutes (≈ 0.06 GPU-h); installs/compiles ran CPU-only</td>
+<td><code>sacct</code>, 29 Oct</td>
+</tr>
+<tr>
+<td>Monthly GPU-hours (course account)</td>
+<td>1.74 / 30, mostly earlier jobs from 8–9 Oct</td>
+<td><code>hpc/gpu_usage.sh</code></td>
+</tr>
+<tr>
+<td><strong>Round 5 apartment</strong> (12 episodes per method, re-scored with the A52 label)</td>
+<td>success: paper 25%, <strong>ours 83%</strong>, ours w/o contrastive 58%, ours w/o crop check 75%; false stops 75% / <strong>17%</strong> / 33% / 25%; SPL 0.00 / <strong>0.65</strong> / 0.22 / 0.52</td>
+<td>job 12909 + 13008, <code>outputs/round5/apartment/summary_rescored.json</code></td>
+</tr>
+<tr>
+<td><strong>Round 5 noise</strong> (ours, apartment, 12 episodes each)</td>
+<td>medium depth/pose noise: success 83%, SPL 0.65; high: 92%, SPL 0.93 (no loss vs noise-free 83%)</td>
+<td><code>outputs/round5/noise_*/summary_rescored.json</code></td>
+</tr>
+<tr>
+<td><strong>Round 5 map reuse</strong> (2 starts × 3 tasks, re-scored)</td>
+<td>success 83% both; later tasks <strong>74 vs 159 steps (−54%)</strong>, 5.8 vs 6.8 m</td>
+<td><code>outputs/round5/sequence/</code></td>
+</tr>
+<tr>
+<td><strong>Round 6 unseen MP3D house</strong> (18 episodes per method, corrected labels, 3 distinct starts)</td>
+<td>success: paper 44%, <strong>ours 61%</strong>; false stops 56% / <strong>39%</strong>; SPL 0.23 / 0.22 (ours walks further: it rejects candidates and keeps searching)</td>
+<td>job 13008, <code>outputs/round6/mp3d/</code></td>
+</tr>
+<tr>
+<td><strong>Round 6 checker size</strong> (410 logged questions replayed through 0.5B and 7B)</td>
+<td>crop (our stop decision) AUC <strong>0.75 vs 0.76</strong>; accuracy at 0.5: 77% vs 77%; false "yes" on wrong candidates 54% vs 55%. Whole image: 7B better calibrated (false yes 77% → 50%) but no better at ranking (AUC 0.76 vs 0.75)</td>
+<td><code>outputs/round6/vlm_replay.csv</code>, <code>outputs/plots/vlm_replay.png</code></td>
+</tr>
+<tr>
+<td>Round 6 GPU time</td>
+<td>1.73 GPU-h (job 13008); ≈ 4.2 / 30 GPU-h used this month</td>
+<td><code>sacct</code></td>
+</tr>
+<tr>
+<td><strong>Round 6 MP3D after the sofa fix (A54)</strong></td>
+<td>success: paper 50%, <strong>ours 67%</strong>; false stops 50% / 33%; SPL 0.25 / 0.24</td>
+<td><code>outputs/round6/mp3d/summary_rescored.json</code></td>
+</tr>
+<tr>
+<td><strong>Round 7 ReplicaCAD layout A (apt_0)</strong> (18 episodes per method, exact labels)</td>
+<td>success: paper 44%, <strong>ours 89%</strong>; false stops 56% / 11%; SPL 0.32 / <strong>0.42</strong></td>
+<td>jobs 13013 + 13021, <code>outputs/round7/apt_0/</code></td>
+</tr>
+<tr>
+<td><strong>Round 7 ReplicaCAD layout B (apt_3)</strong></td>
+<td>success: paper 11%, <strong>ours 56%</strong>; false stops 89% / 28%; ours misses 17% (out of steps: twice within 1.3 m of a chair without confirming it, once on TV); SPL 0.08 / <strong>0.25</strong></td>
+<td><code>outputs/round7/apt_3/</code></td>
+</tr>
+<tr>
+<td><strong>Round 7 per target (both layouts, paper → ours)</strong></td>
+<td>bike 33 → 100%, plant 17 → 100%, table 67 → 100%, chair 50 → 67%, sofa 0 → 50%, TV 0 → 17%. Both rules stop at the wall-mounted desk monitor for "TV" (decided before the run: not a TV); counting it would add 4 successes to <em>each</em> rule, so the comparison is unchanged</td>
+<td><code>outputs/plots/per_target_replicacad.png</code></td>
+</tr>
+<tr>
+<td><strong>Statistics (paired, same episodes)</strong></td>
+<td>ours − paper in success, 95% cluster-bootstrap interval, exact McNemar: apartment +58% [+23, +92] p = 0.016; MP3D +17% [−11, +44] p = 0.45; ReplicaCAD A +44% [+22, +67] p = 0.008; ReplicaCAD B +44% [+11, +74] p = 0.021; <strong>all unseen houses +35% [+18, +51], 22 vs 3 discordant pairs, p = 0.0002</strong>; all houses +39% [+24, +54]</td>
+<td><code>scripts/stats.py</code> → <code>outputs/stats/</code>, <code>outputs/plots/effects.png</code></td>
+</tr>
+<tr>
+<td>Round 7 GPU time</td>
+<td>≈ 3.1 GPU-h (jobs 13013, 13021); 7.5 / 30 GPU-h used this month</td>
+<td><code>hpc/gpu_usage.sh</code></td>
+</tr>
+<tr>
+<td><strong>Part 1 wrap-up: ATLAS's competitive ratio SP/PL on our runs</strong> (mean over successes with a defined ratio)</td>
+<td>unseen houses, ours 0.44 / 0.48 / 0.46 (MP3D, apt_0, apt_3) vs paper's rule 0.75 / 0.67 / 0.69 on far fewer successes (3, 6, 2); apartment ours 0.91; ATLAS paper real robot 0.59. Metric sources: <code>docs/rounds.md</code>, "Part 1 summary"</td>
+<td><code>outputs/part1/summary.md</code>, <code>outputs/plots/competitive_ratio.png</code> (no GPU)</td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

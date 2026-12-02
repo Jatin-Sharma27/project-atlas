@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03_R3_apartment_find-TV_walk-up-and-check_stops-at-sofa</title>
+<style>
+:root { --ink:#151a24; --muted:#5b6475; --line:#d9dee8; --accent:#2450b8; --bg:#f7f8fb; --card:#ffffff; }
+@media (prefers-color-scheme: dark) { :root { --ink:#e8ecf5; --muted:#a3abbb; --line:#2c3446;
+  --accent:#8fb0ff; --bg:#0f1420; --card:#161c2b; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+main { max-width: 920px; margin: 0 auto; padding: 32px 18px 72px; }
+h1 { font-size: 30px; line-height: 1.2; }
+h2 { font-size: 22px; color: var(--accent); margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--line); }
+h3 { font-size: 18px; margin-top: 24px; }
+a { color: var(--accent); }
+code { font: 14px Consolas, "Cascadia Mono", ui-monospace, monospace; background: var(--card);
+  border: 1px solid var(--line); padding: 1px 4px; border-radius: 4px; }
+pre { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; }
+pre code { border: 0; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0; background: var(--card); font-size: 15px; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--bg); }
+blockquote { margin: 12px 0; padding: 4px 14px; border-left: 4px solid var(--accent); color: var(--muted); }
+img, video { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<h1 id="03_r3_apartment_find-tv_walk-up-and-check_stops-at-sofa">03_R3_apartment_find-TV_walk-up-and-check_stops-at-sofa</h1>
+<ul>
+<li><strong>Task:</strong> Find the <strong>TV</strong>, same apartment and start</li>
+<li><strong>Stop rule:</strong> Round 3: walk up to the candidate (magenta ★), face it, two-factor check (2 "yes" in a row from 2 viewpoints)</li>
+<li><strong>Result:</strong> "Confirmed" after <strong>39 steps</strong>, but the candidate was the <strong>sofa</strong>; right or wrong was unknowable without labels</li>
+<li><strong>Length:</strong> 5 s at 1×</li>
+<li><strong>Shown on:</strong> deck slide 6</li>
+<li><strong>Source:</strong> <code>outputs/round3/apartment_1_tv_s0.mp4</code></li>
+</ul>
+<h2 id="what-to-watch">What to watch</h2>
+<ul>
+<li>≈3 s (step 36): candidate chosen, magenta ★ on the sofa</li>
+<li>≈3.1–3.2 s (steps 37–38): LLaVA "yes" twice (whole image) → stop</li>
+</ul>
+<h2 id="why-its-here">Why it's here</h2>
+<p>Short; introduces the magenta ★ walk-up-and-check and shows why ground truth was needed.</p>
+<p><strong>Screen:</strong> top left = camera; top right = CLIP heatmap (how much each pixel matches the word, blue → red); bottom = top-down map (grey = walkable floor, dots = 3D map coloured by relevance, blue line = path, red arrow = agent, yellow ★ = exploring, green ★ = relevant goal). New here: magenta ★ = candidate being checked, red × = rejected.</p>
+</main>
+</body>
+</html>

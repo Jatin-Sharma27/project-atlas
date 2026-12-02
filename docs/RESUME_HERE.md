@@ -1,18 +1,47 @@
-# Resume here (saved 30 Nov 2026, ~08:30 IST, before a PC restart)
+# Resume here (updated 2 Dec 2026)
 
-## Running / queued on the cluster (they continue while the PC is off)
+## 2 Dec: A86 v4 runs DONE and reported (A92); VLFM fixed and re-testing (A91)
 
-| job | account (ssh alias) | what | status at save |
+- All v4 jobs completed (Prasham 18724-31, Jatin 18732-35); 288 episode JSON copied to `outputs/objectnav_atlaslp_v4/`;
+  `python scripts/report_objectnav.py` has the new rows. Headline: final drive alone +0 pts (p = 1.0); **our check
+  alone +10 pts [+6, +16], 15 / 5, p = 0.041, houses 7 / 0** (fragile: one flipped win loses p < 0.05).
+- VLFM: 3 bugs fixed (A91: GroundingDINO `_C` -> `hpc/vlfm_patch_gdino.sh`; observations on GPU; no manual
+  `policy._reset()`, which had left the target name empty). Smoke 19330 works (1 of 2 success). Full jobs 18736-39
+  RELEASED 2 Dec, run one at a time -> `outputs/vlfm`; then copy JSON back and `python scripts/report_objectnav.py`
+  (VLFM arm + VLFM-vs-ours rows added).
+- Robustness stats (A93): `python scripts/robust_stats.py` -> pooled over 3 runs +14.2 pts, p = 1.1e-5.
+- Waiting on the user: noise repeat on Prasham's account (~5 GPU-h; blocked without explicit OK); Vaibhav's
+  follower-ablation results (18740-42) need access approval.
+- Still to update with A92: claims (`scripts/build_claims.py`), deck v2 slides 16-17, Q&A, study guides, journey
+  station 10, `docs/published_baselines.md`. Noise repeat (Mohil, 18749/50) still crashed, resubmit only on ask.
+
+
+## 1 Dec: tests read, full runs submitted (engineering log A87-A89)
+
+- Tests 18475 + 18471 both ran (same config) and DISAGREED (A87): runs are not deterministic across nodes.
+  JSON in `outputs/objectnav_v4_test/` and `outputs/objectnav_v4_test_copy18471/`.
+- VLFM test 18476 crashed on `action_space` (A88); fixed in `scripts/run_vlfm.py`; second bug (PointNav config) fixed in `atlas_sim/vlfm_compat.py`; smoke test **18747** (jatin).
+
+| jobs | account | what | output |
 |---|---|---|---|
-| 18475 | jatin (`plaksha`, course QOS) | ObjectNav test: house 00871, 4 episodes, rules `paperfinal ours`, ATLAS planner, paper settings + `--explore-v4` -> `outputs/objectnav_v4_test` | pending (priority) |
-| 18476 | jatin (`plaksha`) | VLFM test: 00824, 2 episodes -> `outputs/vlfm_test` | pending |
-| 18471 | vaibhav (`plaksha3`, general) | copy of the ObjectNav test | pending |
-| ~~18474~~ | kunal | cancelled (Kunal removed from the project, 30 Nov) | - |
+| 18747 | jatin (`plaksha`) | VLFM smoke test (2nd; 18723 found a 2nd bug), 00824, 2 episodes | `outputs/vlfm_test` |
+| 18736-18739 | jatin | VLFM full, 2 houses per job, **HELD**: `scontrol release 18736 18737 18738 18739` once 18747 runs episodes; else `scancel` | `outputs/vlfm` |
+| 18732-18735 | jatin | v4 ATLAS planner, rule `paperfinal`, 2 houses per job | `outputs/objectnav_atlaslp_v4` |
+| 18724-18731 | prasham (`plaksha2`) | v4 ATLAS planner, rules `paper ours`, one house per job | `outputs/objectnav_atlaslp_v4` |
+| 18749, 18750 | mohil (`plaksha4`, general) | **noise repeat (A90)**: v3 config, rules paper + ours, houses 00813 / 00853, ~5 GPU-h | `outputs/objectnav_atlaslp_v3_repeat` |
+| 18740-18742 | vaibhav (`plaksha3`, general) | follower ablation, rule `paperfinal` | `outputs/objectnav` |
 
-Keep whichever copy of each test starts first; cancel the other.
+Check: `ssh plaksha 'squeue -u $USER'` (same for plaksha2, plaksha3); logs in `~/project-atlas/logs/objnav-<job>-*.log`,
+`logs/vlfm-<job>.out`, `logs/vlfm-servers-<job>/`. A job that hits 4 h: resubmit the same command (episodes resume).
+Noise repeat submitted (A90): compare with `outputs/objectnav_atlaslp_v3/` per episode.
 
-Check: `ssh plaksha 'squeue -u $USER'` (same for plaksha3, plaksha4); logs in `~/project-atlas/logs/objnav-<job>-*.log`,
-`logs/atlas-vlfm-<job>.out`, `logs/vlfm-servers-<job>/`.
+
+**Status check 1 Dec (later):** 18732-34 (jatin) and 18724-27 (prasham) COMPLETED; 18735 and 18728 running; 18729-31,
+18747, 18740-42 queued; VLFM 18736-39 still held. **Noise repeat 18749/18750 FAILED in seconds** (no GPU hours used):
+`run_objectnav.py:92 glob(*.basis.glb)[0] IndexError` + `gpus=0`. Likely cause, not yet checked: ATLAS_SHARED_USER not
+exported and GPU request missing on general QOS. Fix + resubmit only after asking the user.
+
+## Earlier save (30 Nov), kept for reference
 
 ## Next steps
 

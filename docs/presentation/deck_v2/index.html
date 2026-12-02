@@ -1,0 +1,479 @@
+<title>ATLAS stop check talk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a 10-minute research talk to a professor, then Q&A
+   IDEA a lab poster per slide: the finding is the title, the evidence is drawn under it
+   PICTURE per slide: the video, the pipeline diagram, or the result bars, filling the slide
+   COLOUR white ground, oxford blue ink and bands, magenta = our rule, slate = paper's rule
+   TYPE Red Hat Display for titles and figures, Red Hat Text for text
+   LAYOUT 16:9 slides in a sideways snap scroller; title across the top, evidence beneath; stacks on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e8ecf6);--soft:light-dark(#4a5878,#a9b4cc);--line:light-dark(#d9deea,#24345c);--panel:light-dark(#f3f5fa,#0e1a3a);--band:#0b1f4b;--ours:#e0115f;--paper:light-dark(#7b8794,#94a0b0);--ok:light-dark(#0f7a52,#3ccf91);--mid:light-dark(#a3620a,#f0b44c);--bad:light-dark(#b42318,#ff7b6e);--fs:clamp(15px,0.9vw + 0.75vh,24px)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--fs)/1.45 "Red Hat Text",system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h2{font-size:2.05em;font-weight:800;max-width:30ch}
+h3{font-size:1.05em;font-weight:700;margin-bottom:.35em}
+p{margin:.35em 0}
+ul{margin:.3em 0;padding-left:1.1em}
+li{margin:.22em 0}
+.deck{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;height:100%;scroll-snap-align:start;overflow-y:auto;display:flex;flex-direction:column;gap:.8em;padding-block:max(3.2vh,18px) 64px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.slide.blue{background:var(--band);color:#fff}
+.slide.blue .soft{color:#b9c6e6}
+.lede{font-size:1.12em;color:var(--soft);max-width:60ch}
+.soft{color:var(--soft)}
+.grid{display:grid;gap:1.2em;flex:1;align-content:start}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g64{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.g46{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.8em 1em}
+.ours{color:var(--ours);font-weight:700}
+.paper{color:var(--paper);font-weight:700}
+.big{font-family:"Red Hat Display";font-weight:800;font-size:2.4em;line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.stat{display:flex;flex-wrap:wrap;gap:.4em 1.4em;margin:.3em 0}
+.stat div{line-height:1.15}
+.stat b{display:block;font-family:"Red Hat Display";font-size:1.45em;font-weight:800;white-space:nowrap}
+.stat span{font-size:.78em;color:var(--soft)}
+video{width:100%;max-height:60vh;background:#000;border-radius:8px;display:block}
+.vid{display:flex;flex-direction:column;gap:.35em}
+.vbar{display:flex;gap:.4em;align-items:center;flex-wrap:wrap;font-size:.78em}
+.vbar button,.nav button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:.25em .7em;cursor:pointer;min-height:34px}
+.vbar button:hover,.nav button:hover{border-color:var(--ink)}
+.tag{display:inline-block;font-size:.72em;font-weight:700;padding:.12em .55em;border-radius:99px;white-space:nowrap;vertical-align:middle}
+.t-ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.t-mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.t-bad{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.t-na{background:color-mix(in srgb,var(--paper) 18%,transparent);color:var(--soft)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.8em}
+th,td{text-align:left;padding:.38em .55em;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--soft)}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.quote{border-left:4px solid var(--ours);padding:.35em .8em;margin:.35em 0;background:var(--panel);border-radius:0 8px 8px 0;font-size:.86em}
+.quote mark{background:color-mix(in srgb,var(--ours) 20%,transparent);color:inherit;padding:0 .1em}
+.quote cite{display:block;font-style:normal;font-size:.82em;color:var(--soft);margin-top:.2em}
+.bars{display:flex;flex-direction:column;gap:.45em}
+.bar{display:grid;grid-template-columns:minmax(7em,13em) minmax(0,1fr) 4.6em;align-items:center;gap:.6em;font-size:.82em}
+.bar .tr{height:1.3em;background:var(--panel);border-radius:4px;overflow:hidden}
+.bar .fl{height:100%;border-radius:4px}
+.bar .v{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.stack{display:flex;height:1.5em;border-radius:4px;overflow:hidden}
+.stack i{display:block;height:100%}
+.key{display:flex;flex-wrap:wrap;gap:.3em 1em;font-size:.72em;color:var(--soft)}
+.key i{display:inline-block;width:.85em;height:.85em;border-radius:2px;margin-right:.3em;vertical-align:-.08em}
+.fig{position:relative;min-height:220px}
+.fig svg{width:100%;height:auto;display:block}
+svg text{font-family:"Red Hat Text",system-ui,sans-serif}
+.small{font-size:.76em}
+.foot{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:1em;padding:8px max(4vw,16px) calc(8px + env(safe-area-inset-bottom,0px));font-size:13px;color:var(--soft);pointer-events:none}
+.nav{display:flex;gap:6px;pointer-events:auto}
+.notes{display:none;margin-top:auto;font-size:.74em;border-top:1px dashed var(--line);padding-top:.5em;color:var(--soft)}
+body.shownotes .notes{display:block}
+.slide.blue .notes{border-color:#3a4f86}
+img.shot{width:100%;border-radius:8px;display:block;border:1px solid var(--line)}
+.flow{display:flex;flex-wrap:wrap;gap:.5em;align-items:stretch}
+.flow .st{flex:1 1 9em;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.55em .7em;font-size:.8em;position:relative}
+.flow .st b{display:block;font-family:"Red Hat Display";font-size:1.1em}
+.flow .st.hot{border-color:var(--ours);box-shadow:inset 0 0 0 1px var(--ours)}
+.title-h{font-size:clamp(30px,3.6vw,64px);font-weight:800;max-width:22ch}
+@media(max-width:900px){.g2,.g3,.g64,.g46{grid-template-columns:minmax(0,1fr)}h2{font-size:1.6em}.bar{grid-template-columns:minmax(6em,9em) minmax(0,1fr) 4em}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){.deck{scroll-behavior:auto}}
+</style>
+
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide blue" style="justify-content:center">
+  <p class="soft" style="font-size:1.05em">Paper: Ong et al., <i>ATLAS Navigator: Active Task-driven LAnguage-embedded Gaussian Splatting</i>, arXiv 2502.20386</p>
+  <h1 class="title-h">ATLAS can map and plan. Its stop check is the weak link, and we fixed it.</h1>
+  <p class="soft" style="font-size:1.1em;max-width:60ch">We rebuilt ATLAS inside the Habitat simulator, scored it against ground truth, found where it fails, and replaced its "one yes and stop" rule with a check that looks before it stops.</p>
+  <div class="stat" style="margin-top:1.2em">
+    <div><b>Jatin Sharma</b><span style="color:#b9c6e6">presenter</span></div>
+    <div><b>Prasham Sheth</b><span style="color:#b9c6e6">presenter</span></div>
+  </div>
+  <div class="notes">Name, paper, one-line claim. "We didn't just rerun the paper; we tested the one part it never measured: whether the robot stops at the right thing."</div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h2>What ATLAS does well: one map that a robot can search with words</h2>
+  <div class="fig" id="pipe"></div>
+  <div class="grid g3">
+    <div class="panel"><h3>1. Map as it drives</h3>Millions of small 3D blobs (Gaussian splatting). Each blob also stores <b>24 numbers of meaning</b> from CLIP-DINOiser (512 squeezed by PCA), so the whole map can be searched with a word. Map cut into <b>2 m submaps</b>; far ones leave the GPU.</div>
+    <div class="panel"><h3>2. Plan by relevance</h3>Blobs are grouped into <b>regions</b> (a tree). A word becomes a score on every region; a graph planner heads for the most relevant one within a travel budget. A local planner avoids obstacles using the blobs themselves.</div>
+    <div class="panel"><h3>3. Stop when a VLM agrees</h3>When a nearby pixel matches the task, ask <b>LLaVA-OneVision 0.5B</b> "Are there {task} in this image?" One <b>yes</b> ends the task.</div>
+  </div>
+  <p class="small soft">Shown on a real Jackal robot over 2 km indoors and outdoors; map fits a 20 GB GPU (RTX 4000 Ada).</p>
+  <div class="notes">Keep it to 40 s. Stress step 3: everything else in the talk is about that one decision.</div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <h2>The paper says where it is weak, in its own words</h2>
+  <div class="grid g64">
+    <div>
+      <div class="quote">"If the relevancy is beyond a threshold, we query the VLM module with the image and the task. We ask it to reply with a <mark>yes or no</mark>." <cite>Sec. III.C, Task termination criteria, p. 12</cite></div>
+      <div class="quote">"Each real-robot experiment is <mark>run only once</mark> … We recognize that this methodology is <mark>inadequate to evaluate statistical repeatability</mark>." <cite>Sec. IV, p. 14</cite></div>
+      <div class="quote">"[PCA] faces challenges when dealing with very abstract tasks … like <mark>'find a place to rest'</mark> … <mark>LLMs may be necessary to decompose the tasks</mark>." <cite>Sec. VI.C, p. 17</cite></div>
+      <div class="quote">"Collision checking can become <mark>computationally prohibitive</mark> … unless the number of Gaussians in the local map is carefully managed." <cite>p. 17</cite></div>
+      <div class="quote">"In future work … an <mark>LLM-based planner</mark> for task decomposition … we will consider <mark>multi-floor buildings</mark>." <cite>Sec. VII, p. 18</cite></div>
+    </div>
+    <div class="panel">
+      <h3>What that leaves open</h3>
+      <ul>
+        <li>The stop decision is <b>never measured</b>: no success rate, no repeats, no baseline.</li>
+        <li>One "yes" decides everything, and the paper's own Fig. 8 shows LLaVA asked at couches when the task was cushions (p. 12).</li>
+        <li>Abstract tasks named as a gap.</li>
+      </ul>
+      <h3 style="margin-top:.7em">What we built on it</h3>
+      <ul>
+        <li>Ground-truth scoring in simulation, many runs, paired statistics.</li>
+        <li><span class="ours">A stop check that looks before it stops.</span></li>
+        <li>The paper's own suggestion tested: LLM words for abstract tasks.</li>
+        <li class="soft">Next: multi-floor houses, look-alike-aware checks.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="notes">Read one quote aloud: "run only once … inadequate". That is our opening: we measure what they could not.</div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <h2>How to read our videos</h2>
+  <div class="grid g46">
+    <img class="shot" src="img/poster_on_00813_tv_ours.jpg" alt="Video frame: camera top left, CLIP heatmap top middle, LLaVA panel top right, top-down map in the middle, graph strip at the bottom">
+    <div>
+      <table>
+        <tr><th>Part of the screen</th><th>What it shows</th></tr>
+        <tr><td>Top left</td><td>What the robot's camera sees (320 × 240, 1.25 m high)</td></tr>
+        <tr><td>Top middle</td><td>CLIP heatmap: how much each pixel matches the word, blue → red</td></tr>
+        <tr><td>Top right</td><td>LLaVA: where its answer comes from; magenta box = the crop it was asked about (our rule)</td></tr>
+        <tr><td>Map</td><td>Grey = floor, blue line = path, red arrow = robot, stars: yellow explore, green relevant goal, magenta checking; red × rejected; cyan ◆ = the real object (from labels, display only)</td></tr>
+        <tr><td>Bottom strip</td><td>White = distance to the real object, cyan = CLIP's top score, green bands = object in view, magenta dots = LLaVA's P(yes)</td></tr>
+      </table>
+      <p class="small"><b>"Start 0"</b> = a fixed spawn point. Every rule starts from the same point with the same task, so each pair of videos is a fair comparison.</p>
+    </div>
+  </div>
+  <div class="notes">20 s. Point at the strip: "magenta dots are LLaVA's confidence; watch where they jump".</div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <h2>Run 1: "find the TV". It stops, but 4–5 m away, on one "yes"</h2>
+  <div class="grid g64">
+    <div class="vid"><video src="video/r1_tv.mp4" poster="img/poster_r1_tv.jpg" controls muted playsinline preload="metadata"></video><div class="vbar"><button data-rate="1">1×</button><button data-rate="2">2×</button><button data-rate="4">4×</button><span class="soft">38 s · apartment, start 0 · paper's loop, ported</span></div></div>
+    <div>
+      <div class="stat"><div><b>436</b><span>steps</span></div><div><b>14.5 m</b><span>walked</span></div><div><b>5</b><span>submaps</span></div><div><b>6.45 GB</b><span>peak GPU</span></div></div>
+      <ul>
+        <li>~216 steps turning in place: it had <b>run out of places to go</b>.</li>
+        <li>Step 432 LLaVA said <b>no</b>; step 436 <b>yes</b> → "task complete".</li>
+        <li>The TV is at the edge of the frame; the heatmap is brightest on the <b>sofa</b>.</li>
+      </ul>
+      <p class="panel small">Looks like success. With no labels yet we could not tell. That is the problem we set out to measure.</p>
+    </div>
+  </div>
+  <div class="notes">Play at 4× until ~33 s, then 1× for the stop. "Lucky."</div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <h2>Run 2: ask for two "yes" in a row, and it never stops</h2>
+  <div class="grid g64">
+    <div class="vid"><video src="video/r2_tv.mp4" poster="img/poster_r2_tv.jpg" controls muted playsinline preload="metadata"></video><div class="vbar"><button data-rate="1">1×</button><button data-rate="2">2×</button><button data-rate="4">4×</button><span class="soft">40 s · same start and task</span></div></div>
+    <div>
+      <div class="stat"><div><b>450</b><span>steps (limit)</span></div><div><b>3</b><span>LLaVA questions, all "no"</span></div><div><b>0.998</b><span>CLIP "tv" on a lampshade</span></div></div>
+      <img class="shot" src="img/r2_lampshade.jpg" alt="Lampshade lit up red in the CLIP heatmap for the word tv">
+      <p class="small">CLIP flags <b>dark rectangles</b> (lampshade, painting) as "tv". Run 1's success hung on a single unreliable answer.</p>
+    </div>
+  </div>
+  <div class="notes">Jump to 5.7 s (lampshade). "Same robot, same start: one run says found, the next says not found."</div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <h2>Same start, two stop rules: ours finishes 3× faster and at the TV</h2>
+  <div class="grid g2">
+    <div class="vid"><video src="video/r5_tv_paper.mp4" poster="img/poster_r5_tv_paper.jpg" controls muted playsinline preload="metadata"></video><div class="vbar"><button data-rate="1">1×</button><button data-rate="2">2×</button><span class="paper">Paper's rule</span><span class="soft">· 22 s</span></div>
+      <div class="stat"><div><b>245</b><span>steps</span></div><div><b>16.8 m</b><span>path</span></div><div><b class="paper">3.5 m</b><span>from TV at stop → fail</span></div></div>
+      <p class="small">Five "no" answers, then P(yes) 0.97 and it stops where it stands. The TV <i>was</i> in view: it fails by stopping too far away.</p></div>
+    <div class="vid"><video src="video/r5_tv_ours.mp4" poster="img/poster_r5_tv_ours.jpg" controls muted playsinline preload="metadata"></video><div class="vbar"><button data-rate="1">1×</button><button data-rate="2">2×</button><span class="ours">Our rule</span><span class="soft">· 9 s</span></div>
+      <div class="stat"><div><b>83</b><span>steps</span></div><div><b>4.3 m</b><span>path</span></div><div><b class="ours">1.6 m</b><span>from TV → success</span></div></div>
+      <p class="small">Candidate found 0.13 m from the real TV, two looks on a crop (P(yes) 0.68, 0.76), then drives up and stops.</p></div>
+  </div>
+  <div class="notes">Show one of the two. Labelled apartment from Round 5 on: success = stop within 2 m.</div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <h2>What we thought was happening, and what was actually happening</h2>
+  <div class="scroll"><table>
+    <tr><th>We thought</th><th>Actually</th><th>How we found out</th></tr>
+    <tr><td>Run 1 found the TV</td><td>Stopped 4–5 m away; heatmap peak on the sofa</td><td>Final frame check (A30)</td></tr>
+    <tr><td>Stuck at a hole in the scan</td><td>It had run out of goals and was spinning</td><td>Goal log (A34)</td></tr>
+    <tr><td>The robot walks through walls</td><td>The camera clips through lampshades and door edges; 0 collisions</td><td>Habitat's collision flag, 450 steps (A36, A37)</td></tr>
+    <tr><td>CLIP marks the TV</td><td>It marks anything TV-ish: lampshade 0.998</td><td>Run 2 log (A35)</td></tr>
+    <tr><td>LLaVA's "yes" means it saw the TV</td><td>A "yes" to the room: 0.92 for the frame, no part of it above 0.18; evidence on sofa and lamp</td><td>LLaVA heatmaps (A45)</td></tr>
+    <tr><td>Ask about a tight crop of the object</td><td>A TV filling the crop is a black rectangle: P(yes) 0.08</td><td>Crop-size test (A43)</td></tr>
+    <tr><td>A bigger LLaVA will fix it</td><td>7B ranks right vs wrong no better than 0.5B (AUC 0.76 vs 0.75)</td><td>410 questions replayed (Round 6)</td></tr>
+  </table></div>
+  <div class="notes">Pick two rows to say aloud: the LLaVA one and the 7B one. These turned into the design of our rule.</div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <h2>Our stop rule: look at the object, not the room, before stopping</h2>
+  <div class="flow">
+    <div class="st"><b>1. Find a candidate</b>CLIP scores the word <i>against look-alikes</i> (sofa, lamp, painting…), not just "background". Pixels → a 3D point.</div>
+    <div class="st"><b>2. Walk to 2.5 m</b>along the line it was seen from, and face it</div>
+    <div class="st hot"><b>3. Ask about a ~3 m crop</b>LLaVA sees the candidate plus a little context; answer read as P(yes)</div>
+    <div class="st hot"><b>4. Look twice</b>turn 10°, ask again; mean P(yes) &gt; 0.5 (reject at once if look 1 &lt; 0.3)</div>
+    <div class="st"><b>5. Drive up, then report</b>to 1.2 m (0.7 m on the official benchmark). Rejected spots are remembered.</div>
+  </div>
+  <div class="grid g2" style="margin-top:.4em">
+    <div class="panel"><h3>Intuition (from our measurements)</h3>
+      <ul><li>CLIP is good at <b>where</b>, bad at <b>whether</b>; LLaVA the reverse. Give each the job it is good at.</li>
+      <li>A fixed checking distance means one threshold works everywhere.</li>
+      <li>Thresholds set in the apartment, then <b>frozen</b> for every other house.</li></ul></div>
+    <div class="panel"><h3>Same principle in the literature</h3>
+      <ul class="small"><li>Verify a candidate before stopping: STRIVE (2505.06729), ZONDA (2607.21025), CLOSER (2610.28476)</li>
+      <li>Crop with context: SR-Nav (2603.18443); detector + separate validator: Unlu et al. 2024</li>
+      <li>Contrast words for CLIP: Test-time Contrastive Concepts (2407.05061)</li>
+      <li>Stop within ~1 m of the object: Batra et al. 2020 (ObjectNav rules)</li></ul>
+      <p class="small soft">We designed it from our measurements and found these afterwards. We claim the fit into ATLAS and the measurement, not the idea.</p></div>
+  </div>
+  <div class="notes">The two highlighted boxes fixed most errors. Then admit the idea is known and name two papers.</div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <h2>What the apartment let us measure</h2>
+  <div class="grid g2">
+    <div class="panel"><h3>Success, same 12 episodes per method</h3>
+      <div class="bars" id="aptbars"></div>
+      <p class="small soft">Both parts matter; contrast words matter most. Paired with the paper's rule (as we read it).</p></div>
+    <div class="panel"><h3>LLaVA-0.5B says "yes" when the object is NOT in view</h3>
+      <div class="bars" id="llavabars"></div>
+      <p class="small soft">410 logged questions replayed with ground truth. The paper's whole-image question almost always says yes, so CLIP's trigger decides the stop.</p></div>
+    <div class="panel"><h3>The 24-number compression costs CLIP most of its accuracy</h3>
+      <div class="bars" id="segbars"></div>
+      <p class="small soft">mIoU on labelled frames. Refitting the compression on indoor images recovers part of it.</p></div>
+    <div class="panel"><h3>Robust and reusable</h3>
+      <div class="stat"><div><b>83% / 92%</b><span>success with medium / high depth + pose noise</span></div><div><b>−54%</b><span>steps for later tasks when the map is reused</span></div></div>
+      <p class="small soft">But: the rule was designed in this house, it is one house, and we labelled it ourselves.</p></div>
+  </div>
+  <div class="notes">These are the apartment's benchmarks for CLIP, LLaVA and the map. Then the honest limit leads to the next slide.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <h2>One apartment is not a test, so we moved to unseen houses and then to the paper's dataset</h2>
+  <div class="scroll"><table>
+    <tr><th></th><th>Apartment</th><th>MP3D house</th><th>ReplicaCAD ×2</th><th>HM3D (paper's 00824 + 7)</th><th>HM3D ObjectNav v2</th></tr>
+    <tr><td>What it is</td><td>One scanned apartment (Habitat test scene)</td><td>The one free Matterport3D house</td><td>Artist-made apartment, 2 furniture layouts</td><td>Real scanned homes; paper's Table 6 scene</td><td>The standard benchmark's episodes on HM3D</td></tr>
+    <tr><td>Labels</td><td>We labelled 5 targets</td><td>Dataset labels (boxes broken; rebuilt from pixels)</td><td>Exact object poses</td><td>Per-object semantic ids (00824: 393 objects, 72 classes)</td><td>Official goals + view points</td></tr>
+    <tr><td>Used for</td><td>Designing the rule</td><td>Unseen test</td><td>Unseen test</td><td>Paper's scene, abstract tasks</td><td>Headline comparison</td></tr>
+    <tr><td>Success</td><td>Stop ≤ 2 m</td><td>≤ 2 m</td><td>≤ 2 m</td><td>≤ 2 m</td><td>Stop ≤ 0.1 m of a view point (~1 m from object), 500 steps</td></tr>
+  </table></div>
+  <div class="grid g2">
+    <div class="panel"><h3>Three unseen houses (54 paired episodes)</h3><div class="bars" id="unseenbars"></div>
+      <p><span class="big ours">+35 pts</span> <span class="small">[+18, +51], p = 0.0002, better in every house</span></p></div>
+    <div class="panel"><h3>Why the move took time</h3><ul class="small">
+      <li>HM3D downloads need a Matterport account: the links redirect to a login page, so we had to fetch the archives in a browser and stream them to the cluster.</li>
+      <li>HM3D is what the paper itself uses (scene 00824), and the official ObjectNav episodes remove our own choice of starts, targets and success radius.</li></ul></div>
+  </div>
+  <div class="notes">One sentence per column. The point: every step removed one of our own choices.</div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <h2>Reproducing the paper on its own HM3D scene: three parts hold, the memory table does not</h2>
+  <div class="grid g64">
+    <div class="panel"><h3>Table 6: peak GPU memory (GB) for 2 m / 5 m / no submaps</h3>
+      <div class="fig" id="t6"></div>
+      <p class="small soft">Paper: memory grows without submaps. Our first run kept that order (30% lower); on the paper's stated camera poses it did not. Different codebase and GPU, so we report it as <b>not reproduced</b>.</p></div>
+    <div>
+      <table>
+        <tr><th>Claim</th><th>Ours</th><th></th></tr>
+        <tr><td>Fig. 15: collision-check time grows linearly, &gt; 1 s at 10⁷ blobs</td><td class="n">slope 1.03, 1.32 s</td><td><span class="tag t-ok">reproduced</span></td></tr>
+        <tr><td>Eq. 4: collision radius r* = 5 m</td><td class="n">5.12–5.31 m</td><td><span class="tag t-ok">reproduced</span></td></tr>
+        <tr><td>Fig. 12: render the relevant place</td><td>renders match the real view; right region 2 of 6</td><td><span class="tag t-ok">reproduced</span></td></tr>
+        <tr><td>Table 6: memory</td><td>see chart</td><td><span class="tag t-bad">not reproduced</span></td></tr>
+        <tr><td>Table 4: 3D segmentation, time per frame</td><td>other dataset, other GPU</td><td><span class="tag t-na">not comparable</span></td></tr>
+        <tr><td>Table 3: real-robot runs</td><td>real robot outdoors</td><td><span class="tag t-na">not reproducible</span></td></tr>
+      </table>
+      <img class="shot" src="img/repro_fig12.jpg" alt="Map render next to the real camera view" style="margin-top:.6em;max-height:22vh;object-fit:cover">
+    </div>
+  </div>
+  <div class="notes">Say "not reproduced" yourself before anyone asks. Then: the navigation numbers of the paper are from a real robot, so there is nothing in simulation to match; our baseline is the paper's own stop check inside our port.</div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <h2>Official HM3D ObjectNav: swapping only the stop check triples success</h2>
+  <div class="grid g64">
+    <div class="panel">
+      <h3>Success on 96 official episodes, 8 houses (stop within 0.1 m of a view point)</h3>
+      <div class="bars" id="onbars"></div>
+      <h3 style="margin-top:.8em">How episodes ended</h3>
+      <div id="onstack" style="display:flex;flex-direction:column;gap:.4em"></div>
+      <div class="key" id="onkey" style="margin-top:.4em"></div>
+    </div>
+    <div>
+      <div class="panel"><p class="small soft">ATLAS's own planner, no floor plan</p><p><span class="big ours">+15 pts</span></p><p class="small">[+6, +23] · ours won 16 episodes, paper's rule 2 · p = 0.001 · better in 6 houses, worse in 0</p></div>
+      <div class="panel" style="margin-top:.6em"><p class="small soft">Habitat's path follower (knows the floor plan)</p><p><span class="big ours">+18 pts</span></p><p class="small">[+5, +32] · 23 vs 6 · p = 0.002</p></div>
+      <ul class="small" style="margin-top:.6em">
+        <li><b>Paper's rule = ATLAS's released <code>check_termination</code></b>, same model, 4-bit, same question.</li>
+        <li><b>SPL</b>: success × shortest path ÷ path driven. Ours 0.077 vs 0.017.</li>
+        <li>Interval: resampling whole houses. p: McNemar, only episodes where the rules disagree.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="notes">This is the headline. Paper's rule fails mostly by stopping at the wrong place or out of steps; ours fails mostly because our added exploration gives up (42%).</div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <h2>One official episode: the paper's rule stops in 41 steps, 3.9 m short</h2>
+  <div class="grid g3">
+    <div class="vid"><video src="video/on_00813_tv_paper.mp4" poster="img/poster_on_00813_tv_paper.jpg" controls muted playsinline preload="metadata"></video><div class="vbar"><span class="paper">Paper's rule</span><span class="soft">· house 00813, episode 2, find TV</span></div>
+      <p class="small">Never moves: turns at the start, sees the TV, LLaVA P(yes) 0.63 → stops <b>3.9 m</b> from the goal. <span class="tag t-bad">fail</span></p></div>
+    <div class="vid"><video src="video/on_00813_tv_ours.mp4" poster="img/poster_on_00813_tv_ours.jpg" controls muted playsinline preload="metadata"></video><div class="vbar"><button data-rate="2">2×</button><button data-rate="4">4×</button><span class="ours">Our rule</span><span class="soft">· same episode</span></div>
+      <p class="small">Contrast words keep the TV below the trigger at first (0.58 vs 0.60), so it explores; 331 steps later, two looks at 3 m (0.82, 0.85), drives up: <b>0.05 m</b>. <span class="tag t-ok">success</span> SPL 0.22</p></div>
+    <div class="vid"><video src="video/on_00853_tv_ours_fail.mp4" poster="img/poster_on_00853_tv_ours_fail.jpg" controls muted playsinline preload="metadata"></video><div class="vbar"><span class="ours">Our rule fails</span><span class="soft">· 00853, episode 3, find TV</span></div>
+      <p class="small">Confirms a look-alike 13.7 m from the TV (0.88, 0.85) without the TV ever in view. Two looks cannot fix a look-alike LLaVA itself believes. <span class="tag t-bad">fail</span></p></div>
+  </div>
+  <div class="notes">Play the paper's 3 s clip, then ours at 4×. Then the failure: shows we know what's left.</div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <h2>The paper's suggestion, tested: LLM words make abstract tasks work</h2>
+  <div class="grid g64">
+    <div>
+      <div class="flow">
+        <div class="st"><b>"place to cook dinner"</b>abstract phrase</div>
+        <div class="st hot"><b>LLM, once, before driving</b>LLaVA-OneVision 7B's language model lists 4 objects: oven, stove, microwave, refrigerator</div>
+        <div class="st"><b>CLIP scores the words</b>look-alike list drops the answers</div>
+        <div class="st"><b>Our stop check</b>"Is there an oven, stove, microwave or refrigerator?"</div>
+      </div>
+      <div class="panel" style="margin-top:.6em"><h3>7 new HM3D houses, 132 paired episodes each</h3><div class="bars" id="llmbars"></div>
+        <p class="small">Words vs phrase: <b>+19 pts</b> [+11, +28], won 28 / lost 3, p &lt; 0.0001, better in all 7 houses. Our rule alone on phrases: +7, p = 0.15, <b>not significant</b>.</p></div>
+    </div>
+    <div>
+      <div class="grid g2" style="gap:.5em">
+        <div class="vid"><video src="video/p2_cook_paper.mp4" poster="img/poster_p2_cook_paper.jpg" controls muted playsinline preload="metadata"></video><p class="small"><span class="paper">Paper, phrase</span>: stops 2.26 m from any answer</p></div>
+        <div class="vid"><video src="video/p2_cook_ours_words.mp4" poster="img/poster_p2_cook_ours_words.jpg" controls muted playsinline preload="metadata"></video><p class="small"><span class="ours">Ours + words</span>: confirms the stove</p></div>
+      </div>
+      <div class="panel small" style="margin-top:.5em"><h3>Why these models</h3>7B: already on the cluster, same family as the paper's checker; the 0.5B could not list words. A <b>1.5B</b> model (Qwen2.5, CPU, 3 GB, 2.4 s) then drops poor-fit words: held-out houses <b>+10 pts</b> (p = 0.004), development houses 0.</div>
+      <div class="panel small" style="margin-top:.5em"><h3>Flaws</h3>Right check, wrong word: "couch" for <i>warm up</i> → confident wrong stop. Which objects count as answers is our written rule; one prompt, one model. Kept out of the headline.</div>
+    </div>
+  </div>
+  <div class="notes">Paper p. 17 proposed this; similar published work: Demand-Driven Navigation, InstructNav. Our part: running it through ATLAS's map and our check, and the look-alike list that blinded abstract tasks (CLIP 0.013 on the answers).</div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <h2>What we can and cannot claim</h2>
+  <div class="grid g3">
+    <div class="panel"><h3><span class="tag t-ok">holds up</span></h3><ul class="small">
+      <li>ATLAS's exact stop check is its weak link on official ObjectNav: <b>5% → 20%</b> (own planner, no floor plan, p = 0.001) and <b>12% → 29%</b> (follower, p = 0.002).</li>
+      <li>Same direction in every earlier test (unseen houses +35 pts; there with our reading of the paper's rule).</li>
+      <li>Independent: CLOSER finds the stop decision causes &gt; 90% of VLFM's failures.</li>
+      <li>Reproduced: Fig. 15, r* (Eq. 4), Fig. 12.</li></ul></div>
+    <div class="panel"><h3><span class="tag t-bad">does not hold / not shown</span></h3><ul class="small">
+      <li>Table 6 memory: not reproduced.</li>
+      <li>Our rule alone on abstract phrases: +7 pts, p = 0.15.</li>
+      <li>Low absolute rates (5–29%): not a ranking against other navigators.</li>
+      <li>Runs are not bit-exact: two identical test runs disagreed on 4 of 8 outcomes. Three flipped wins would make the headline not significant; repeat running.</li></ul></div>
+    <div class="panel"><h3><span class="tag t-na">not comparable</span></h3><ul class="small">
+      <li>The paper's robot numbers (competitive ratio 0.59): one run each, outdoors, no success rate.</li>
+      <li>Published ObjectNav rates (VLFM 63.6%): other episodes, camera, turn size.</li>
+      <li>Segmentation and time per frame: other data, other GPU.</li></ul></div>
+  </div>
+  <p class="small soft">Settings that differ from the paper (6 m local map, region thresholds 0.3/0.5, planner every ~2 s) apply to both rules; a rerun with the paper's values is queued.</p>
+  <div class="notes">Say it first: "we claim one thing — in ATLAS, changing only the stop check more than triples success on the official benchmark. We don't claim to beat the paper's numbers; there are none in simulation, and the paper says so itself."</div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <h2>Running now: each job removes one doubt about the headline</h2>
+  <div class="scroll"><table>
+    <tr><th>Run</th><th>Doubt it answers</th><th>Our prediction, written before results</th></tr>
+    <tr><td><b>Paper's check + our final drive</b> (same 96 episodes)</td><td>Is the gain from checking better, or just from driving closer?</td><td>Driving helps, but at least half the gap remains from the check</td></tr>
+    <tr><td><b>Paper's exact settings</b> (10 m map, released thresholds, 0.2 Hz)</td><td>Did our settings favour our rule?</td><td>Ranking of the rules unchanged</td></tr>
+    <tr><td><b>Better exploration</b> (look at frontiers from 1.75 m, clearable obstacles)</td><td>40 of 96 of our runs gave up with the house unexplored</td><td>Fewer give-ups, not zero</td></tr>
+    <tr><td><b>VLFM</b> (Vision-Language Frontier Maps, ICRA 2024), ported, same 96 episodes</td><td>Is our setup sane next to a published navigator?</td><td>Reference point, not a ranking</td></tr>
+    <tr><td><b>Noise repeat</b>, 2 houses holding 8 of our 16 wins</td><td>How much do outcomes move between identical runs?</td><td>Measured, then reported with the headline</td></tr>
+  </table></div>
+  <div class="grid g2">
+    <div class="panel small"><h3>Why this is better than more of the same</h3>Each run targets a specific objection with a prediction fixed in advance, on the official benchmark, with ATLAS's own planner.</div>
+    <div class="panel small"><h3>Then</h3>Multi-floor houses (paper p. 18), a stop check that asks about look-alikes directly, LLM words on the official benchmark's harder categories.</div>
+  </div>
+  <p style="margin-top:.4em"><b>Thank you.</b> <span class="soft">Questions.</span></p>
+  <div class="notes">Close on the table: "everything a reviewer could object to is being measured right now."</div>
+</section>
+
+</div>
+
+<div class="foot"><span id="pos">1 / 17</span><span class="small">← → move · N notes · F full screen</span><div class="nav"><button id="prev" aria-label="Previous slide">←</button><button id="next" aria-label="Next slide">→</button><button id="fs" aria-label="Full screen">⤢</button></div></div>
+
+<script>
+{
+const deck=document.getElementById('deck');
+const slides=[...deck.querySelectorAll('.slide')];
+const pos=document.getElementById('pos');
+const cur=()=>Math.round(deck.scrollLeft/deck.clientWidth);
+const go=i=>{i=Math.max(0,Math.min(slides.length-1,i));slides[i].scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'})};
+deck.addEventListener('scroll',()=>{pos.textContent=(cur()+1)+' / '+slides.length},{passive:true});
+document.getElementById('prev').onclick=()=>go(cur()-1);
+document.getElementById('next').onclick=()=>go(cur()+1);
+document.getElementById('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='VIDEO'&&(e.key===' '))return;
+  if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();go(cur()+1)}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur()-1)}
+  else if(e.key==='n'||e.key==='N'){document.body.classList.toggle('shownotes')}
+  else if(e.key==='f'||e.key==='F'){document.getElementById('fs').click()}
+});
+document.querySelectorAll('.vbar button[data-rate]').forEach(b=>b.onclick=()=>{const v=b.closest('.vid').querySelector('video');v.playbackRate=+b.dataset.rate;v.play().catch(()=>{})});
+
+const css=n=>`var(--${n})`;
+const bars=(id,rows,max,unit)=>{document.getElementById(id).innerHTML=rows.map(r=>`<div class="bar"><span>${r[0]}</span><div class="tr"><div class="fl" style="width:${100*r[1]/max}%;background:${css(r[2])}"></div></div><span class="v">${r[3]??(r[1]+unit)}</span></div>`).join('')};
+bars('aptbars',[["Paper's rule",25,'paper'],['Ours, no contrast words',58,'mid'],['Ours, no crop check',75,'mid'],['Ours',83,'ours']],100,'%');
+bars('llavabars',[['Whole image (paper)',78,'paper','78% of 73'],['Crop, one look (ours)',62,'ours','62% of 122']],100,'%');
+bars('segbars',[['Full CLIP (512)',0.16,'ink','0.16'],['Paper PCA (24)',0.05,'paper','0.05'],['Our refit PCA (24)',0.07,'ours','0.07'],['Our refit PCA (48)',0.11,'mid','0.11']],0.18,'');
+bars('unseenbars',[['MP3D · paper',50,'paper'],['MP3D · ours',67,'ours'],['ReplicaCAD A · paper',44,'paper'],['ReplicaCAD A · ours',89,'ours'],['ReplicaCAD B · paper',11,'paper'],['ReplicaCAD B · ours',56,'ours']],100,'%');
+bars('onbars',[['Follower · paper',11/96*100,'paper','11/96'],['Follower · ours',28/96*100,'ours','28/96'],['ATLAS planner · paper',5/96*100,'paper','5/96'],['ATLAS planner · ours',19/96*100,'ours','19/96']],40,'');
+bars('llmbars',[["Paper's rule, phrase",20,'paper','20%'],['Ours, phrase',27,'ours','27%'],['Ours + LLM words',46,'ours','46%']],60,'');
+
+const kinds=[['success','#0f7a52'],['stopped < 1 m, not 0.1 m','#8fd1b5'],['stopped at the wrong place','#b42318'],['out of steps','#7b8794'],['gave up (nothing left to explore)','#c9ccd3']];
+const ends=[['Follower · paper',[11,20,36,29,0]],['Follower · ours',[28,30,16,21,1]],['ATLAS planner · paper',[5,15,23,53,0]],['ATLAS planner · ours',[19,16,14,7,40]]];
+document.getElementById('onstack').innerHTML=ends.map(e=>`<div class="bar" style="grid-template-columns:minmax(7em,13em) minmax(0,1fr)"><span>${e[0]}</span><div class="stack">${e[1].map((v,i)=>v?`<i title="${kinds[i][0]}: ${v}" style="width:${v/96*100}%;background:${kinds[i][1]}"></i>`:'').join('')}</div></div>`).join('');
+document.getElementById('onkey').innerHTML=kinds.map(k=>`<span><i style="background:${k[1]}"></i>${k[0]}</span>`).join('');
+
+const t6=document.getElementById('t6');
+const series=[['Paper',[9.68,12.51,16.32],'paper'],['Ours, own path',[6.95,7.69,10.73],'mid'],["Ours, paper's poses",[9.18,8.50,9.75],'ours'],["Paper's poses, 10 m map",[12.03,14.97,12.97],'ink']];
+const drawT6=()=>{const W=t6.clientWidth||600,H=Math.max(220,Math.min(320,W*0.42)),L=34,B=34,T=10,max=18;const gw=(W-L-10)/3,bw=gw/(series.length+1.2);let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Grouped bars of peak GPU memory">`;
+[0,5,10,15].forEach(v=>{const y=H-B-(H-B-T)*v/max;s+=`<line x1="${L}" x2="${W-10}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="12" fill="var(--soft)">${v}</text>`});
+['2 m','5 m','no submaps'].forEach((g,gi)=>{series.forEach((se,si)=>{const v=se[1][gi],h=(H-B-T)*v/max,x=L+gi*gw+bw*0.6+si*bw,y=H-B-h;s+=`<rect x="${x}" y="${y}" width="${bw*0.86}" height="${h}" rx="2" fill="var(--${se[2]})"/>`;if(W>560)s+=`<text x="${x+bw*0.43}" y="${y-4}" text-anchor="middle" font-size="11" fill="var(--ink)">${v.toFixed(1)}</text>`});s+=`<text x="${L+gi*gw+gw/2}" y="${H-12}" text-anchor="middle" font-size="13" fill="var(--ink)">${g}</text>`});
+s+='</svg>';t6.innerHTML=s+`<div class="key">${series.map(se=>`<span><i style="background:var(--${se[2]})"></i>${se[0]}</span>`).join('')}</div>`};
+const ro6=new ResizeObserver(drawT6);ro6.observe(t6);
+
+const pipe=document.getElementById('pipe');
+const drawPipe=()=>{const W=pipe.clientWidth||900,narrow=W<720;const st=[['Camera','RGB + depth'],['Features','CLIP → 24 nums'],['3D map','blobs, 2 m submaps'],['Regions','tree of clusters'],['Planner','best region → path'],['Stop check','LLaVA: yes?']];
+const n=st.length;const narrow2=narrow;const H=narrow?n*46+10:96,bw=narrow?W-20:(W-10*(n+1))/n;let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="ATLAS pipeline">`;
+st.forEach((t,i)=>{const x=narrow?10:10+i*(bw+10),y=narrow?6+i*46:14,h=narrow?38:66,hot=i===n-1;s+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="8" fill="${hot?'color-mix(in srgb,var(--ours) 14%,var(--bg))':'var(--panel)'}" stroke="${hot?'var(--ours)':'var(--line)'}" stroke-width="${hot?2:1}"/>`;
+s+=`<text x="${x+10}" y="${y+(narrow?16:26)}" font-size="14" font-weight="700" fill="var(--ink)">${t[0]}</text><text x="${x+10}" y="${y+(narrow?32:48)}" font-size="12" fill="var(--soft)">${t[1]}</text>`;
+if(i<n-1&&!narrow)s+=`<path d="M${x+bw+1} ${y+h/2}h8" stroke="var(--soft)" stroke-width="2"/>`});
+s+='</svg>';pipe.innerHTML=s};
+const roP=new ResizeObserver(drawPipe);roP.observe(pipe);
+}
+</script>

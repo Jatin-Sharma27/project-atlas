@@ -1,0 +1,964 @@
+<title>ATLAS Complete Study Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE work: a long reference document for a student presenting a research project
+   IDEA a newspaper's long-read explainer: leader page, then numbered sections with rules
+   PICTURE the journey chart: paper's stop rule vs ours at every stage, dumbbells on one 0-100% axis
+   COLOUR white ground, ink #121212, slate #2e6f8e for ours, grey for the paper's rule, red #e3120b for key runs
+   TYPE Source Serif 4 display + Inter text
+   LAYOUT laptop: title + finding across the top, chart full width beneath; phone: stacked, chart rows shrink */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e8edf0);--muted:light-dark(#555b63,#a3aeb6);
+--line:light-dark(#d9dee2,#2b3a42);--panel:light-dark(#e3ecf0,#18262e);--panel2:light-dark(#f4f7f9,#142028);
+--ours:light-dark(#2e6f8e,#6fb7d8);--paper:light-dark(#8a8f96,#8c979e);--red:light-dark(#e3120b,#ff6a5f);
+--ok:light-dark(#1d7a46,#6fd3a0);--okbg:light-dark(#e2f3e9,#163326);--warn:light-dark(#8f5a00,#f0bd63);--warnbg:light-dark(#fbf0dc,#3a2c14);
+--bad:light-dark(#b0221b,#ff8a80);--badbg:light-dark(#fbe5e3,#3d1c1c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.62 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto}
+.read{max-width:760px}
+h1,h2,h3,h4{font-family:"Source Serif 4",Georgia,serif;line-height:1.12;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px);margin:10px 0 12px}
+h2{font-size:clamp(26px,3.2vw,34px);margin:56px 0 10px;padding-top:18px;border-top:2px solid var(--ink)}
+h3{font-size:22px;margin:34px 0 6px}
+h4{font-size:18px;margin:22px 0 4px}
+p,li{margin:0 0 10px}
+ul,ol{padding-left:1.3em;margin:0 0 14px}
+a{color:var(--ours)}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.86em;background:var(--panel2);padding:0 4px;border-radius:3px;overflow-wrap:anywhere}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:3px 10px}
+.lede{font-size:19px;line-height:1.5;color:var(--ink);max-width:62ch}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.panel{background:var(--panel);padding:16px 20px;margin:12px 0 18px}
+.panel>:last-child{margin-bottom:0}
+.note{border-left:4px solid var(--ours);background:var(--panel2);padding:12px 16px;margin:12px 0 18px}
+.note>:last-child{margin-bottom:0}
+.say{border-left:4px solid var(--red);background:var(--panel2);padding:12px 16px;margin:12px 0 18px}
+.say>:last-child{margin-bottom:0}
+.say b.h,.note b.h{display:block;font-size:14px;margin-bottom:2px}
+.scroll{overflow-x:auto;margin:10px 0 18px;border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.n,th.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{display:inline-block;font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap;vertical-align:1px}
+.key{background:var(--red);color:#fff}
+.brk{background:var(--okbg);color:var(--ok)}
+.set{background:var(--badbg);color:var(--bad)}
+.lim{background:var(--warnbg);color:var(--warn)}
+.same{background:var(--okbg);color:var(--ok)}
+.diff{background:var(--warnbg);color:var(--warn)}
+.new{background:var(--panel);color:var(--ours)}
+figure{margin:14px 0 20px}
+figure img{display:block;width:100%;border:1px solid var(--line)}
+figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+details{border-top:1px solid var(--line);padding:10px 0}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600;font-size:17px}
+details[open] summary{margin-bottom:8px}
+pre.mermaid{background:var(--panel2);padding:12px;overflow-x:auto;margin:12px 0 18px}
+pre.formula{font-family:"JetBrains Mono",Consolas,monospace;font-size:14px;background:var(--panel2);padding:12px 14px;overflow-x:auto;line-height:1.5}
+.toc{columns:3 220px;column-gap:28px;font-size:15px}
+.toc a{display:block;text-decoration:none;color:var(--ink);padding:3px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.toc a:hover{color:var(--ours)}
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:end}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:0;border-top:2px solid var(--ink)}
+.figs div{padding:10px 12px 8px 0;border-bottom:1px solid var(--line)}
+.figs b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:clamp(28px,3.6vw,38px);line-height:1.05;color:var(--ours);white-space:nowrap}
+.figs span{font-size:13.5px;color:var(--muted);display:block;line-height:1.35}
+/* journey chart */
+.jc{margin-top:22px;border-top:2px solid var(--ink)}
+.jc h3{margin:12px 0 2px;font-size:20px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--muted);margin:4px 0 8px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.2em;gap:14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.row .lab{font-size:14.5px;line-height:1.3}
+.row .lab small{display:block;color:var(--muted);font-size:13px}
+.track{position:relative;height:26px}
+.track::before{content:"";position:absolute;left:0;right:0;top:12px;height:1px;background:var(--line)}
+.grid50{position:absolute;top:4px;bottom:4px;width:1px;background:var(--line)}
+.seg{position:absolute;top:10px;height:5px;background:var(--ours);opacity:.35}
+.pt{position:absolute;top:6px;width:14px;height:14px;border-radius:50%;margin-left:-7px;border:2px solid var(--bg)}
+.pt.p{background:var(--paper)}
+.pt.o{background:var(--ours)}
+.pt.w{background:var(--red)}
+.row .val{font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap;text-align:right}
+.row .val b{color:var(--ours)}
+.axis{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.2em;gap:14px;font-size:13px;color:var(--muted)}
+.axis .t{display:flex;justify-content:space-between}
+.stage{font-size:13px;font-weight:600;color:var(--red);padding-top:12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.round{border-top:1px solid var(--ink);padding-top:6px;margin-top:30px}
+.round h3{margin-top:4px}
+.meta{font-size:14px;color:var(--muted);margin-bottom:8px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;font-size:15px;margin:6px 0 12px}
+.kv b{font-weight:600}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body{font-size:16px}.row,.axis{grid-template-columns:minmax(0,1fr) 5.6em;gap:8px}.row .lab{grid-column:1/-1}.axis>span:first-child{display:none}table{font-size:13px}th,td{padding:6px 5px}.toc{columns:1}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<header class="band" style="padding-bottom:12px">
+<div class="wrap">
+<span class="tab">Complete study guide · apartment to official benchmark · state on 1 Dec 2026</span>
+<div class="top">
+<div>
+<h1>ATLAS Navigator in simulation: every model, every round, every number</h1>
+<p class="lede">ATLAS lets a robot find things from a sentence, but it stops on one "yes" from a small vision-language model, and that stop is usually wrong. We ported ATLAS into Habitat and measured that stop against ground truth. Then we replaced it with a check-before-stopping rule. Ours won in every test that had enough episodes to tell, from one apartment to the official HM3D ObjectNav benchmark.</p>
+</div>
+<div class="figs">
+<div><b>+35 pts</b><span>success, 3 unseen houses, Part 1 (p = 0.0002)</span></div>
+<div><b>+44 pts</b><span>HM3D 00824, the paper's own scene (p = 0.008)</span></div>
+<div><b>+18 / +15</b><span>official ObjectNav, 96 episodes, two motion arms</span></div>
+<div><b>50–89%</b><span>false stops of the paper's rule in unseen houses</span></div>
+</div>
+</div>
+
+<div class="jc">
+<h3>Paper's stop rule vs ours, success rate at every stage</h3>
+<div class="legend"><span><i class="dot" style="background:var(--paper)"></i>paper's rule (ATLAS as published)</span><span><i class="dot" style="background:var(--ours)"></i>our stop rule</span><span><i class="dot" style="background:var(--red)"></i>ours + LLM object words (Part 2)</span></div>
+<div class="axis"><span></span><div class="t"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div><span></span></div>
+
+<div class="stage">Part 1 · own targets, 2 m success radius</div>
+<div class="row"><div class="lab">Apartment (design house) <small>Round 5 · 12 episodes each</small></div><div class="track"><i class="grid50" style="left:50%"></i><i class="seg" style="left:25%;width:58%"></i><i class="pt p" style="left:25%"></i><i class="pt o" style="left:83%"></i></div><div class="val">25 → <b>83%</b></div></div>
+<div class="row"><div class="lab">MP3D 17DRP5sb8fy (unseen) <small>Rounds 6–7 · 18 each</small></div><div class="track"><i class="grid50" style="left:50%"></i><i class="seg" style="left:50%;width:17%"></i><i class="pt p" style="left:50%"></i><i class="pt o" style="left:67%"></i></div><div class="val">50 → <b>67%</b></div></div>
+<div class="row"><div class="lab">ReplicaCAD apt_0 (unseen) <small>Round 7 · 18 each</small></div><div class="track"><i class="grid50" style="left:50%"></i><i class="seg" style="left:44%;width:45%"></i><i class="pt p" style="left:44%"></i><i class="pt o" style="left:89%"></i></div><div class="val">44 → <b>89%</b></div></div>
+<div class="row"><div class="lab">ReplicaCAD apt_3 (unseen) <small>Round 7 · 18 each</small></div><div class="track"><i class="grid50" style="left:50%"></i><i class="seg" style="left:11%;width:45%"></i><i class="pt p" style="left:11%"></i><i class="pt o" style="left:56%"></i></div><div class="val">11 → <b>56%</b></div></div>
+<div class="stage">Part 2 · HM3D, the paper's dataset</div>
+<div class="row"><div class="lab">00824, concrete objects <small>Step 1 · 18 each</small></div><div class="track"><i class="grid50" style="left:50%"></i><i class="seg" style="left:17%;width:44%"></i><i class="pt p" style="left:17%"></i><i class="pt o" style="left:61%"></i></div><div class="val">17 → <b>61%</b></div></div>
+<div class="row"><div class="lab">00824, abstract phrases <small>Step 3 · 24 each · gain gone</small></div><div class="track"><i class="grid50" style="left:50%"></i><i class="pt p" style="left:17%"></i><i class="pt o" style="left:17%;margin-left:0"></i></div><div class="val">17 → <b>17%</b></div></div>
+<div class="row"><div class="lab">00824, abstract + LLM words <small>Step 4 · 24 each</small></div><div class="track"><i class="grid50" style="left:50%"></i><i class="seg" style="left:17%;width:21%"></i><i class="pt p" style="left:17%"></i><i class="pt w" style="left:38%"></i></div><div class="val">17 → <b>38%</b></div></div>
+<div class="row"><div class="lab">7 new houses, abstract <small>132 each · ours 27%, + words 46%</small></div><div class="track"><i class="grid50" style="left:50%"></i><i class="seg" style="left:20%;width:26%"></i><i class="pt p" style="left:20%"></i><i class="pt o" style="left:27%"></i><i class="pt w" style="left:46%"></i></div><div class="val">20 → <b>46%</b></div></div>
+<div class="stage">Official HM3D ObjectNav v2 · 0.1 m to a view point</div>
+<div class="row"><div class="lab">Habitat path follower <small>96 episodes, 8 houses</small></div><div class="track"><i class="grid50" style="left:50%"></i><i class="seg" style="left:12%;width:17%"></i><i class="pt p" style="left:12%"></i><i class="pt o" style="left:29%"></i></div><div class="val">12 → <b>29%</b></div></div>
+<div class="row"><div class="lab">ATLAS's own planner, no navmesh <small>96 episodes, v3</small></div><div class="track"><i class="grid50" style="left:50%"></i><i class="seg" style="left:5%;width:15%"></i><i class="pt p" style="left:5%"></i><i class="pt o" style="left:20%"></i></div><div class="val">5 → <b>20%</b></div></div>
+<p class="small muted" style="margin-top:8px">Success definitions differ between stages (2 m in Part 1 and Part 2, 0.1 m to an official view point in ObjectNav), so compare the two dots within a row, not rows with each other. Sources: <code>docs/rounds.md</code>, <code>docs/claims.md</code>, <code>outputs/objectnav_report/report.json</code>.</p>
+</div>
+</div>
+</header>
+
+<main class="band" style="padding-top:8px">
+<div class="wrap">
+
+<nav aria-label="Contents">
+<h2 style="margin-top:10px">Contents</h2>
+<div class="toc">
+<a href="#how">0. How to use this guide</a>
+<a href="#paper">1. The paper, ATLAS Navigator</a>
+<a href="#paperlim">2. The paper's limitations</a>
+<a href="#models">3. The models: CLIP, DINO, CLIP-DINOiser, LLaVA, LLMs</a>
+<a href="#compare">4. Comparing the models: who does what</a>
+<a href="#gs">5. 3D Gaussian splatting and the language map</a>
+<a href="#mapping">6. How ATLAS mapping works, step by step</a>
+<a href="#planning">7. How ATLAS plans and decides to stop</a>
+<a href="#sim">8. Our simulator, data and compute</a>
+<a href="#episode">9. One episode, start to finish</a>
+<a href="#why">10. Why this approach, and not another</a>
+<a href="#metrics">11. Metrics and statistics</a>
+<a href="#apartment">12. Rounds 1–4: the apartment</a>
+<a href="#r57">13. Rounds 5–7: proving it</a>
+<a href="#p2">14. Part 2: HM3D and abstract tasks</a>
+<a href="#repro">15. Reproducing the paper's numbers</a>
+<a href="#objnav">16. Official ObjectNav benchmark</a>
+<a href="#now">17. Running now (1 Dec)</a>
+<a href="#breaks">18. Breakthroughs and setbacks</a>
+<a href="#limits">19. All limitations, with status</a>
+<a href="#numbers">20. Numbers to remember</a>
+<a href="#qa">21. Questions you will be asked</a>
+<a href="#files">22. Where everything lives</a>
+</div>
+</nav>
+
+<div class="read">
+<h2 id="how">0. How to use this guide</h2>
+<p>This guide covers the whole project, from the first apartment demo to the official benchmark, at the same depth as the apartment-only guide. Every number is copied from the project's result files (<code>docs/rounds.md</code>, <code>docs/engineering_log.md</code>, <code>docs/claims.md</code>). The log entry it came from is written next to it as <b>A&lt;n&gt;</b> (engineering log) or <b>L&lt;n&gt;</b> (limitations list).</p>
+<p>Markers used throughout:</p>
+<ul>
+<li><span class="chip key">KEY RUN</span> a run whose result you should be able to quote from memory.</li>
+<li><span class="chip brk">BREAKTHROUGH</span> a step that changed what was possible or what we believed.</li>
+<li><span class="chip set">SETBACK</span> something that went wrong: a bug, a wrong explanation, a failed reproduction.</li>
+<li><span class="chip lim">LIMITATION</span> something that is still true and that you should state honestly.</li>
+</ul>
+<div class="panel">
+<p><b>The project in five sentences.</b> (1) ATLAS (Ong et al., 2026) builds a 3D map in which every point knows what it looks like in words, and plans over it to find things from a sentence. (2) Its robot ran each task once, so no one measured whether its "task done" decision was right. (3) We moved ATLAS off ROS into the Habitat house simulator, added ground truth, and found that its stop (one LLaVA "yes" about the whole image) is wrong most of the time. (4) Our stop rule finds a 3D candidate with look-alike-aware CLIP, walks to it, asks LLaVA about a 3 m crop from two viewpoints, and only then drives up and reports. It beats the paper's rule everywhere it was tested with enough episodes. (5) Part 2 extended ATLAS to abstract tasks ("a place to rest") with LLM object words, reproduced the paper's own measurements where possible, and ran the official HM3D ObjectNav benchmark.</p>
+</div>
+
+<h2 id="paper">1. The paper: ATLAS Navigator</h2>
+<div class="kv">
+<b>Title</b><span>ATLAS Navigator: Active Task-driven LAnguage-embedded Gaussian Splatting</span>
+<b>Authors</b><span>Dexter Ong, Yuezhan Tao, Varun Murali, Igor Spasojevic, Vijay Kumar, Pratik Chaudhari (GRASP Lab, University of Pennsylvania)</span>
+<b>Where</b><span>IEEE Transactions on Field Robotics 2026; arXiv 2502.20386; code public (BSD-3)</span>
+<b>Problem</b><span>A robot with no prior map gets a task in words ("find the parking lot", "find cushions"), explores, maps, decides what is relevant, drives there, and reuses its map when the task changes.</span>
+</div>
+
+<h3>The three ideas</h3>
+<ol>
+<li><b>A map that understands language.</b> The world is stored as millions of small 3D Gaussians (soft blobs; section 5). Each blob holds a position, size, color and opacity, plus 24 numbers that summarize "what this looks like in CLIP's language space". To ask "where is a sofa?", you decode those 24 numbers back to 512 and compare them with CLIP's embedding of the word "sofa".</li>
+<li><b>Submaps and a hierarchy.</b> A map of a whole site does not fit on the GPU, so it is split into submaps (a new one every 2 m indoors). Only submaps within the local map radius (10 m in Table 2) stay on the GPU; the rest are moved to CPU memory. When a submap leaves the GPU it is summarized into a small tree: submap, then regions, then object-like clusters. Planning uses this tree, not millions of points.</li>
+<li><b>Two-level planning.</b> A discrete (high-level) planner picks which submaps and regions to visit to collect the most task relevance within a travel budget (0.2 Hz). A continuous (low-level) planner drives there with motion primitives and a probabilistic collision check against the Gaussians (1 Hz).</li>
+</ol>
+
+<h3>The robot and its numbers</h3>
+<div class="scroll"><table>
+<tr><th>Item</th><th>In the paper (Sec. IV.C, Table 2)</th></tr>
+<tr><td>Robot</td><td>Clearpath Jackal (small four-wheeled ground robot, 508 × 430 mm)</td></tr>
+<tr><td>Computer</td><td>Ryzen 5 3600 CPU, RTX 4000 Ada SFF GPU (20 GB), 32 GB RAM</td></tr>
+<tr><td>Camera</td><td>ZED 2i stereo: color, stereo depth, visual-inertial odometry</td></tr>
+<tr><td>LiDAR</td><td>Ouster OS1-64, only for ground-truth pose in evaluation</td></tr>
+<tr><td>Images</td><td>320 × 240, depth cut at 5 m</td></tr>
+<tr><td>Rates</td><td>Map update 1 Hz; continuous planner 1 Hz; discrete planner 0.2 Hz</td></tr>
+<tr><td>Submaps</td><td>2 m apart indoors; local map radius R_map 10 m</td></tr>
+<tr><td>Language features</td><td>CLIP-DINOiser (ViT-B/16, 512 numbers per pixel), PCA to 24 numbers (<code>ipca_coco_indoor_24.pt</code>)</td></tr>
+<tr><td>Stop check</td><td>LLaVA-OneVision 0.5B, 4-bit; in the released code: when a pixel nearer than 6 m has relevance above 0.7, every 11th frame, ask "Are there {task} in this image? Please answer with yes or no". One yes ends the task.</td></tr>
+<tr><td>Experiments</td><td>Indoor office, outdoor park and parking lots; more than 2 km driven, 47,000 m² covered; longest run 1.26 km, 11.3 M Gaussians</td></tr>
+<tr><td>Headline metric</td><td>Competitive ratio SP/PL (shortest path ÷ path driven) 0.59 with SLAM pose, 0.56 with ground truth (Table 3)</td></tr>
+<tr><td>Memory claim</td><td>Table 6, HM3D scene 00824: peak GPU 9.68 GB (2 m submaps), 12.51 GB (5 m), 16.32 GB (no submaps)</td></tr>
+</table></div>
+
+<h3>What the paper measures, and what it does not</h3>
+<p>It measures how direct the successful paths were (competitive ratio), map quality (PSNR, segmentation mIoU on ScanNet, Table 4), memory (Table 6), collision-check time (Fig. 15) and loop-closure handling (Table 5). It does not measure <b>how often the robot stops at the right thing</b>. Every real-robot task ran once, which the paper itself calls "inadequate to evaluate statistical repeatability" (p. 14). That gap is the starting point of this project.</p>
+
+<h2 id="paperlim">2. The paper's limitations</h2>
+<p>Some are stated in the paper; others we found by running it with ground truth. The full list with status is in section 19.</p>
+<div class="scroll"><table>
+<tr><th>Limitation</th><th>Who says so</th><th>What it means in practice</th></tr>
+<tr><td>One LLaVA "yes" ends the task, with no second look</td><td>Ours (paper Sec. III.C describes the rule)</td><td>Paper's rule: 11–50% success and 50–89% false stops in unseen houses</td></tr>
+<tr><td>No success rate, no repeats</td><td>Paper p. 14</td><td>No way to tell a lucky stop from a reliable one</td></tr>
+<tr><td>Abstract tasks ("find a place to rest") may need LLM decomposition</td><td>Paper Sec. VI.C</td><td>Measured in Part 2: the unchanged agent finds 0 of 19 from starts not already next to an answer</td></tr>
+<tr><td>24-number features "sufficient"</td><td>Paper claims; we measured</td><td>Segmentation mIoU 0.16 (full 512) vs 0.05 (paper's 24); "sofa", "bed", "dining table" retrieve the same region</td></tr>
+<tr><td>Rendering views of relevant places "not investigated"</td><td>Paper p. 13</td><td>We built it and found nothing for it to save on our agent (A65)</td></tr>
+<tr><td>Depends on odometry quality</td><td>Paper Sec. VI.B</td><td>We swept depth and pose noise (Round 5): our rule held 83–92%</td></tr>
+<tr><td>No exploration</td><td>Found in code (A8)</td><td>If nothing in the map is relevant, the planner picks an arbitrary node; the frontier call is commented out</td></tr>
+<tr><td>Memory claim on one trajectory, one GPU</td><td>Paper Table 6</td><td>Ordering reproduced on our path; not reproduced on the paper's stated poses (section 15)</td></tr>
+<tr><td>A probable double coordinate transform of region centres</td><td>Found in code (A7)</td><td>We apply the transform once; region goals land within 2 m of real targets in 70 of 132 Part 1 episodes</td></tr>
+<tr><td>Wheeled robot plans in 2D</td><td>Paper Sec. III.B.2</td><td>No multi-floor buildings; we use single-floor houses only (L9)</td></tr>
+</table></div>
+
+<h2 id="models">3. The models: what each one is and how it works</h2>
+<p>Five learned models appear in this project. Two come from the paper (CLIP-DINOiser, LLaVA-OneVision 0.5B). The others are our additions in Part 2 (an LLM to turn abstract tasks into object words, a small LLM to score them) or belong to a baseline (VLFM's detectors). None was trained by us: every model is used as downloaded.</p>
+
+<h3>3.1 Embeddings and cosine similarity (needed for everything below)</h3>
+<p>An <b>embedding</b> is a list of numbers that a neural network produces for an input. Similar meanings give lists that point in similar directions. <b>Cosine similarity</b> measures that: the cosine of the angle between two lists, from −1 (opposite) through 0 (unrelated) to 1 (same direction).</p>
+<pre class="formula">cos(a, b) = (a · b) / (|a| |b|)      a, b ∈ R^512</pre>
+
+<h3>3.2 CLIP</h3>
+<p><b>CLIP</b> (Contrastive Language–Image Pre-training; Radford et al., OpenAI 2021) is two networks trained together: an <b>image encoder</b> and a <b>text encoder</b>, each producing a 512-number embedding. Training uses hundreds of millions of image–caption pairs. For each batch, the loss pulls every image towards its own caption and pushes it away from all the other captions in the batch. That is the "contrastive" part. After training, a photo of a TV and the text "a photo of a tv" land close together, with no TV-specific training. This is called <b>zero-shot</b> or <b>open-vocabulary</b> recognition: any word works.</p>
+<ul>
+<li><b>ViT-B/16</b> = the image encoder is a Vision Transformer, "Base" size, which cuts the image into 16 × 16-pixel patches and treats each patch as a token.</li>
+<li>The weights we use are OpenCLIP's <code>ViT-B-16 / laion2b_s34b_b88k</code>, trained on LAION-2B (A5: we first fetched the wrong, OpenAI weights).</li>
+<li><b>The catch:</b> CLIP is trained to describe a whole image. Its per-patch outputs are blurry and noisy, so on its own it is poor at saying <i>which pixels</i> are the TV.</li>
+</ul>
+
+<h3>3.3 DINO</h3>
+<p><b>DINO</b> (self-DIstillation with NO labels; Caron et al., Meta 2021) is a Vision Transformer trained without any labels: a "student" network learns to match a "teacher" network's output on different crops of the same image. A side effect is that its patch features group by object. Patches on the same chair have very similar DINO features, even though DINO was never told what a chair is. DINO knows <i>what belongs together</i> but not <i>what it is called</i>.</p>
+
+<h3>3.4 CLIP-DINOiser: what ATLAS uses for per-pixel language features</h3>
+<p><b>CLIP-DINOiser</b> (Wysoczańska et al., ECCV 2024) combines the two: CLIP's vocabulary with DINO's sense of objects. How it works:</p>
+<ol>
+<li><b>MaskCLIP trick:</b> take CLIP's last layer and read out a 512-number embedding for every patch instead of one for the whole image. These dense features know words but are noisy.</li>
+<li><b>DINO-style pooling:</b> for each patch, average the CLIP features of the patches that "belong with it", using patch-to-patch correlations of the kind DINO produces. Noise cancels out and object boundaries sharpen.</li>
+<li><b>No DINO at run time:</b> a few light convolution layers are trained to predict those correlations from CLIP's own intermediate features, so only CLIP runs at inference. A similar small head finds background.</li>
+</ol>
+<p>Result: a 512-number CLIP embedding for every 16 × 16 patch. Our 320 × 240 image gives a <b>20 × 15 grid</b>, upsampled to full size. ATLAS stores these features in the map.</p>
+<div class="note"><b class="h">Measured on our images (A26)</b>Full 512-number features recognize chair 1.00, chandelier 0.88 and floor 0.99 on one frame. After the paper's 24-number compression: chair 0.33, chandelier 0.02, floor 0.99. CLIP-DINOiser works; the compression is the weak link.</div>
+
+<h3>3.5 PCA: from 512 numbers to 24</h3>
+<p>Storing 512 floats in each of millions of Gaussians would not fit in GPU memory. <b>Principal Component Analysis</b> finds the 24 directions along which the 512-number vectors vary most, and keeps only the coordinates along those directions. To query the map, the 24 numbers are multiplied back out to an approximate 512.</p>
+<pre class="formula">store:  z = Wᵀ (f − μ)     f ∈ R^512, W ∈ R^(512×24), z ∈ R^24
+query:  f̂ = W z + μ        compare f̂ with CLIP("sofa")</pre>
+<div class="scroll"><table>
+<tr><th>PCA</th><th>Fitted on</th><th class="n">Reconstruction cosine (held out)</th><th>Used in</th></tr>
+<tr><td>Paper's <code>ipca_coco_indoor_24</code></td><td>COCO photos</td><td class="n">0.828</td><td>Reproduction, all official ObjectNav runs (A77)</td></tr>
+<tr><td>Our refit, 24 dims</td><td>1,080 Habitat frames</td><td class="n">0.934</td><td>Rounds 1–7, Part 2 steps</td></tr>
+<tr><td>Our refit, 48 dims</td><td>same</td><td class="n">0.956</td><td>Segmentation test only</td></tr>
+</table></div>
+<p>The paper's Fig. 4 reports about 0.96 at 24 dimensions on ScanNet. On our simulated images the released PCA reached 0.80–0.83, which is why we refit it (A26) <span class="chip brk">BREAKTHROUGH</span>. On the reference frame the refit restored chandelier from 0.02 to 0.83 and chair from 0.33 to 1.00.</p>
+
+<h3>3.6 Relevance: turning features into "how much is this the task?"</h3>
+<p>ATLAS compares each feature with two texts, the task and "background", and applies a <b>softmax</b>. The softmax turns scores into probabilities that sum to 1. The task's share is the <b>relevance</b>, from 0 to 1.</p>
+<pre class="formula">relevance(x) = exp(s·cos(f̂x, t_task)) / [exp(s·cos(f̂x, t_task)) + exp(s·cos(f̂x, t_background))]</pre>
+<p>Here <code>s</code> is a temperature scale. In code the prompts are stored as <code>[background, task]</code>, so column 1 is the task (A6). <b>The weakness:</b> with only two choices, anything that is not plain background (a sofa, a lampshade, a painting) can score high for "tv".</p>
+<div class="note"><b class="h">Our change: contrastive CLIP (Round 4, A44)</b>Add look-alike texts ("sofa", "lamp", "painting", "monitor" and so on) to the softmax. A pixel now counts for "tv" only if it beats every look-alike. Measured: sofa 0.84 → 0.04, painting 0.95 → 0.15, the real TV keeps 0.98 / 0.88. In Part 2 the look-alike list became task-aware: a confuser is dropped if CLIP's text similarity to an answer word is 0.95 or more (A63 fix).</div>
+
+<h3>3.7 Vision-language models (VLMs) and LLaVA</h3>
+<p>A <b>VLM</b> takes an image and a question and writes an answer. <b>LLaVA</b> (Large Language and Vision Assistant; Liu et al. 2023) is the classic open recipe, in three parts:</p>
+<ol>
+<li>a <b>vision encoder</b> turns the image into a grid of feature tokens;</li>
+<li>a small <b>projector</b> (a two-layer network) maps those tokens into the language model's word-embedding space;</li>
+<li>a <b>language model</b> reads the image tokens followed by the question, and writes the answer one token at a time.</li>
+</ol>
+<p><b>LLaVA-OneVision</b> (Li et al. 2024) is a later version trained on single images, multiple images and video. Its vision encoder is SigLIP (a CLIP-like encoder) and its language model is Qwen2. It comes in 0.5B, 7B and 72B sizes ("B" = billions of parameters). ATLAS uses <b>0.5B</b> in 4-bit precision.</p>
+<ul>
+<li><b>4-bit NF4 quantization:</b> weights are stored as 4-bit "NormalFloat" numbers instead of 16-bit floats, so they take about a quarter of the memory with small accuracy loss. The library is bitsandbytes. Upstream loads 0.5B this way. Our Part 1 runs used fp16; the official runs use 4-bit exactly as released (A76).</li>
+<li><b>P(yes) instead of the text:</b> we read the model's probability for the first answer token, "Yes" against "No", from its output logits. That gives a number from 0 to 1, which allows thresholds, averages over two looks, and ROC curves (A45).</li>
+<li><b>Why a VLM can see a TV that CLIP's heatmap misses:</b> the heatmap compares each 16-pixel patch with two phrases after compression to 24 numbers. LLaVA sees the whole image and can use shape, a stand, a mounting, surroundings. The cost is time: CLIP scores every pixel of every mapped frame, while LLaVA answers one question at a time. ATLAS therefore uses CLIP to say where to look and LLaVA to check occasionally.</li>
+<li><b>Its failure:</b> asked "is there a tv in this image?", LLaVA often answers about the <i>room</i> ("a living room probably has a TV"), not the object. Round 3's "yes" frame scored 0.92 overall, but no window of it scored above 0.18; the evidence sat on the sofa and lamp (A45).</li>
+</ul>
+
+<h3>3.8 Large language models (LLMs) in Part 2</h3>
+<p>An <b>LLM</b> is the language half alone: text in, text out. ATLAS uses none for planning; its Sec. VI.C names an LLM "decomposer" as future work. We added two, both used as downloaded and only <b>before</b> the episode, never while driving:</p>
+<ul>
+<li><b>Decomposer:</b> the language part of LLaVA-OneVision 7B, text only, prompted once per task: <i>"A home robot is asked to find: "&lt;task&gt;". List up to 4 kinds of household objects that would satisfy this request, most typical first."</i> It saw only the phrase: no scene, no map, no answer list. The 0.5B could not do it (it answered "Sure, here are…" and lost words).</li>
+<li><b>Fit scorer:</b> Qwen2.5-1.5B-Instruct scores each proposed word with P(yes) to <i>"Would a {word} be a good answer?"</i>. Words below τ = 0.439 are dropped. τ was the only fitted number, chosen on house 00824's labels by Youden's J.</li>
+</ul>
+<p>In the simulation runs no LLM is loaded: the words and scores were computed once and read from frozen JSON files (<code>data/tasks/*_decomposed*.json</code>). On the robot this would run on the CPU when the task arrives. Measured (job 16953): 7B takes 2.8 s per task and 19.5 GB of the robot's 32 GB RAM; 1.5B about 3 GB and a few seconds (L6).</p>
+
+<h3>3.9 The detectors inside VLFM (the external baseline)</h3>
+<p>VLFM (Yokoyama et al., ICRA 2024) is a published zero-shot ObjectNav method that we ported as a baseline (section 17). It uses BLIP-2 (a VLM) to score how well each view matches "Seems like there is a &lt;target&gt; ahead", building a <b>value map</b> over frontiers. GroundingDINO and YOLOv7 detect the target, MobileSAM segments it, and a learned PointNav policy drives to it. It is useful context: a different navigator with the same weakness. CLOSER (Wu et al. 2026) measured that 19.4% of VLFM's episodes on HM3D v2 end in false stops, and that the stop decision accounts for over 90% of its failures.</p>
+
+<h2 id="compare">4. Comparing the models: who does what, and why not swap them</h2>
+<div class="scroll"><table>
+<tr><th>Model</th><th>Input → output</th><th>Good at</th><th>Bad at</th><th>Cost (our measurements)</th><th>Role in ATLAS / our project</th></tr>
+<tr><td>CLIP (alone)</td><td>image or text → one 512-number vector</td><td>"Is this image about a TV?"; any word</td><td>which pixels; look-alikes (dark rectangle → TV)</td><td>cheap</td><td>inside CLIP-DINOiser</td></tr>
+<tr><td>DINO</td><td>image → patch features</td><td>which pixels belong together</td><td>names; no vocabulary</td><td>cheap</td><td>only as a teacher for CLIP-DINOiser</td></tr>
+<tr><td>CLIP-DINOiser</td><td>image → 512 numbers per 16-px patch</td><td>where in the image a word applies</td><td>whether it really is the thing; abstract phrases; compressed to 24 it confuses close words</td><td>every mapped frame (every 4 moves)</td><td>map features, planner relevance, candidate proposals (where)</td></tr>
+<tr><td>LLaVA-OV 0.5B</td><td>image + question → text / P(yes)</td><td>whole-object judgement with context</td><td>answers about the room, not the object; look-alikes it shares with people (armchair → sofa)</td><td>one question at a time; ~1–2 GB in 4-bit</td><td>paper: the stop; ours: the verifier on a crop (whether)</td></tr>
+<tr><td>LLaVA-OV 7B</td><td>same</td><td>better calibrated on whole images</td><td>no better at telling right from wrong candidates; 16 GB, ran out of memory live</td><td>16 GB of a 24 GB slice</td><td>Round 6 test; Part 2 decomposer (text only, offline)</td></tr>
+<tr><td>Qwen2.5-1.5B</td><td>text → P(yes)</td><td>scoring whether a word fits a task (AUC 0.93)</td><td>the hard cases, the 7B's own wrong words (AUC 0.70)</td><td>~3 GB RAM, CPU, once per task</td><td>Part 2 word filter (set aside)</td></tr>
+</table></div>
+
+<h3>LLaVA 0.5B vs 7B: does a bigger checker help? <span class="chip key">KEY RUN</span></h3>
+<p>Round 6 re-asked all <b>410 logged questions</b> to both sizes, on identical images (job 13008):</p>
+<div class="scroll"><table>
+<tr><th>Measure</th><th class="n">0.5B (paper's)</th><th class="n">7B (14× bigger)</th></tr>
+<tr><td>Crop AUC (our stop decision)</td><td class="n">0.75</td><td class="n">0.76</td></tr>
+<tr><td>Accuracy at threshold 0.5</td><td class="n">77%</td><td class="n">77%</td></tr>
+<tr><td>"Yes" to wrong candidates</td><td class="n">54%</td><td class="n">55%</td></tr>
+<tr><td>Whole image: false yes</td><td class="n">77%</td><td class="n">50%</td></tr>
+<tr><td>Whole image AUC</td><td class="n">0.75</td><td class="n">0.76</td></tr>
+</table></div>
+<p>Live, the 7B agent ran out of GPU memory after 8 of 18 episodes, and in those 8 every accept/reject decision matched 0.5B. A counterfactual over 54 logged episodes found 45 identical decisions, 6 borderline, 1 better, 1 worse and 1 unknown (A53). <b>Conclusion:</b> the errors come from what the agent asks about (CLIP's candidate and the crop), not from the size of the model answering. A bigger model is not the fix, and would not fit next to the map on the robot's 20 GB card.</p>
+<figure><img src="img/vlm_replay.png" alt="Replay of 410 LLaVA questions through 0.5B and 7B: ROC curves for crop and whole-image questions almost overlap for the two model sizes."><figcaption>Round 6 replay: the 0.5B and 7B curves almost overlap on crops, our stop decision (<code>outputs/plots/vlm_replay.png</code>).</figcaption></figure>
+
+<h3>Why CLIP proposes and LLaVA decides (the core design idea)</h3>
+<p>CLIP-DINOiser is good at <b>where</b>: it scores every pixel, cheaply, every frame. It is bad at <b>whether</b>: a lampshade scored 0.998 for "tv". LLaVA is the reverse: good at "is this a TV?" given a sensible crop, too slow to run on every pixel, and easily misled when asked about a whole room. Our rule gives each model the job it is good at: CLIP proposes a 3D candidate, LLaVA judges a crop around it from a fixed distance, twice.</p>
+</div>
+
+<div class="read">
+<h2 id="gs">5. 3D Gaussian splatting (3DGS) and the language map</h2>
+<h3>5.1 What a Gaussian is</h3>
+<p>A 3D Gaussian is a soft, fuzzy blob: dense in the middle and fading out smoothly, like a puff of colored smoke. In 3DGS (Kerbl et al., SIGGRAPH 2023) the whole scene is millions of these blobs. Each one stores:</p>
+<div class="scroll"><table>
+<tr><th>Parameter</th><th>Numbers</th><th>Meaning</th></tr>
+<tr><td>mean μ</td><td class="n">3</td><td>centre position (x, y, z)</td></tr>
+<tr><td>scale / covariance Σ</td><td class="n">1 (isotropic, SplaTAM) or 6</td><td>how big and stretched the blob is. SplaTAM, which ATLAS builds on, uses round blobs: one radius.</td></tr>
+<tr><td>opacity α</td><td class="n">1</td><td>how solid it is</td></tr>
+<tr><td>color c</td><td class="n">3</td><td>RGB (view-independent in SplaTAM)</td></tr>
+<tr><td><b>language feature z</b></td><td class="n">24</td><td><b>ATLAS's addition:</b> the PCA-compressed CLIP-DINOiser feature</td></tr>
+</table></div>
+
+<h3>5.2 Rendering ("splatting")</h3>
+<p>To draw the map from a camera, every Gaussian is projected onto the image as a 2D ellipse. Then, for each pixel, the blobs covering it are sorted front to back and blended (<b>alpha compositing</b>):</p>
+<pre class="formula">C(pixel) = Σᵢ cᵢ · αᵢ' · Πⱼ&lt;ᵢ (1 − αⱼ')        αᵢ' = αᵢ · Gaussian falloff at that pixel
+D(pixel) = same sum with each blob's depth      (rendered depth)
+S(pixel) = Σᵢ αᵢ' Πⱼ&lt;ᵢ (1 − αⱼ')                (silhouette: how much of the pixel the map covers)
+F(pixel) = same sum with zᵢ                     (rendered 24-number language feature)</pre>
+<p>The same formula draws color, depth, coverage and language features. That is why ATLAS can render "what the map thinks this view means" (Fig. 12; our reproduction in section 15).</p>
+
+<h3>5.3 Why it is trainable: differentiable rendering</h3>
+<p>Every step above is a smooth formula, so the error between the rendered image and the real camera image can be differentiated with respect to every Gaussian's parameters. <b>Gradient descent</b> nudges positions, sizes, colors, opacities and language features to reduce that error. ATLAS's loss compares rendered and real <b>color</b>, <b>depth</b> and <b>language features</b> (L1 differences, only where the silhouette says the map already covers the pixel). It runs <b>10 optimization iterations</b> per map update, using the current frame plus a window of keyframes (one keyframe every 5 frames).</p>
+
+<h3>5.4 Growing and pruning (densification)</h3>
+<ul>
+<li><b>Adding:</b> where the silhouette is low (the map does not cover this pixel yet) or the rendered depth is clearly behind the real depth (something new in front), new Gaussians are created from the depth image: one per pixel, placed by back-projecting the pixel with the camera intrinsics.</li>
+<li><b>Pruning:</b> Gaussians whose opacity falls near zero, or that grow too large, are removed. Settings are copied from upstream <code>active_gs_robot.py</code>.</li>
+</ul>
+
+<h3>5.5 SLAM vs mapping</h3>
+<p><b>SLAM</b> (Simultaneous Localization And Mapping) estimates the camera pose and the map together. ATLAS builds on <b>SplaTAM</b>, a 3DGS SLAM system, but takes the pose from outside: visual-inertial odometry on the robot, the exact simulator pose for us. So it mostly does the "mapping" half. Our pose has no drift, which makes our task easier than the robot's (L10).</p>
+
+<h3>5.6 Why Gaussians and not a point cloud, voxels or a NeRF?</h3>
+<ul>
+<li><b>vs point clouds:</b> Gaussians have extent and opacity, so they render real images and can be optimized against the camera. Point clouds cannot be rendered into a photo-like view.</li>
+<li><b>vs voxels:</b> no fixed grid resolution, so memory goes where the detail is.</li>
+<li><b>vs NeRF:</b> a NeRF stores the scene in a neural network that must be queried hundreds of times per pixel. Gaussians are explicit, render in real time, and can be added, removed and moved between GPU and CPU as submaps.</li>
+<li><b>For planning:</b> each Gaussian is a small probability distribution of "stuff", so collision risk can be computed in closed form (the chance-constrained check in section 7).</li>
+</ul>
+</div>
+
+<div class="read">
+<h2 id="mapping">6. How ATLAS mapping works, step by step</h2>
+<pre class="mermaid">
+flowchart TD
+  A[New RGB + depth + pose] --> B[CLIP-DINOiser: 512 numbers per patch]
+  B --> C[PCA: 512 → 24 per pixel]
+  C --> D[Render current map from this pose:<br/>color, depth, silhouette, features]
+  D --> E[Add Gaussians where silhouette low<br/>or depth shows new surface]
+  E --> F[10 iterations of gradient descent:<br/>color + depth + feature loss,<br/>current frame + keyframe window]
+  F --> G{Camera more than 2 m<br/>from every submap anchor?}
+  G -->|yes| H[Start a new submap]
+  G -->|no| I[Keep mapping current submap]
+  H --> J[Submaps beyond R_map → move to CPU]
+  J --> K[Offloaded submap: sample ≤ 5,000 Gaussians,<br/>agglomerative clustering on position + feature,<br/>tree depth 3, ≤ 100 leaves]
+  K --> L[Regions: centre + summed task relevance<br/>→ nodes for the planner]
+</pre>
+<ol>
+<li><b>Features (every map update).</b> CLIP-DINOiser runs on the RGB frame and gives 512 numbers per patch. PCA compresses them to 24 per pixel.</li>
+<li><b>Render and compare.</b> The current map is drawn from the camera pose. Missing coverage and new surfaces get new Gaussians.</li>
+<li><b>Optimize.</b> 10 iterations fit color, depth and the 24 language numbers to the real frame and recent keyframes.</li>
+<li><b>Submaps.</b> Each submap is anchored at the camera position where it began. A new one starts when the camera is more than 2 m from every anchor. Submaps within the local map radius stay on the GPU; the rest go to CPU memory. The paper's radius is 10 m; our navigation runs used 6 m (A85).</li>
+<li><b>Hierarchy.</b> When a submap is offloaded, up to 5,000 of its Gaussians are sampled and clustered bottom-up (<b>agglomerative clustering</b>: start with every point alone and repeatedly merge the two closest groups, where "close" mixes distance and feature similarity). The groups at depth 2 are <b>regions</b>, each with a position and a summed relevance for the current task.</li>
+<li><b>Relevance on demand.</b> When the task changes, only the text embedding changes. Every Gaussian's 24 numbers are decoded and re-scored, so the same map serves a new task without re-mapping (map reuse; Round 5 measured 54% fewer steps for later tasks).</li>
+</ol>
+<div class="note"><b class="h">Rates in our port</b>The paper maps at 1 Hz. Our agent moves in discrete steps (0.25 m or 10°), so we map every 4 actions: 4 × 0.25 m at the paper's top speed of 0.9 m/s is about 1.1 s, so about 1 Hz (A78). The reproduction maps every frame, as the released code does.</div>
+<figure><img src="img/segmentation.png" alt="Bar chart of segmentation mIoU and pixel accuracy: full 512-number features best, paper's 24-number PCA worst, our refit PCA in between."><figcaption>What the compression costs (Round 5, labelled segmentation): mIoU / pixel accuracy are 0.16 / 43% with full 512-number features, 0.05 / 17% with the paper's PCA-24, 0.07 / 35% with our PCA-24 and 0.11 / 38% with our PCA-48.</figcaption></figure>
+</div>
+
+<div class="read">
+<h2 id="planning">7. How ATLAS plans, and how it decides to stop</h2>
+<h3>7.1 Discrete (high-level) planner</h3>
+<p>A <b>graph</b>: nodes are the robot, submaps and regions; edges join nodes within 10 m. Each node carries the task relevance of what it contains. ATLAS runs a Dijkstra-style search that maximizes the <b>relevance collected along the path</b> under a travel budget, not the shortest path. It plans first over submaps, then over regions inside the chosen submaps. Anything within 3 m of where the robot has already been is ignored, so it does not revisit. The output is a <b>tour</b> of waypoints (A28), which we follow in order and re-plan every 8 actions (about 0.5 Hz; paper 0.2 Hz, A85).</p>
+<p>Two thresholds decide which regions become nodes: region and object relevance. Ours were 0.3 / 0.5, upstream code defaults are 0.5 / 0.7, and the released launch file sets both to 0 (A85). The A86 runs use the released values.</p>
+
+<h3>7.2 Continuous (low-level) planner</h3>
+<p>Motion primitives (short, smooth, feasible trajectories) are searched with A*. Each candidate is checked for collision against the Gaussians probabilistically: the chance of touching any blob must stay below δ = 10⁻³. Only Gaussians within a radius r* of the path matter; r* comes from Eq. 2–4 and is about 5 m with the paper's values. We reproduced r* = 5.12–5.31 m and the check's linear cost (Fig. 15; section 15). In Rounds 1–7 we replaced this planner with Habitat's navmesh follower, which knows the whole floor plan. The official benchmark's second arm uses ATLAS's own planner on the robot's own map (vendored <code>mpl_py</code>, A72–A73).</p>
+
+<h3>7.3 Exploration</h3>
+<p>ATLAS has none: if nothing relevant is in the map, its planner goes to an arbitrary node, and the frontier code is commented out (A8). In simulation the agent would stall, so we added it ourselves:</p>
+<ul>
+<li><b>Rounds 1–7 and the follower arm:</b> the nearest walkable point the camera has not yet seen, sampled from Habitat's navmesh (privileged, A31).</li>
+<li><b>ATLAS-planner arm:</b> <b>frontier exploration</b> on the robot's own map (Yamauchi 1997, as VLFM does). A frontier is a known-free floor cell next to unknown space. It went through four versions: v1 used only the local submap (gave up after seeing about 1/3 of the house, A81), v2 accumulated cells over submaps, v3 fixed which cells count as unknown (A83), and v4 looks at each frontier from about 1.75 m back and clears obstacle cells that depth rays pass through (A86).</li>
+</ul>
+
+<h3>7.4 The stop: the paper's rule vs ours <span class="chip key">KEY IDEA</span></h3>
+<div class="two">
+<div class="panel" style="margin:0">
+<p><b>Paper's rule</b> (released <code>check_termination</code>)</p>
+<ol>
+<li>Every 11th frame, if any pixel nearer than 6 m has 512-number relevance above 0.7:</li>
+<li>ask LLaVA-OV 0.5B (4-bit) about the <b>whole image</b>: "Are there {task} in this image? Please answer with yes or no".</li>
+<li>The first "yes" ends the task where the robot stands.</li>
+</ol>
+<p class="small muted">Rounds 1–7 used our own variant (0.6, 2.5 m, every 2nd map update, our wording). The official runs use the exact upstream rule (A78).</p>
+</div>
+<div class="panel" style="margin:0;background:var(--panel2);border-left:4px solid var(--ours)">
+<p><b>Our rule</b> (check before stopping)</p>
+<ol>
+<li><b>Where:</b> contrastive CLIP vs look-alikes; at least 0.3% of the frame above 0.6 → a 3D candidate from depth (median point), at least 1 m from rejected spots.</li>
+<li><b>Approach</b> along the line of sight to 2.5 m and face it (±15°).</li>
+<li><b>Whether:</b> ask LLaVA about a crop covering about 3 m of scene around the candidate. Look 1 below 0.3 → reject. Look 2 after a 10° turn. Mean P(yes) above 0.5 → accept.</li>
+<li><b>Final approach</b> to 1.2 m (0.7 m in ObjectNav), then report "found".</li>
+<li>Nothing left? Re-check the most relevant spot in the whole map.</li>
+</ol>
+</div>
+</div>
+<pre class="mermaid">
+stateDiagram-v2
+  [*] --> Search
+  Search --> Approach: candidate (contrastive CLIP > 0.6 on ≥ 0.3% of frame)
+  Approach --> Face: within 2.5 m along line of sight
+  Approach --> Search: unreachable / timed out (rejected)
+  Face --> Verify: candidate within ±15° of image centre
+  Verify --> Search: look 1 P(yes) < 0.3 (rejected)
+  Verify --> Verify: look 2 after a 10° turn
+  Verify --> Final: mean P(yes) of 2 looks > 0.5
+  Verify --> Search: mean ≤ 0.5 (rejected, remembered 1 m)
+  Final --> [*]: within 1.2 m → report found
+  Search --> Approach: nothing left → best spot in whole map
+</pre>
+<p>Every threshold above was set in Rounds 4–5 in the design apartment and <b>never changed</b> afterwards: not for MP3D, ReplicaCAD, any HM3D house or the official benchmark. That is what makes the later houses a fair test.</p>
+<div class="scroll"><table>
+<tr><th>Step</th><th>Why (the measurement that forced it)</th></tr>
+<tr><td>Contrastive CLIP</td><td>A lampshade scored 0.998 and a painting 0.95 for "tv" with the 2-way softmax (A35, A44)</td></tr>
+<tr><td>Task-aware look-alike list</td><td>A fixed list held the answers of "place to rest" and blinded CLIP: 0.013 on the answers (A63)</td></tr>
+<tr><td>Crop, not whole image</td><td>Whole-image "yes" came from context: no window above 0.18 in Round 3's "yes" frame (A45)</td></tr>
+<tr><td>3 m of context in the crop</td><td>At 1.2 m a TV is a black rectangle (0.27) and the lampshade scored higher (0.57); at 3 m TV ≥ 0.81, look-alikes ≤ 0.23 (A43)</td></tr>
+<tr><td>Fixed 2.5 m checking distance</td><td>Stepping closer for look 2 rejected the real TV (0.74 → 0.20 at 1.75 m) (A47)</td></tr>
+<tr><td>Two looks, mean</td><td>Single answers flip: "no" at step 432, "yes" at step 436 in Round 1 (A33)</td></tr>
+<tr><td>Approach along the line of sight</td><td>"Nearest walkable point" put the agent behind the wall the TV hangs on (A42)</td></tr>
+<tr><td>Final approach</td><td>A correct check from 2.5 m was scored a miss under the 2 m rule (A48); an approach to 1.2 m ended 0.109 m from the official view point, 9 mm too far (A73 → 0.7 m)</td></tr>
+<tr><td>Whole-map re-check</td><td>With map reuse, the earlier target sat in an offloaded submap and was invisible (A47)</td></tr>
+</table></div>
+</div>
+
+<div class="read">
+<h2 id="sim">8. Our simulator, data and compute</h2>
+<h3>8.1 Habitat-Sim</h3>
+<p>Habitat-Sim 0.3.3 (Meta AI) renders photo-realistic 3D scans of real buildings from an agent's camera and moves the agent on a <b>navmesh</b>: a precomputed map of all floor an agent of a given size can stand on. A forward move is pushed back onto the navmesh if it would leave walkable floor, so collision is decided by the navmesh, not the visible walls. Pathfinding on the navmesh gives exact shortest paths, which we use for evaluation (and, in the follower arm, for walking).</p>
+<div class="scroll"><table>
+<tr><th>Parameter</th><th>Ours</th><th>Paper</th></tr>
+<tr><td>RGB + depth</td><td class="n">320 × 240, perfect depth ≤ 5 m</td><td>same size, stereo depth (noisy)</td></tr>
+<tr><td>Field of view</td><td class="n">90° horizontal, focal 160 px</td><td>ZED 2i</td></tr>
+<tr><td>Camera height</td><td class="n">1.25 m</td><td>lower on the Jackal</td></tr>
+<tr><td>Actions</td><td>forward 0.25 m, turn 10° left/right</td><td>continuous velocities</td></tr>
+<tr><td>Pose</td><td>exact</td><td>odometry (drifts)</td></tr>
+<tr><td>Episode budget</td><td class="n">400–450 steps (own tests), 500 (ObjectNav)</td><td>–</td></tr>
+</table></div>
+
+<h3>8.2 The houses, in the order we used them</h3>
+<div class="scroll"><table>
+<tr><th>Scene</th><th>Source</th><th>Labels</th><th>Used for</th></tr>
+<tr><td><code>apartment_1</code></td><td>Habitat test scenes (free)</td><td>none; we hand-labelled tv, sofa, plants, dining table (A40)</td><td>Rounds 1–5: designing the rule</td></tr>
+<tr><td>MP3D <code>17DRP5sb8fy</code></td><td>Matterport3D, the one free house</td><td>dataset boxes, broken in Habitat; we rebuilt them (A50)</td><td>Rounds 5–7: first unseen house</td></tr>
+<tr><td>ReplicaCAD apt_0, apt_3</td><td>Meta, artist-made (CC BY 4.0)</td><td>exact object poses</td><td>Round 7: two more unseen layouts</td></tr>
+<tr><td>HM3D <code>00824</code></td><td>Habitat-Matterport 3D v0.2 (the paper's dataset; Table 6 scene)</td><td>semantic annotations; boxes from rendered pixels (A61)</td><td>Part 2 Steps 1–4, reproduction</td></tr>
+<tr><td>HM3D 00813, 00827, 00848, 00853, 00871, 00876, 00880</td><td>HM3D val, single-floor</td><td>same</td><td>More scenes; official ObjectNav (with 00824)</td></tr>
+</table></div>
+
+<h3>8.3 Compute: the Plaksha HPC</h3>
+<ul>
+<li><b>GPU:</b> NVIDIA RTX PRO 6000 Blackwell, split by <b>MIG</b> (Multi-Instance GPU) into slices; we use a 24 GB slice (48 GB for a few runs). The robot's card has 20 GB.</li>
+<li><b>Software:</b> Python 3.9, PyTorch 2.7.1 + CUDA 12.8 (Blackwell needs CUDA ≥ 12.8; upstream pinned 2.4.1 + 12.4, A3), Habitat-Sim 0.3.3 headless, conda on <code>/scratch</code> (no Docker, no root, A4, A16).</li>
+<li><b>Scheduler:</b> Slurm, course QOS with 4 h jobs, one GPU job per user and 30 GPU-h per month per account. The work used four accounts (Jatin, Prasham, Vaibhav, Mohil), never the H200 nodes.</li>
+<li><b>Rendering:</b> MIG slices are compute-only, with no OpenGL. Habitat renders on the CPU with Mesa llvmpipe at about 21 fps, after hiding <code>/dev/dri</code> in a private user namespace so Mesa picks its software device while CUDA still works (A23) <span class="chip brk">BREAKTHROUGH</span>. Without this, nothing would have run.</li>
+</ul>
+</div>
+
+<div class="read">
+<h2 id="episode">9. One episode, start to finish</h2>
+<ol>
+<li><b>Reset.</b> Load the house, place the agent at the start (seeded; <code>--start-offset 10</code> so seeds give distinct starts, A51), set the task text.</li>
+<li><b>Look around.</b> 36 left turns of 10° = one full circle, to seed the map.</li>
+<li><b>Every step:</b> Habitat renders RGB + depth; the agent knows its pose.</li>
+<li><b>Every 4th step: map.</b> Features, add Gaussians, 10 optimization iterations, submap bookkeeping, clustering of offloaded submaps.</li>
+<li><b>Every 8th step (or on reaching a goal): plan.</b> ATLAS's planner gives a semantic goal (green star in the videos). If it has nothing, exploration gives a goal (yellow star).</li>
+<li><b>Stop check.</b> Paper's rule: whole-image question when relevant pixels are near. Ours: a candidate (magenta star) overrides other goals until it is checked; a rejected one becomes a red ×.</li>
+<li><b>Move.</b> Navmesh follower or ATLAS's local planner turns the goal into forward / left / right.</li>
+<li><b>End:</b> "found" (scored against ground truth), "not found" (nothing left), or out of steps.</li>
+<li><b>Logged per episode:</b> JSON with every event, every LLaVA question with its image, P(yes), the triggering pixels, whether the target was really in view (evaluation only), path length, GPU memory; a 3-panel video (camera | CLIP heatmap | LLaVA evidence + top-down map + timeline).</li>
+</ol>
+<p class="small muted">Typical cost: about 0.4–0.6 s per step on a 24 GB slice; one apartment episode took about 4.4 min; peak GPU 6.5 GB in the apartment and 14–17 GB in HM3D with CLIP, LLaVA and display heatmaps.</p>
+<figure><img src="img/r1_final.jpg" alt="Round 1 final video frame: camera view of a living room with a sofa, a blue relevance heatmap brightest on the sofa, and a top-down map with the agent at a doorway."><figcaption>The video layout from Round 1: camera, CLIP heatmap, top-down map with the Gaussian map, path and goal stars.</figcaption></figure>
+</div>
+
+<div class="read">
+<h2 id="why">10. Why this approach, and not another</h2>
+<details open><summary>Why ATLAS at all?</summary><p>It is recent (2026), open-source, and combines three things rarely found together: a language-embedded 3D map, task-driven planning over it, and a real robot. It also states its own limitations (abstract tasks, rendering for the user, one run per task), which gives a project clear, citable places to start.</p></details>
+<details><summary>Why simulation, and why Habitat?</summary><p>The paper could not run closed-loop simulation "because simulators of large outdoor spaces don't exist". Indoor ones do. Simulation gives three things the robot could not: <b>ground truth</b> (where the object really is), <b>repeats</b> (the same start many times, paired tests), and <b>cost</b> (hundreds of episodes on a shared GPU). Habitat is the standard platform for indoor navigation research, and HM3D, the dataset the paper itself uses for Table 6, runs in it.</p></details>
+<details><summary>Why remove ROS instead of running ROS in the simulator?</summary><p>ROS is a messaging layer between programs on a robot. In simulation everything runs in one Python process; keeping ROS would add timing nondeterminism and setup cost on a cluster without root. Only four files touched ROS (A1); the math was copied unchanged.</p></details>
+<details><summary>Why focus on the stop rule, not the map or the planner?</summary><p>Rounds 1–3 showed the stop failing first and most often: a single LLaVA "yes" decided success. Later evidence agreed: on the paper's own scene, 8 of the paper's 15 failures were stops with the target on screen 2–6 m away (Step 1). On VLFM, an unrelated navigator, the stop decision accounts for over 90% of failures (CLOSER). Fix the most frequent failure first.</p></details>
+<details><summary>Why not just use a bigger VLM?</summary><p>Measured in Round 6: 7B is no better at separating right from wrong candidates (AUC 0.76 vs 0.75), takes 16 GB, ran out of memory next to the map, and would not fit on the robot's 20 GB card alongside a 14–17 GB stack.</p></details>
+<details><summary>Why not train a model (a detector, a policy)?</summary><p>ATLAS is zero-shot and open-vocabulary, so training on a fixed set of categories would change what is being tested. Our rule adds no model and no training: it re-uses the paper's CLIP-DINOiser and LLaVA 0.5B, which keeps it within the robot's hardware and makes the comparison about the decision procedure alone.</p></details>
+<details><summary>Why an LLM in Part 2, and why only before driving?</summary><p>The paper itself names LLM decomposition as the likely fix for abstract tasks (Sec. VI.C). Step 3 showed why: CLIP and LLaVA work on object names, and "a place to rest" gives them none. Running it once per task, before moving, means it never competes with mapping for GPU memory; on the robot it runs on the CPU.</p></details>
+<details><summary>Why the official ObjectNav benchmark at the end?</summary><p>Our own targets, starts and answer lists were chosen by us (A71 audit). The official episodes fix the start, the goal objects and the success rule independently of us, and make the numbers comparable in kind with published work (VLFM, CLOSER).</p></details>
+<details><summary>Ideas we tried and dropped, and why</summary>
+<ul>
+<li><b>Two consecutive whole-image "yes" (Round 2):</b> the agent never stopped at all.</li>
+<li><b>Imagine-before-drive (Step 5):</b> 0 of 2,638 steps went to drives that were later rejected, so there was nothing to save (A65).</li>
+<li><b>LLaVA 7B live:</b> out of memory, identical decisions (A53).</li>
+<li><b>Abstract tasks with our own answer lists as a headline:</b> set aside after the audit, because the answer rule is our judgement (A71).</li>
+<li><b>Full MP3D:</b> not needed; HM3D replaced it.</li>
+</ul></details>
+
+<h2 id="metrics">11. Metrics and statistics</h2>
+<div class="scroll"><table>
+<tr><th>Metric</th><th>Definition</th><th>Source</th><th>Why used</th></tr>
+<tr><td>Success</td><td>agent says "found" AND ends within 2 m of a real instance (own tests); stop within 0.1 m of an official view point, ≤ 500 steps (ObjectNav)</td><td>Anderson et al. 2018; Batra et al. 2020</td><td>The thing ATLAS never measured</td></tr>
+<tr><td>False stop</td><td>said "found", no real object within the radius</td><td>ours</td><td>Counts exactly the paper rule's failure</td></tr>
+<tr><td>SPL</td><td>success × shortest path ÷ max(path, shortest path), averaged over all episodes</td><td>Anderson 2018</td><td>Success and efficiency in one number</td></tr>
+<tr><td>Competitive ratio</td><td>shortest path ÷ path driven, on successes</td><td>ATLAS Table 3</td><td>The paper's own metric, so we sit next to its 0.59</td></tr>
+<tr><td>AUC (ROC)</td><td>probability a random right candidate scores above a random wrong one</td><td>Fawcett 2006</td><td>Is a checker discriminative, regardless of threshold?</td></tr>
+<tr><td>mIoU, pixel accuracy</td><td>overlap of predicted and true segmentation, averaged over classes</td><td>ATLAS Table 4 (after HOV-SG)</td><td>The paper's map test</td></tr>
+<tr><td>Wilson 95% interval</td><td>confidence interval for a proportion that behaves at small n and at 0% / 100%</td><td>Wilson 1927</td><td>12–18 episodes per cell</td></tr>
+<tr><td>Exact McNemar test</td><td>on paired yes/no outcomes, only the discordant pairs count (ours won vs paper won)</td><td>McNemar 1947</td><td>Both rules ran the same episodes</td></tr>
+<tr><td>Cluster bootstrap</td><td>resample whole clusters (starts closer than 1 m, task × start, or houses) to get an interval for the paired difference</td><td>Efron & Tibshirani 1993</td><td>Episodes from the same start are not independent</td></tr>
+<tr><td>Youden's J</td><td>threshold that maximizes true-positive rate minus false-positive rate</td><td>Youden 1950</td><td>Picking τ for the word-fit filter</td></tr>
+</table></div>
+<div class="say"><b class="h">How to read "+35 pts [+18, +51], p = 0.0002"</b>Over 54 paired episodes in three unseen houses, ours succeeded 35 percentage points more often than the paper's rule. The 95% interval of that difference runs from +18 to +51, so it excludes zero. Of the episodes where the two rules disagreed, ours won 22 and the paper's 3. If the rules were equally good, a split that lopsided would happen about 2 times in 10,000.</div>
+<div class="note"><b class="h">Correction found on 1 Dec (A87) <span class="chip set">SETBACK</span></b>Earlier docs say runs are "deterministic". Two copies of the same test on two nodes disagreed (paperfinal 2/4 vs 0/4; ours 0/4 vs 1/4). GPU Gaussian optimization and the 4-bit VLM are not bit-exact, so each paired comparison also carries run-to-run noise. The paired tests are still valid, but a single episode's outcome is not reproducible exactly. A repeat of a subset to measure this noise is proposed and not yet submitted.</div>
+</div>
+
+<div class="read">
+<h2 id="apartment">12. Rounds 1–4: the apartment</h2>
+<p>Each round is a fixed code version (git tag <code>roundN</code>) and its outputs in <code>outputs/roundN/</code>. Rounds 1–3 all re-run one reference test, <code>apartment_1</code>, task "tv", seed 0, start [0.94, −1.52, −2.02], so the effect of each change is visible on the same episode. Each round answered one question and raised the next.</p>
+<div class="scroll"><table>
+<tr><th>Round</th><th>Question</th><th>Answer</th><th>Led to</th></tr>
+<tr><td class="n">1</td><td>Does ATLAS run without ROS, in Habitat?</td><td>Yes: "found" the TV, 4–5 m away, on one "yes"</td><td>Is that stop trustworthy?</td></tr>
+<tr><td class="n">2</td><td>Is the stop reliable?</td><td>No: the same run never stops; CLIP flags dark rectangles</td><td>Walk up and check</td></tr>
+<tr><td class="n">3</td><td>Does approach-and-verify fix it?</td><td>Mechanics work; a whole-image question confirms the sofa</td><td>Need ground truth</td></tr>
+<tr><td class="n">4</td><td>Ours vs paper's rule against ground truth</td><td>Ours better (58% vs 33%), but our scoring had flaws</td><td>Fix scoring, ablate</td></tr>
+</table></div>
+
+<div class="round">
+<h3>Round 1: first end-to-end demo <span class="chip key">KEY RUN</span> <span class="chip brk">BREAKTHROUGH</span></h3>
+<div class="meta">29 Oct 2026 · job 6992 · tag <code>round1</code> · <code>outputs/round1/apartment_1_tv_s0.mp4</code></div>
+<p><b>What ran:</b> the ROS-free port (A1–A2), refit 24-number PCA (A26), Habitat navmesh follower, our nearest-unseen explorer (A8), and the paper-style stop: any pixel above 0.6 within 2.5 m → LLaVA about the whole image → first "yes" stops.</p>
+<p><b>Result:</b> "found" at step 436. Path 14.5 m, 110 map updates, 5 submaps, 263 s, peak GPU 6.45 GB.</p>
+<p><b>What was wrong with it:</b></p>
+<ul>
+<li>The agent stopped at a doorway <b>4–5 m from the TV</b>, with the TV only at the frame edge.</li>
+<li>LLaVA said <b>"No"</b> at step 432 and <b>"Yes"</b> at step 436 from nearly the same view (A33).</li>
+<li>The heatmap peaked on the <b>sofa and coffee table</b>, not the TV (A30): with only "tv vs background", anything not background scores high, and CLIP associates sofas with TVs.</li>
+<li>From step ~180 to ~396 the snapshots looked frozen. We first blamed a scan hole (A32) <span class="chip set">SETBACK</span>. Round 2 showed the real cause: the agent had <b>no goal left</b> and turned in place. The contact sheet sampled every 36 frames = 36 × 10° = one full turn, so every snapshot showed the same view (<b>aliasing</b>).</li>
+</ul>
+<p><b>Why the green star pointed at the TV wall while the heatmap pointed at the sofa:</b> the planner ignores everything within 3 m of where the agent has been. The look-around happened beside the sofa, so the sofa was excluded and the next most relevant region was near the TV. This is our best explanation; we did not log which region produced the star.</p>
+<p><b>Why it matters:</b> the port ran end to end on a cluster with no OpenGL (A23), with ATLAS's own map and planner. That made everything after it possible.</p>
+</div>
+
+<div class="round">
+<h3>Round 2: robustness fixes <span class="chip set">SETBACK</span></h3>
+<div class="meta">29 Oct 2026 · tag <code>round2</code></div>
+<p><b>Changed:</b> stuck detection (no progress for 20 steps → drop the goal); stop needs <b>2 consecutive "yes"</b>; every VLM query logged with its image and triggering pixels; Habitat's collision flag and a wall-crossing check logged.</p>
+<p><b>Result: not found</b> (450 steps). LLaVA was asked 3 times, all "No": step 36 (sofa area), step 68 (a <b>lampshade</b> with "tv" relevance 0.998), step 420 (a <b>dark painting</b>). The stuck detector fired 16 times from step 202. Collisions: 0; 5 corner-cutting flags at doorways.</p>
+<figure><img src="img/r2_lampshade.jpg" alt="Logged LLaVA query image from Round 2: a dark lampshade marked in red as the pixels that triggered the 'tv' check."><figcaption>Round 2, step 68: CLIP's "tv" trigger pixels (red) sit on a dark lampshade. LLaVA correctly said no.</figcaption></figure>
+<p><b>What we learned:</b> Round 1's success hung on one unreliable "yes" (A33). The agent runs out of goals and spins, because depth marks rooms "seen" from doorways and the planner ignores everything near the path (A34). CLIP takes dark rectangles for TVs (A35). The apparent "walking through walls" was the camera clipping into overhangs; the navmesh was never violated (A36, A37).</p>
+</div>
+
+<div class="round">
+<h3>Round 3: approach and verify</h3>
+<div class="meta">29 Oct 2026 · tag <code>round3</code></div>
+<p><b>Changed:</b> relevant pixels (full 512-number features above 0.6, at least 0.3% of the frame) → their 3D spot from depth → walk to 1.5 m → face it (±15°) → ask twice from two viewpoints. A "no" rejects the spot (red ×). With no goals left, re-check the most relevant remaining spot, otherwise end "not found" instead of spinning.</p>
+<p><b>Result:</b> "confirmed" after <b>39 steps and 0.25 m</b>, 16.5 s, 4.58 GB. The candidate was <b>the sofa</b>; LLaVA said yes at 1.5 m and 1.2 m.</p>
+<figure><img src="img/r3_sofa_yes.jpg" alt="Round 3 LLaVA query image: the agent faces the sofa; the only TV-like object is a small dark rectangle far away, partly hidden."><figcaption>Round 3: two "yes" answers while facing the sofa. The question was about the whole image.</figcaption></figure>
+<p><b>What we learned:</b> the mechanics (detect → walk → face → ask twice) work, but (1) the candidate is wherever relevance peaks, which for "tv" is the sofa, and (2) the question is about the whole image, so anything TV-like anywhere passes (A38). And without ground truth nothing could be scored (A39).</p>
+</div>
+
+<div class="round">
+<h3>Round 4: our stop rule and ground truth <span class="chip brk">BREAKTHROUGH</span></h3>
+<div class="meta">13 Nov 2026 · jobs 12875 (eval), 12876 (sequence) · <code>outputs/round4/</code></div>
+<p><b>Ground truth (A40):</b> tv, sofa, two plants and the dining table hand-labelled from 64 rendered views; the TV picked in two views lands within 5 cm in 3D. Success = "found" AND within 2 m.</p>
+<p><b>Designed offline first</b> (<code>outputs/round4/diag/</code>), each choice measured before any full run:</p>
+<ul>
+<li><b>Contrastive CLIP</b> (A44): sofa 0.84 → 0.04, painting 0.95 → 0.15, TV kept at 0.98 / 0.88.</li>
+<li><b>Question wording on crops</b> (A41): "Is this a tv?" on the real TV 0.33; "Is there a tv in this image?" 0.75, look-alikes ≤ 0.31.</li>
+<li><b>Crop context</b> (A43): 3 m of scene separates best.</li>
+<li><b>Line-of-sight approach</b> (A42): the first smoke test walked to the far side of the TV's wall.</li>
+</ul>
+<figure><img src="img/crop_context.jpg" alt="Crops of the TV, lampshade, painting and plant at 1.2, 2, 3 and 4 metres of context, with LLaVA's P(yes) under each."><figcaption>A43: how much scene a crop should cover. At 1.2 m a TV is a featureless black rectangle; at 3 m it is clearly a TV and the look-alikes are not.</figcaption></figure>
+<p><b>Measured as well:</b> LLaVA as a probability, with a "where" heatmap (P(yes) per window) and a "why" heatmap (occlusion evidence); CLIP accuracy at the real target; success, false stop, miss, SPL; a 3-panel video.</p>
+<p><b>Results (preliminary):</b> success paper 33% vs ours 58%; false stops 67% vs 25%. Ours missed 17% by rejecting the real TV when the second look stepped too close.</p>
+<p><b>Setbacks found in it</b> <span class="chip set">SETBACK</span>: big objects scored by distance to labelled points instead of their footprint, which made the dining table a false stop at 2.06–2.32 m; a path ratio of 3.04, which is impossible (A46); the TV rejected from 1.75 m and 1.38 m (A47); map reuse ended the plant task after 1 step because the re-check searched only the GPU-resident map (A47). The sequence job was cancelled.</p>
+</div>
+</div>
+
+<div class="read">
+<h2 id="r57">13. Rounds 5–7: proving it</h2>
+
+<div class="round">
+<h3>Round 5: fixed scoring, ablations, noise, map reuse <span class="chip key">KEY RUN</span></h3>
+<div class="meta">13 Nov 2026 · jobs 12909 (+ 13008 finish) · <code>outputs/round5/</code></div>
+<p><b>Changed:</b> verify from a fixed <b>2.5 m</b>, second look after a <b>10° turn</b>, decide on the <b>mean P(yes)</b>, reject at once if look 1 is below 0.3 (A47); a <b>final approach</b> to 1.2 m after confirming (A48); distance to the object's footprint; shortest path minus the 2 m radius (A46); best-spot search over the whole map.</p>
+<div class="scroll"><table>
+<tr><th>Apartment, 12 episodes each</th><th class="n">Success</th><th class="n">False stops</th><th class="n">SPL</th></tr>
+<tr><td>Paper's rule</td><td class="n">25%</td><td class="n">75%</td><td class="n">0.00</td></tr>
+<tr><td><b>Ours</b></td><td class="n"><b>83%</b></td><td class="n"><b>17%</b></td><td class="n"><b>0.65</b></td></tr>
+<tr><td>Ours without contrastive CLIP</td><td class="n">58%</td><td class="n">33%</td><td class="n">0.22</td></tr>
+<tr><td>Ours without the crop check</td><td class="n">75%</td><td class="n">25%</td><td class="n">0.52</td></tr>
+</table></div>
+<ul>
+<li><b>Ablation:</b> both parts matter; contrastive CLIP matters most.</li>
+<li><b>Noise:</b> with medium and high depth + pose noise, ours kept 83% and 92%.</li>
+<li><b>Map reuse:</b> TV → plant → table on one map vs each from scratch: same success (83%), later tasks <b>74 vs 159 steps (−54%)</b>.</li>
+<li><b>Segmentation:</b> mIoU 0.16 (512) / 0.05 (paper's PCA-24) / 0.07 (ours 24) / 0.11 (ours 48).</li>
+</ul>
+<figure><img src="img/sequence.png" alt="Bar chart of steps for later tasks with map reuse versus from scratch: about 74 versus 159 steps."><figcaption>Map reuse: later tasks on an existing map need less than half the steps.</figcaption></figure>
+<p><b>Setbacks</b> <span class="chip set">SETBACK</span>: one crashed episode ("can't optimize a non-leaf Tensor") killed 38 others (A49 → per-episode crash catch and resume); <b>every MP3D box was wrong</b>: Habitat reports each box from the world origin to a corner, giving a 9.7 m bed and a median error of 2.2 m (A50 → boxes rebuilt from rendered geometry; MP3D re-scored: paper 61 → 39%, ours 78 → 67%); seeds 0 and 1 shared a start (A51); a plant missing from our labels turned two correct finds into false stops (A52).</p>
+</div>
+
+<div class="round">
+<h3>Round 6: the unseen house, and a 14× bigger checker <span class="chip key">KEY RUN</span></h3>
+<div class="meta">13 Nov 2026 · job 13008, 1.7 GPU-h · <code>outputs/round6/</code></div>
+<p><b>MP3D 17DRP5sb8fy</b> (never used for tuning), corrected labels, 3 distinct starts, 6 targets: success paper 44% → ours 61%, false stops 56% → 39%. After the sofa audit (A54: an L-shaped sectional labelled "chair" in MP3D) the numbers became <b>50% → 67%</b>. SPL was equal (0.23 vs 0.22), because ours keeps searching after a rejection.</p>
+<p><b>Per target:</b> ours wins sink and toilet (0 → 67%), ties chair, TV and bed, loses sofa: two runs confirmed white lounge armchairs, a real failure.</p>
+<figure><img src="img/mp3d_armchairs.jpg" alt="LLaVA query crop of white lounge armchairs that both LLaVA sizes accept as a sofa."><figcaption>A54: white lounge armchairs. Both 0.5B and 7B say "yes, sofa". A look-alike that people might also call a sofa.</figcaption></figure>
+<p><b>Checker size:</b> section 4. 0.5B and 7B have the same crop AUC (0.75 vs 0.76), and 7B ran out of memory live (A53).</p>
+</div>
+
+<div class="round">
+<h3>Round 7: is the gain real? <span class="chip key">KEY RUN</span> <span class="chip brk">BREAKTHROUGH</span></h3>
+<div class="meta">13 Nov 2026 · jobs 13013 + 13021, 3.1 GPU-h · <code>outputs/round7/</code>, <code>outputs/stats/</code></div>
+<p><b>Statistics</b> (<code>scripts/stats.py</code>): Wilson intervals, paired cluster bootstrap, exact McNemar. MP3D alone (+17 pts) was not significant (p = 0.45), so two more labelled houses were added: ReplicaCAD layouts apt_0 and apt_3. That needed a navmesh rebuilt with furniture and a set-top box relabelled. It was decided before running that the desk monitor is not a TV (A55). The agent was unchanged.</p>
+<div class="scroll"><table>
+<tr><th>House</th><th class="n">Paper</th><th class="n">Ours</th><th class="n">Ours − paper [95%]</th><th class="n">p</th></tr>
+<tr><td>Apartment (design house)</td><td class="n">25%</td><td class="n">83%</td><td class="n">+58 [+23, +92]</td><td class="n">0.016</td></tr>
+<tr><td>MP3D (unseen)</td><td class="n">50%</td><td class="n">67%</td><td class="n">+17 [−11, +44]</td><td class="n">0.45</td></tr>
+<tr><td>ReplicaCAD apt_0 (unseen)</td><td class="n">44%</td><td class="n">89%</td><td class="n">+44 [+22, +67]</td><td class="n">0.008</td></tr>
+<tr><td>ReplicaCAD apt_3 (unseen)</td><td class="n">11%</td><td class="n">56%</td><td class="n">+44 [+11, +74]</td><td class="n">0.021</td></tr>
+<tr><td><b>All unseen houses (54 pairs)</b></td><td></td><td></td><td class="n"><b>+35 [+18, +51]</b></td><td class="n"><b>0.0002</b></td></tr>
+</table></div>
+<figure><img src="img/effects.png" alt="Forest plot: gain of our rule over the paper's in each house with 95% intervals; all positive, the pooled unseen-house estimate +35 points."><figcaption>Gain per house with 95% intervals (<code>outputs/plots/effects.png</code>).</figcaption></figure>
+<p><b>Still failing:</b> sofa (50%, confirms other furniture), TV (17%: the wall-mounted desk monitor fools both rules), three out-of-steps in apt_3.</p>
+<figure><img src="img/rc_monitor.jpg" alt="ReplicaCAD desk with a wall-mounted monitor that both rules accept as a TV."><figcaption>The look-alike that remains: a wall-mounted desk monitor taken for a TV by both rules.</figcaption></figure>
+</div>
+
+<div class="round">
+<h3>Part 1 wrap-up: ATLAS's own metric on our runs</h3>
+<div class="meta">23 Nov 2026 · tag <code>part1-final</code> · <code>python scripts/part1_summary.py</code></div>
+<div class="scroll"><table>
+<tr><th>House</th><th>Rule</th><th class="n">Success</th><th class="n">False stop</th><th class="n">SPL</th><th class="n">Competitive ratio (n)</th></tr>
+<tr><td>Apartment</td><td>paper / ours</td><td class="n">25 / 83%</td><td class="n">75 / 17%</td><td class="n">0.00 / 0.65</td><td class="n">– / 0.91 (5)</td></tr>
+<tr><td>MP3D</td><td>paper / ours</td><td class="n">50 / 67%</td><td class="n">50 / 33%</td><td class="n">0.25 / 0.24</td><td class="n">0.75 (3) / 0.44 (7)</td></tr>
+<tr><td>ReplicaCAD apt_0</td><td>paper / ours</td><td class="n">44 / 89%</td><td class="n">56 / 11%</td><td class="n">0.32 / 0.42</td><td class="n">0.67 (6) / 0.48 (14)</td></tr>
+<tr><td>ReplicaCAD apt_3</td><td>paper / ours</td><td class="n">11 / 56%</td><td class="n">89 / 28%</td><td class="n">0.08 / 0.25</td><td class="n">0.69 (2) / 0.46 (10)</td></tr>
+<tr><td>ATLAS paper, real robot</td><td></td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">0.59</td></tr>
+</table></div>
+<p><b>How to read it:</b> our successful paths are less direct (0.44–0.48) because the rule keeps searching after a rejection, and every rejection costs path. The paper's rule scores higher on its few successes, but <b>11 of its 22 successes started with the target already within reach</b> (A58), so they had no ratio at all. The ratio says how direct a successful path was; success says how often the robot stopped at the right thing. ATLAS reports only the first. Caveat: our shortest-path approximation is sometimes too long, so 9 of 47 ratios hit the 1.0 cap (A57).</p>
+<p><b>At the challenge's 1 m radius</b> (L14, no new runs): unseen houses 11% vs 39%, p = 0.0007. The gain holds in both ReplicaCAD layouts, not in MP3D (22% vs 11%, n.s.); in those rounds ours confirmed from 1.5–2.5 m without yet driving up.</p>
+</div>
+</div>
+
+<div class="read">
+<h2 id="p2">14. Part 2: HM3D and abstract tasks</h2>
+<p>The paper says abstract tasks such as "find a place to rest" fail because the compressed CLIP features cannot represent them, and that "LLMs may be necessary to decompose the tasks" (Sec. VI.C). Part 2 tests that on HM3D, the paper's own dataset. Part 1's stop rule becomes the verifier.</p>
+
+<div class="round">
+<h3>Step 0: HM3D on the cluster, ground truth for 00824</h3>
+<div class="meta">23 Nov · A59–A61</div>
+<p>Problems first <span class="chip set">SETBACK</span>: the login node lost the shared file system (A59), and the HM3D links redirect to a Matterport login, so <code>curl</code> got an HTML page (A60). Fix: download in the user's browser, stream through SSH into <code>/scratch</code> via a short CPU job. Habitat's object boxes were broken again (A61), so boxes come from the 5th–95th percentile of each object's back-projected pixels over 800 views. <b>00824:</b> 393 objects, 386 seen, 72 categories, 1 floor, 78.7 m²; spot check 17 of 18 on target.</p>
+</div>
+
+<div class="round">
+<h3>Step 1: the unchanged port on the paper's scene <span class="chip key">KEY RUN</span></h3>
+<div class="meta">23 Nov · job 15915 (46 min) · 6 targets × 3 starts × 2 rules</div>
+<div class="scroll"><table>
+<tr><th></th><th class="n">Paper's rule</th><th class="n">Ours</th></tr>
+<tr><td>Success (2 m)</td><td class="n">3/18 = 17%</td><td class="n"><b>11/18 = 61%</b></td></tr>
+<tr><td>Wrong stops / out of steps</td><td class="n">14 / 1</td><td class="n">4 / 3</td></tr>
+<tr><td>SPL</td><td class="n">0.02</td><td class="n">0.39</td></tr>
+<tr><td>Competitive ratio</td><td class="n">0.26 (1)</td><td class="n">0.73 (8) vs paper 0.59</td></tr>
+<tr><td>Peak GPU</td><td class="n">13.9 GB</td><td class="n">14.4 GB</td></tr>
+</table></div>
+<p><b>+44 pts [+22, +67], 8 vs 0, p = 0.008.</b> The paper's rule mostly <b>stops short</b>: in 8 of its 15 failures the target was on screen and the robot said "found" from 2–6 m away. A first run (15906) was discarded before use: seeds shared a start, and the "in view" check let a sofa's own cushions hide it (A62 → per-pixel object ids).</p>
+</div>
+
+<div class="round">
+<h3>Step 2: 8 abstract tasks, frozen before any run</h3>
+<div class="meta">24 Nov · <code>data/tasks/00824-Dd4bFSTQ8gi_abstract.json</code></div>
+<p>Tasks: place to rest, to wash your hands, to keep food cold, to eat a family meal, to use the bathroom, to cook dinner, to work on a laptop, to warm up on a cold evening. Accepted answers are fixed by HM3D object id; all 22 are reachable. <b>Predictions written before running:</b> (1) our look-alike list contains sofa, bed and table, which are exactly the answers for "rest", so ours will go blind; (2) the paper's rule will say yes too early; (3) far single answers (desk, fireplace) are hardest.</p>
+</div>
+
+<div class="round">
+<h3>Step 3: where the unchanged agent fails <span class="chip key">KEY RUN</span> <span class="chip set">SETBACK</span></h3>
+<div class="meta">24 Nov · job 16287 · 48 episodes</div>
+<p>Paper 4/24, ours 4/24: <b>the +44 point lead was gone.</b> All 4 of the paper's successes started within reach of an answer, so it scored <b>0/19</b> from the other starts. Same start, concrete word vs phrase: ours <b>61% → 11%</b> (−50 pts, p = 0.004).</p>
+<p><b>Prediction 1 confirmed strongly (A63):</b> mean CLIP relevance on the visible answers for "rest" was 0.013 for ours, against 0.417 for plain CLIP. Our own Round 4 fix blinded the agent to beds and couches. The paper's rule stopped at non-answers instead (17 of 20 failures; e.g. all 3 "keep food cold" runs stopped 3.7–7.4 m from the fridge).</p>
+<figure><img src="img/part2_step3_clip.png" alt="Bar chart of CLIP relevance at the visible answers: near zero for ours on 'place to rest', much higher for plain CLIP and for the concrete words."><figcaption>A63: the fixed look-alike list made the answers invisible to ours.</figcaption></figure>
+</div>
+
+<div class="round">
+<h3>Step 4: LLM decomposition <span class="chip brk">BREAKTHROUGH</span></h3>
+<div class="meta">24 Nov · job 16458 · words fixed before the run</div>
+<p>Three changes only: (1) the 7B lists up to 4 object words per task, once, offline; (2) CLIP scores the words, with "task" = the sum of their softmax columns, and look-alikes that mean an answer word are dropped (CLIP text similarity ≥ 0.95); (3) LLaVA is asked "Is there a bed, couch, chair or ottoman in this image?".</p>
+<div class="scroll"><table>
+<tr><th>Task</th><th>7B words</th></tr>
+<tr><td>rest</td><td>bed, couch, chair, ottoman</td></tr>
+<tr><td>wash</td><td>sink, soap dispenser, paper towel dispenser, hand sanitizer dispenser</td></tr>
+<tr><td>cold</td><td>refrigerator, freezer, icebox, cooler</td></tr>
+<tr><td>meal</td><td>dining table, kitchen counter, refrigerator, microwave</td></tr>
+<tr><td>bathroom</td><td>toilet, bathroom vanity, toilet paper, bidet</td></tr>
+<tr><td>cook</td><td>oven, stove, microwave, refrigerator</td></tr>
+<tr><td>work</td><td>desk, chair, table, computer tower</td></tr>
+<tr><td>warm</td><td>couch, radiator, blanket, fireplace</td></tr>
+</table></div>
+<div class="scroll"><table>
+<tr><th></th><th class="n">Paper, phrase</th><th class="n">Paper + words</th><th class="n">Ours, phrase</th><th class="n">Ours + words</th></tr>
+<tr><td>Success</td><td class="n">4/24</td><td class="n">4/24</td><td class="n">4/24</td><td class="n"><b>9/24 = 38%</b></td></tr>
+<tr><td>From far starts</td><td class="n">0/19</td><td class="n">0/19</td><td class="n">2/19</td><td class="n"><b>5/19</b></td></tr>
+<tr><td>CLIP at answers</td><td class="n">0.53</td><td class="n">0.75</td><td class="n">0.32</td><td class="n">0.60</td></tr>
+<tr><td>Competitive ratio</td><td class="n">–</td><td class="n">–</td><td class="n">0.62</td><td class="n">0.95</td></tr>
+</table></div>
+<ul>
+<li>Ours + words vs ours + phrase: +21 pts [−4, +46], p = 0.18 (24 pairs, too few to call). It closes <b>0.89 of the gap</b> to the concrete word (11% → 56% vs 61%).</li>
+<li><b>The paper's rule gains nothing from better words</b>, even though its CLIP improves just as much (0.53 → 0.75). Its stop is the bottleneck, so fixing the stop is a prerequisite for the LLM to help.</li>
+<li><b>New failure, "right check, wrong word"</b> (A64): 6 of 13 wrong stops sit beside an LLM word that is not an answer. A couch for "warm up" got P(yes) 0.93/0.95: it is a couch, so the check is right and the word is wrong.</li>
+</ul>
+<figure><img src="img/poster_p2_warm_ours_words_couch.jpg" alt="Final frame of a 'warm up on a cold evening' episode: the agent at a living-room couch with CLIP lit on it."><figcaption>Right check, wrong word: "warm up on a cold evening" → couch.</figcaption></figure>
+</div>
+
+<div class="round">
+<h3>Step 5: imagine before driving, measured and dropped</h3>
+<div class="meta">24 Nov · A65</div>
+<p>Built: render the robot's own Gaussian map from the spot it would verify from, ask LLaVA, and skip the drive on a clear no (the paper's "not investigated" idea, p. 13). Measured first: of 40 approaches, 27 started within 3 steps of the first look, all 13 longer drives were confirmed, and <b>0 of 2,638 steps</b> went to drives later rejected. A gate could only lose true answers. Code kept off; no result claimed.</p>
+</div>
+
+<div class="round">
+<h3>More scenes: 7 single-floor HM3D houses <span class="chip key">KEY RUN</span></h3>
+<div class="meta">24–25 Nov · jobs 16673–16679 · 396 episodes</div>
+<p>The first scene rule picked 6 houses, all multi-floor (A66). The port is single-floor, so the rule became: one floor holds ≥ 90% of the walkable area and the house has answers for ≥ 5 tasks. That gave 00813, 00827, 00848, 00853, 00871, 00876 and 00880, with answer lists approved before running.</p>
+<div class="scroll"><table>
+<tr><th></th><th class="n">Paper, phrase</th><th class="n">Ours, phrase</th><th class="n">Ours + words</th></tr>
+<tr><td>Success</td><td class="n">27/132 = 20%</td><td class="n">36/132 = 27%</td><td class="n"><b>61/132 = 46%</b></td></tr>
+<tr><td>Wrong stops / out of steps</td><td class="n">105 / 0</td><td class="n">73 / 23</td><td class="n">68 / 3</td></tr>
+<tr><td>LLaVA accuracy at stops</td><td class="n">0.25</td><td class="n">0.29</td><td class="n">0.54</td></tr>
+<tr><td>Peak GPU</td><td class="n">15.9 GB</td><td class="n">16.5 GB</td><td class="n">17.0 GB</td></tr>
+</table></div>
+<p>Ours + words vs ours: <b>+19 pts [+11, +28], 28 vs 3, p &lt; 0.0001, positive in all 7 houses.</b> Vs the paper: +26 pts, 35 vs 1. Ours vs paper on the bare phrases: +7 pts, p = 0.15 (not significant): checking cannot help when CLIP is pointed at the wrong things.</p>
+<figure><img src="img/part2_scenes_effects.png" alt="Per-house gains with intervals for ours plus words over ours and over the paper's rule; all positive."><figcaption>Gains per house, 7 new HM3D houses.</figcaption></figure>
+</div>
+
+<div class="round">
+<h3>Task-fit filter: drop poor words with a 1.5B model <span class="chip brk">BREAKTHROUGH</span> <span class="chip lim">SET ASIDE</span></h3>
+<div class="meta">24–25 Nov · CPU job 16707 (offline), jobs 16762 (held-out), 16763 (dev)</div>
+<p>Offline: four LLMs scored "would a &lt;word&gt; be a good answer to &lt;task&gt;?" on 704 labelled pairs. 7B AUC 0.98, <b>1.5B 0.93</b>, 3B 0.76 (scores collapse), 0.5B 0.70. The 1.5B, with τ = 0.439 from 00824 only, would remove 6 of 18 wrong stops and lose no success. Frozen as <code>ours+llm+fit</code>.</p>
+<div class="scroll"><table>
+<tr><th>6 held-out houses, 114 pairs</th><th class="n">All words</th><th class="n">Fit words</th></tr>
+<tr><td>Success</td><td class="n">48/114 = 42%</td><td class="n"><b>60/114 = 53%</b></td></tr>
+<tr><td>Wrong stops</td><td class="n">63</td><td class="n">39</td></tr>
+<tr><td>Out of steps</td><td class="n">3</td><td class="n">15</td></tr>
+</table></div>
+<p><b>+10 pts, 14 vs 2, p = 0.004</b> on held-out houses; 0 pts on the two development houses. The gain sat in cook (5 → 12 of 18), wash (8 → 12) and toilet (wrong stops 10 → 1). The prediction was partly wrong: the filter turned many wrong stops into out-of-steps rather than successes. After the A71 audit, the whole LLM line is <b>set aside</b>: it depends on our own answer rule (the 7B's words are 12 of 32 correct under it, 38%) and on words from a single prompt and a single model.</p>
+</div>
+</div>
+
+<div class="read">
+<h2 id="repro">15. Reproducing the paper's own numbers</h2>
+<div class="meta">24–26 Nov · job 16701 (65 min), 17007, 17009, 17086 · <code>scripts/reproduce_atlas.py</code></div>
+<p>A port is only a fair test bed if it reproduces what the paper measured. Setup: HM3D 00824, the paper's PCA, every frame mapped, a fixed coverage path (14 waypoints with a 360° turn at each, 1,063 frames). Pass/fail criteria were written before each run.</p>
+<div class="scroll"><table>
+<tr><th>Paper result</th><th class="n">Paper</th><th class="n">Ours</th><th>Verdict</th></tr>
+<tr><td>Table 6 peak GPU, 2 m / 5 m / none, our path</td><td class="n">9.68 / 12.51 / 16.32 GB</td><td class="n">6.95 / 7.69 / 10.73</td><td><span class="chip diff">PARTIAL</span> ordering and ratio (1.54× vs 1.69×)</td></tr>
+<tr><td>Table 6 on HOV-SG's published poses (2,253 frames)</td><td class="n">same</td><td class="n">9.18 / 8.50 / 9.75</td><td><span class="chip set">NOT REPRODUCED</span></td></tr>
+<tr><td>Same, R_map 10 m, whole-GPU memory</td><td class="n">same</td><td class="n">12.03 / 14.97 / 12.97</td><td><span class="chip set">NOT REPRODUCED</span> 2 m &lt; 5 m now holds; no-submaps still low</td></tr>
+<tr><td>Fig. 15 collision-check time</td><td class="n">linear, &gt; 1 s at 10⁷</td><td class="n">slope 1.03, 1.32 s at 10⁷</td><td><span class="chip same">REPRODUCED</span></td></tr>
+<tr><td>Eq. 2–4 radius r*</td><td class="n">5 m</td><td class="n">5.12–5.31 m</td><td><span class="chip same">REPRODUCED</span></td></tr>
+<tr><td>Fig. 12 render of the relevant region</td><td class="n">qualitative</td><td class="n">6 usable renders; right region 2 of 6</td><td><span class="chip same">REPRODUCED</span> (render)</td></tr>
+<tr><td>Render quality, training views</td><td class="n">no indoor value</td><td class="n">PSNR 22.8, SSIM 0.79, RMSE 0.12 m</td><td>our result (an earlier comparison with an outdoor number was withdrawn, A71)</td></tr>
+<tr><td>3D segmentation mIoU</td><td class="n">0.15 (ScanNet, 20 classes)</td><td class="n">0.021 (68 HM3D classes)</td><td>not comparable</td></tr>
+<tr><td>Time per frame</td><td class="n">0.21 s</td><td class="n">0.56 s</td><td>not comparable (different GPU)</td></tr>
+</table></div>
+<div class="two">
+<figure><img src="img/repro_table6.png" alt="Table 6 reproduction: peak GPU memory for 2 m, 5 m and no submaps, ours vs paper."><figcaption>Table 6: the ordering holds on our path.</figcaption></figure>
+<figure><img src="img/repro_fig15.png" alt="Fig. 15 reproduction: collision check time grows linearly with Gaussian count, about 1.3 s at ten million."><figcaption>Fig. 15: linear, and the r* cut-off gives no speed-up on a GPU.</figcaption></figure>
+</div>
+<p><b>New findings:</b> (1) the r* cut-off does not speed up the GPU collision check, because selecting the Gaussians within r* touches all of them (1.06–1.07× the time); a spatial index would be needed. (2) Submaps cut peak memory by about a third, but this house fits the 20 GB card even without them. (3) The 24-number features retrieve the wrong region for close words: sofa returns the bedroom (A67). <b>Setbacks</b> <span class="chip set">SETBACK</span>: the Fig. 12 renders were black twice: once the region sat in an offloaded submap (A67), once there were no regions without submaps (A70).</p>
+</div>
+
+<div class="read">
+<h2 id="objnav">16. Official HM3D ObjectNav v2 benchmark <span class="chip key">KEY RUN</span></h2>
+<div class="meta">25–29 Nov · 8 single-floor val houses × 12 evenly spaced official episodes = 96 per arm · 500 steps · <code>python scripts/finalize_objectnav.py</code></div>
+<p><b>Why:</b> after the audit (A71), the headline should not rest on our own starts, targets and answer lists. The official episodes fix all three, and success is the official rule: stop within 0.1 m of an official view point (about 1 m from the object).</p>
+<p><b>Made faithful first</b> (A76–A78): the paper's rule is exactly upstream <code>check_termination</code> (4-bit, 0.7, 6 m, every 11th frame, verbatim question); the released PCA; our final approach to 0.7 m. <b>Two motion arms:</b> Habitat's navmesh follower (as in Rounds 1–7), and ATLAS's own chance-constrained planner on the robot's own map with our frontier exploration.</p>
+<div class="scroll"><table>
+<tr><th>Arm</th><th class="n">Paper's rule</th><th class="n">Ours</th><th class="n">Paired</th></tr>
+<tr><td>Habitat path follower</td><td class="n">11/96 = 12%, SPL 0.035</td><td class="n"><b>28/96 = 29%</b>, SPL 0.166</td><td class="n">+18 [+5, +32], 23 vs 6, p = 0.0023, houses 5–0</td></tr>
+<tr><td>ATLAS planner, no navmesh (v3)</td><td class="n">5/96 = 5%, SPL 0.017</td><td class="n"><b>19/96 = 20%</b>, SPL 0.077</td><td class="n">+15 [+6, +23], 16 vs 2, p = 0.0013, houses 6–0</td></tr>
+</table></div>
+<figure><img src="img/objectnav.png" alt="Official ObjectNav outcomes for both rules and both arms: success, stopped within 1 m, wrong place, out of steps, gave up."><figcaption>How episodes end. The paper's rule mostly stops at the wrong place (36 with the follower); ours most often stops within 1 m but not within 0.1 m of a view point (30).</figcaption></figure>
+<p><b>Context, not a ranking:</b> published HM3D v2 results on all 1,000 episodes are VLFM 63.6%, ApexNav 71.2% and L3MVN 65.1% (CLOSER Table III). Our camera, actions, episode subset and motion differ, so the fair comparison is VLFM ported onto our 96 episodes (section 17).</p>
+<p><b>Setbacks on the way</b> <span class="chip set">SETBACK</span>: 36 of 384 runs ran out of GPU memory with two houses per slice (A80 → one house per job; reruns, because dropping them would bias success upward). ATLAS-planner arm v1 gave up after seeing about a third of each house (A81). v2 helped only partly (A82). v3 changed little (A84): 40 of 96 our-rule runs end "explored everything", 14 having seen the whole house and 26 not. That is limitation L13, and it makes the ATLAS-planner arm a lower bound. The A85 audit found three settings shared by both rules that differ from the paper: R_map 6 m instead of 10 m, planner thresholds 0.3/0.5 instead of 0/0, replanning at 0.5 Hz instead of 0.2 Hz.</p>
+<div class="note"><b class="h">The weak point a reviewer will find</b>Ours both checks better <i>and</i> drives to 0.7 m before reporting. The paper's rule stops where LLaVA says yes. So part of the +15–18 pts might come from the drive alone. The ablation rule <code>paperfinal</code> (the paper's check, then our drive) is running now to split the two (A86).</div>
+</div>
+
+<div class="read">
+<h2 id="now">17. Running now (state on 1 Dec)</h2>
+<div class="scroll"><table>
+<tr><th>Jobs</th><th>Account</th><th>What</th><th>Answers</th></tr>
+<tr><td class="n">18724–18731</td><td>Prasham</td><td>ATLAS planner v4, paper + ours, paper settings (R_map 10 m, thresholds 0, 0.2 Hz), <code>--explore-v4</code></td><td>Does the ranking survive the paper's own settings (P3)? Does v4 cut early give-ups (P2)?</td></tr>
+<tr><td class="n">18732–18735</td><td>Jatin</td><td>Same, rule <code>paperfinal</code></td><td>How much of our gain is the final drive alone (P1)?</td></tr>
+<tr><td class="n">18740–18742</td><td>Vaibhav</td><td>Follower arm, <code>paperfinal</code></td><td>Same question with the follower</td></tr>
+<tr><td class="n">18723, 18736–18739</td><td>Jatin</td><td>VLFM, ported to PyTorch 2.7, on our 96 episodes (smoke test, then 4 held jobs)</td><td>An external navigator on identical episodes</td></tr>
+</table></div>
+<p><b>Predictions written before results (A86):</b> P1 <code>paperfinal</code> beats the paper's rule but stays clearly below ours, with at least half the gap left as "our check alone"; P2 v4 lowers early give-ups but does not remove them; P3 the paper's settings do not change the ranking.</p>
+<p><b>Found 1 Dec</b> <span class="chip set">SETBACK</span>: the test copy ran twice on two nodes and disagreed, so runs are not deterministic (A87, section 11). The VLFM test crashed on a habitat-baselines 0.3 <code>action_space</code> argument (A88); fixed by a default in <code>scripts/run_vlfm.py</code> without editing VLFM. No results from these runs yet; say "running" if asked.</p>
+</div>
+
+<div class="read">
+<h2 id="breaks">18. Breakthroughs and setbacks, in order</h2>
+<h3>Breakthroughs</h3>
+<div class="scroll"><table>
+<tr><th>When</th><th>What</th><th>Number</th><th>Ref</th></tr>
+<tr><td>Oct</td><td>CPU rendering under a private namespace on compute-only MIG slices</td><td class="n">21 fps at 320×240</td><td>A23</td></tr>
+<tr><td>Oct</td><td>PCA refit on Habitat frames</td><td class="n">cosine 0.828 → 0.934</td><td>A26</td></tr>
+<tr><td>29 Oct</td><td>First end-to-end ROS-free ATLAS in Habitat</td><td class="n">step 436, 6.45 GB</td><td>Round 1</td></tr>
+<tr><td>29 Oct</td><td>"Stuck" was really "out of goals" (aliasing)</td><td class="n">16 stuck events, same spot</td><td>A34</td></tr>
+<tr><td>13 Nov</td><td>Contrastive CLIP + 3 m crop check, designed offline</td><td class="n">sofa 0.84 → 0.04</td><td>A41–A44</td></tr>
+<tr><td>13 Nov</td><td>Apartment success</td><td class="n">25% → 83%</td><td>Round 5</td></tr>
+<tr><td>13 Nov</td><td>Bigger checker is not the fix</td><td class="n">AUC 0.75 vs 0.76</td><td>Round 6</td></tr>
+<tr><td>13 Nov</td><td>Gain is real across unseen houses</td><td class="n">+35 pts, p = 0.0002</td><td>Round 7</td></tr>
+<tr><td>23 Nov</td><td>Larger on the paper's own scene</td><td class="n">+44 pts, p = 0.008</td><td>Step 1</td></tr>
+<tr><td>24 Nov</td><td>Predicted blind spot confirmed, then fixed</td><td class="n">CLIP 0.013 → 0.60</td><td>A63, Step 4</td></tr>
+<tr><td>25 Nov</td><td>LLM words help in all 7 new houses</td><td class="n">+19 pts, p &lt; 0.0001</td><td>More scenes</td></tr>
+<tr><td>25 Nov</td><td>Robot-sized word filter, held out</td><td class="n">+10 pts, p = 0.004</td><td>A68</td></tr>
+<tr><td>25 Nov</td><td>Fig. 15 and r* reproduced; r* gives no GPU speed-up</td><td class="n">slope 1.03; 1.06×</td><td>Reproduction</td></tr>
+<tr><td>29 Nov</td><td>Gain holds on the official benchmark, both arms</td><td class="n">+18 / +15 pts</td><td>ObjectNav</td></tr>
+</table></div>
+<h3>Setbacks</h3>
+<div class="scroll"><table>
+<tr><th>What went wrong</th><th>What we did</th><th>Ref</th></tr>
+<tr><td>Wrong "scan hole" explanation for the frozen agent</td><td>Corrected from Round 2 logs; sampling lesson</td><td>A32 → A34</td></tr>
+<tr><td>Round 2 never stops; Round 3 confirms the sofa</td><td>Led to the crop check and ground truth</td><td>A35, A38</td></tr>
+<tr><td>Our own scoring flawed (point distance, path ratio 3.04)</td><td>Footprint distance; SP minus radius</td><td>A46</td></tr>
+<tr><td>Real TV rejected from too close</td><td>Fixed 2.5 m, 10° second look, final approach</td><td>A47, A48</td></tr>
+<tr><td>One crash killed 38 episodes</td><td>Per-episode catch + resume</td><td>A49</td></tr>
+<tr><td>Every MP3D box wrong (median 2.2 m)</td><td>Rebuilt from geometry; re-scored</td><td>A50</td></tr>
+<tr><td>Seeds share a start; missing plant label; sofa labelled chair</td><td>Start offset; labels fixed; re-scored</td><td>A51, A52, A54</td></tr>
+<tr><td>7B out of memory live</td><td>Counterfactual replay instead of rerun</td><td>A53</td></tr>
+<tr><td>File system missing; HM3D behind a login</td><td>Browser download + SSH stream</td><td>A59, A60</td></tr>
+<tr><td>Our fix blinded abstract tasks</td><td>Task-aware look-alike list</td><td>A63</td></tr>
+<tr><td>Claims overstated (outdoor PSNR, "reproduced" Table 6)</td><td>Single claims register generated from result files</td><td>A71</td></tr>
+<tr><td>Table 6 not reproduced on the paper's poses, even at 10 m</td><td>Reported as NOT REPRODUCED</td><td>A74, A79</td></tr>
+<tr><td>36 OOM crashes; exploration gives up early</td><td>One house per job; frontier fixes v2–v4</td><td>A80–A84</td></tr>
+<tr><td>Three settings differ from the paper</td><td>Stated; A86 reruns with paper settings</td><td>A85</td></tr>
+<tr><td>Runs not deterministic across nodes</td><td>Docs to correct; noise repeat proposed</td><td>A87</td></tr>
+</table></div>
+</div>
+
+<div class="read">
+<h2 id="limits">19. All limitations, with status</h2>
+<div class="scroll"><table>
+<tr><th>#</th><th>Limitation</th><th>Status</th></tr>
+<tr><td>L1</td><td>One LLaVA "yes" ends the task</td><td><span class="chip same">fixed</span> our stop rule; +35 / +44 / +18 / +15 pts</td></tr>
+<tr><td>L2</td><td>No success rate, no repeats in the paper</td><td><span class="chip same">addressed</span> ground truth, 3 starts, paired tests</td></tr>
+<tr><td>L3</td><td>Abstract tasks</td><td><span class="chip diff">measured</span> LLM words help; set aside (our answer rule)</td></tr>
+<tr><td>L4</td><td>Fixed look-alike list breaks abstract tasks</td><td><span class="chip same">fixed</span> CLIP-similarity rule</td></tr>
+<tr><td>L5</td><td>24-number PCA loses semantics</td><td><span class="chip lim">measured</span> mIoU 0.16 vs 0.05; wrong regions for close words</td></tr>
+<tr><td>L6</td><td>A decomposer must fit the robot</td><td><span class="chip diff">partly</span> runs on CPU before driving; 7B uses 19.5 GB RAM</td></tr>
+<tr><td>L7</td><td>Right check, wrong word</td><td><span class="chip diff">tested</span> 1.5B filter +10 held out, 0 on dev</td></tr>
+<tr><td>L8</td><td>Render-before-drive</td><td><span class="chip diff">not useful here</span> 0 of 2,638 steps to save</td></tr>
+<tr><td>L9</td><td>Single floor only</td><td><span class="chip lim">open</span> multi-floor deferred</td></tr>
+<tr><td>L10</td><td>Odometry dependence</td><td><span class="chip same">measured</span> noise sweep, ours held</td></tr>
+<tr><td>L11</td><td>Free floor plan (navmesh) in Rounds 1–7</td><td><span class="chip diff">partly</span> ATLAS-planner arm removes it</td></tr>
+<tr><td>L12</td><td>Memory claim on one trajectory</td><td><span class="chip lim">not reproduced</span> on the paper's poses</td></tr>
+<tr><td>L13</td><td>Our exploration gives up early with ATLAS's planner</td><td><span class="chip lim">open</span> 26/96 early; v4 running</td></tr>
+<tr><td>L14</td><td>Part 1 scored at 2 m</td><td><span class="chip same">measured</span> at 1 m: 11% vs 39%, p = 0.0007</td></tr>
+<tr><td>A87</td><td>Runs not deterministic across nodes</td><td><span class="chip lim">open</span> noise repeat proposed</td></tr>
+<tr><td>Look-alikes</td><td>Armchair → sofa, desk monitor → TV</td><td><span class="chip lim">known</span> ~55% of wrong candidates still get "yes"</td></tr>
+</table></div>
+</div>
+
+<div class="read">
+<h2 id="numbers">20. Numbers to remember</h2>
+<div class="figs" style="margin-bottom:16px">
+<div><b>25 → 83%</b><span>apartment, Round 5</span></div>
+<div><b>+35 pts</b><span>3 unseen houses, p = 0.0002</span></div>
+<div><b>0.75 / 0.76</b><span>crop AUC, LLaVA 0.5B / 7B</span></div>
+<div><b>−54%</b><span>steps with map reuse</span></div>
+<div><b>+44 pts</b><span>HM3D 00824, p = 0.008</span></div>
+<div><b>0.013</b><span>CLIP at "rest" answers (blind spot)</span></div>
+<div><b>0.89</b><span>gap closed by LLM words</span></div>
+<div><b>+19 pts</b><span>words, 7 houses, p &lt; 0.0001</span></div>
+<div><b>12 → 29%</b><span>official, follower arm</span></div>
+<div><b>5 → 20%</b><span>official, ATLAS planner</span></div>
+<div><b>0.59</b><span>paper's competitive ratio (robot)</span></div>
+<div><b>14–17 GB</b><span>our stack peak; robot card 20 GB</span></div>
+</div>
+</div>
+
+<div class="read">
+<h2 id="qa">21. Questions you will be asked</h2>
+<details><summary>"Isn't this just reproducing a paper?"</summary><p>No. The reproduction is section 15, and parts of it fail. The contribution is measuring what the paper never measured (how often its stop is right), a stop rule that raises success by 35 points in unseen houses and 15–18 points on the official benchmark, and the finding that a bigger checker does not help.</p></details>
+<details><summary>"Your agent uses the navmesh. Isn't that cheating?"</summary><p>In Rounds 1–7, yes, it gets a free floor plan, and we say so (L11). Both rules get it equally, so the comparison is fair, but absolute numbers are optimistic. The official benchmark's second arm uses ATLAS's own planner on the robot's own map: both rules score lower (5% and 20%) and ours still wins by 15 points.</p></details>
+<details><summary>"Is the gain just from driving closer?"</summary><p>Possibly in part, and we are testing it: <code>paperfinal</code> = the paper's check + our drive (A86, running). In Part 1 the paper's failures were mostly wrong objects (false stops 50–89%), which driving closer cannot fix, so we predict at least half the gap remains.</p></details>
+<details><summary>"Why are the official numbers so low compared with VLFM's 63.6%?"</summary><p>Different subset (96 episodes, single-floor houses), different camera (ATLAS's 320×240 at 1.25 m), 10° turns, ATLAS's exploration (which it does not really have), and the 0.1 m view-point rule. The fair comparison is VLFM ported to our exact episodes, which is running.</p></details>
+<details><summary>"Why not a bigger VLM?"</summary><p>Measured: 7B has the same crop AUC (0.76 vs 0.75), needs 16 GB, ran out of memory next to the map, and changed 2 of 54 episodes' decisions in replay.</p></details>
+<details><summary>"How do you know the thresholds weren't tuned on the test houses?"</summary><p>They were set in Rounds 4–5 in the apartment and never changed. Abstract tasks, answer lists, LLM words and the τ for the filter were frozen in files before their runs, with predictions written first.</p></details>
+<details><summary>"Did you train anything?"</summary><p>No. Every model is used as downloaded. The only fitted value is τ = 0.439 for the word filter, chosen on one house and applied unchanged to the held-out six.</p></details>
+<details><summary>"What did you fail to reproduce?"</summary><p>Table 6's memory numbers on the paper's stated poses, even after matching the 10 m radius: 2 m and 5 m are close, no-submaps is lower than the paper. The paper's densification and input settings are not stated, so the cause is open.</p></details>
+<details><summary>"Are your runs deterministic?"</summary><p>No (found 1 Dec, A87). GPU optimization and 4-bit inference are not bit-exact across nodes. The paired tests remain valid; a repeat to measure the noise is proposed.</p></details>
+<details><summary>"What would you do next?"</summary><p>Finish the A86 ablation and VLFM comparison; fix exploration (L13); measure run-to-run noise; multi-floor houses with 3D success; per-task generated look-alike lists; a robot-only word pipeline (1.5B lists and scores).</p></details>
+
+<h2 id="files">22. Where everything lives</h2>
+<div class="scroll"><table>
+<tr><th>What</th><th>Where</th></tr>
+<tr><td>Round-by-round write-up</td><td><code>docs/rounds.md</code></td></tr>
+<tr><td>Every problem and fix (A1–A89)</td><td><code>docs/engineering_log.md</code></td></tr>
+<tr><td>Single source of numbers</td><td><code>docs/claims.md</code> (<code>scripts/build_claims.py</code>)</td></tr>
+<tr><td>Limitations and fidelity table</td><td><code>docs/limitations_and_extensions.md</code></td></tr>
+<tr><td>Stop-rule design and related work</td><td><code>docs/stop_rule_design.md</code></td></tr>
+<tr><td>Published baselines (VLFM, CLOSER)</td><td><code>docs/published_baselines.md</code></td></tr>
+<tr><td>Current jobs</td><td><code>docs/RESUME_HERE.md</code></td></tr>
+<tr><td>Port code</td><td><code>atlas_sim/</code> (mapper, agent, planner, semantics, vlm, local_planner)</td></tr>
+<tr><td>Runners</td><td><code>scripts/run_eval.py</code>, <code>run_objectnav.py</code>, <code>reproduce_atlas.py</code>, <code>run_vlfm.py</code></td></tr>
+<tr><td>Figures</td><td><code>outputs/plots/</code>; demo videos <code>docs/presentation/demo_videos/</code></td></tr>
+<tr><td>Deck</td><td><code>docs/presentation/talk/index.html</code></td></tr>
+</table></div>
+<p class="small muted" style="margin-top:28px">Built 1 Dec 2026 from the project's docs and result files. Results of jobs 18723–18742 are not included; they were still running.</p>
+</div>
+</div>
+</main>
