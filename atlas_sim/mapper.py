@@ -39,10 +39,15 @@ SLAM = dict(
 class AtlasMapper:
     def __init__(self, intrinsics, width, height, pca_path, pca_dim=24, max_depth=5.0, height_filter=1.0,
                  submap_distance=2.0, local_map_radius=6.0, region_rel_th=0.3, object_rel_th=0.5,
-                 max_frames=3000, contrastive=False, lfm=None):
+                 max_frames=3000, contrastive=False, lfm=None, densify_scope="loaded"):
         assert pca_dim % FEAT_CHUNK == 0, f"pca_dim must be a multiple of {FEAT_CHUNK}"
         self.W, self.H, self.pca_dim = width, height, pca_dim
         self.max_depth, self.height_filter, self.max_frames = max_depth, height_filter, max_frames
+        # densify_scope (A95): "loaded" = upstream, new Gaussians only where ALL GPU-resident Gaussians leave the image
+        # uncovered; "submap" = only the CURRENT submap's Gaussians count, so a revisit (new submap) is mapped again even
+        # if older submaps still on the GPU cover it. Used only to test the Table 6 "no submaps" reading.
+        assert densify_scope in ("loaded", "submap")
+        self.densify_scope = densify_scope
         self.contrastive = contrastive   # Round 4 (ours): score task vs. indoor confusers, not only vs. background
         fx, fy, cx, cy = intrinsics
         self.K = torch.tensor([[fx, 0, cx], [0, fy, cy], [0, 0, 1]], device="cuda", dtype=torch.float32)
@@ -218,8 +223,15 @@ class AtlasMapper:
             self.params[k] = torch.zeros(n, device="cuda")
 
     def _render_depth_sil(self, data):
-        tg = transform_to_frame(self.params, data["id"], gaussians_grad=False, camera_grad=False)
-        rv = transformed_params2depthplussilhouette(self.params, data["w2c"], tg)
+        prm = self.params
+        if self.densify_scope == "submap":
+            n = prm["means3D"].shape[0]
+            keep = prm["submap_id"].detach() == float(data["submap_id"])
+            if not bool(keep.any()):        # a brand-new submap: nothing of it yet, so the whole frame is uncovered
+                return torch.zeros(3, self.H, self.W, device="cuda")
+            prm = {k: (v[keep] if v.shape[0] == n and k not in ("cam_unnorm_rots", "cam_trans") else v) for k, v in prm.items()}
+        tg = transform_to_frame(prm, data["id"], gaussians_grad=False, camera_grad=False)
+        rv = transformed_params2depthplussilhouette(prm, data["w2c"], tg)
         depth_sil, _, _ = Renderer(raster_settings=data["cam"])(**rv)
         return depth_sil
 

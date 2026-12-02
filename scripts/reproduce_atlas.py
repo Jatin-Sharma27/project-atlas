@@ -56,6 +56,9 @@ p.add_argument("--hovsg-poses", default="data/hovsg_poses/00824-Dd4bFSTQ8gi.txt"
 p.add_argument("--pca", default=os.path.join(atlas_sim.ROOT, "third_party", "atlas", "models", "ipca_coco_indoor_24.pt"))
 p.add_argument("--local-map-radius", type=float, default=5.0,
                help="submaps within this distance stay on the GPU; paper Table 2: R_map = 10 m (code default 5 m)")
+p.add_argument("--table6-runs", nargs="+", default=["2m:2", "5m:5", "none:1e9"],
+               help="name:submap_distance[:local_map_radius[:densify_scope]]; A95 test: none_remap:2:1e9:submap = 2 m "
+                    "submaps that are never offloaded, densified against the current submap only")
 p.add_argument("--out", default="outputs/repro")
 args = p.parse_args()
 PARTS = set(args.parts)
@@ -265,11 +268,12 @@ if NEED_MAP:
                   if i not in local and s.params is not None)
         return int(m.params["means3D"].shape[0]) + int(off)
 
-    def run_map(submap_distance, keep=False, eval_every=0):
+    def run_map(submap_distance, keep=False, eval_every=0, radius=None, scope="loaded"):
         """Map every frame; returns stats (+ the mapper if keep). eval_every > 0: render checks on the way."""
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
-        m = AtlasMapper(INTR, W, H, pca_path=args.pca, local_map_radius=args.local_map_radius,
+        radius = args.local_map_radius if radius is None else radius
+        m = AtlasMapper(INTR, W, H, pca_path=args.pca, local_map_radius=radius, densify_scope=scope,
                         submap_distance=submap_distance, max_frames=len(frames) + 5, lfm=lfm)
         times, mem, n_local, n_total, ev = [], [], [], [], []
         dev_used = []        # whole-device use (CUDA context + allocator cache + everything): what nvidia-smi shows
@@ -296,7 +300,8 @@ if NEED_MAP:
                           f"total {n_total[-1]}  submaps {len(m.submap_manager.submaps)}", flush=True)
             st = {"ok": True, "peak_alloc_gb": round(torch.cuda.max_memory_allocated() / 2 ** 30, 2),
                   "peak_reserved_gb": round(torch.cuda.max_memory_reserved() / 2 ** 30, 2),
-                  "device_used_max_gb": round(max(dev_used), 2), "local_map_radius_m": args.local_map_radius,
+                  "device_used_max_gb": round(max(dev_used), 2), "local_map_radius_m": radius,
+                  "submap_distance_m": submap_distance, "densify_scope": scope,
                   "map_params_on_gpu_gb_end": round(param_bytes(m.params) / 2 ** 30, 3),
                   "time_per_frame_s_median": round(float(np.median(times)), 3),
                   "time_per_frame_s_mean": round(float(np.mean(times)), 3),
@@ -366,9 +371,11 @@ if NEED_MAP:
     # ------------------------------------------------------------------------------------------------------------
     if want("table6") or want("time"):
         RES["table6"] = {}
-        for name, sd in (("2m", 2.0), ("5m", 5.0), ("none", 1e9)):
-            print(f"== Table 6 run: submaps {name}", flush=True)
-            st, _ = run_map(sd)
+        for spec in args.table6_runs:
+            name, *v = spec.split(":")
+            sd, rad, scope = float(v[0]), (float(v[1]) if len(v) > 1 else None), (v[2] if len(v) > 2 else "loaded")
+            print(f"== Table 6 run: submaps {name} (distance {sd}, radius {rad or args.local_map_radius}, densify {scope})", flush=True)
+            st, _ = run_map(sd, radius=rad, scope=scope)
             RES["table6"][name] = st
             print(f"   -> {({k: v for k, v in st.items() if 'trace' not in k})}", flush=True)
             save()
@@ -446,6 +453,52 @@ if NEED_MAP:
                 iou, acc, freq = inter / np.maximum(union, 1), inter / np.maximum(cnt, 1), cnt / cnt.sum()
                 res3[name] = {"classes": len(ks), "mIoU": round(float(iou.mean()), 3), "mAcc": round(float(acc.mean()), 3),
                               "F-mIoU": round(float((freq * iou).sum()), 3)}
+            # --- the same map scored with HOV-SG's ScanNet protocol (A96; what the paper's Table 4 follows, "[9]"):
+            # hovsg/labels/label_constants.py SCANNET_LABELS_20 (+ background), application/eval/evaluate_sem_seg.py:
+            # every GROUND-TRUTH point takes the majority label of its 5 nearest predicted points (BallTree kNN), and
+            # wall / floor / door / window / background are ignored (ignore = [0, 1, 7, 8, 20]); hovsg/utils/metric.py.
+            # Differences that remain: HM3D 00824, not the 5 ScanNet scenes; GT points are back-projected semantic-camera
+            # pixels on a 2 cm grid instead of ScanNet mesh vertices; HM3D's categories are mapped to the 20 by hand.
+            S20 = ["wall", "floor", "cabinet", "bed", "chair", "sofa", "table", "door", "window", "bookshelf", "picture",
+                   "counter", "desk", "curtain", "refrigerator", "shower curtain", "toilet", "sink", "bathtub", "furniture"]
+            TO20 = {"wall": "wall", "wall panel": "wall", "floor": "floor", "rug": "floor", "carpet": "floor",
+                    "cabinet": "cabinet", "kitchen cabinet": "cabinet", "kitchen lower cabinet": "cabinet",
+                    "bathroom cabinet": "cabinet", "wardrobe": "cabinet", "refrigerator cabinet": "cabinet",
+                    "bed": "bed", "chair": "chair", "dining chair": "chair", "desk chair": "chair", "sofa chair": "chair",
+                    "stool": "chair", "couch": "sofa", "sofa": "sofa", "table": "table", "dining table": "table",
+                    "door": "door", "window": "window", "shelf": "bookshelf", "bookshelf": "bookshelf", "rack": "bookshelf",
+                    "picture": "picture", "painting": "picture", "kitchen counter": "counter", "counter": "counter",
+                    "desk": "desk", "curtain": "curtain", "shower curtain": "shower curtain", "refrigerator": "refrigerator",
+                    "toilet": "toilet", "sink": "sink", "bathtub": "bathtub", "bench": "furniture", "podium": "furniture"}
+            BG = len(S20)                                                   # id 20 = background / unmapped
+            g20 = np.array([S20.index(TO20[cats[k]]) if cats[k] in TO20 else BG for k in range(len(cats))])[L]
+            key = np.floor(P / 0.02).astype(np.int64)                       # ~mesh-vertex density: one point per 2 cm cell
+            _, first = np.unique(key, axis=0, return_index=True)
+            Pg, Gg = P[first], g20[first]
+            set_vocabulary(lfm, S20[0], S20[1:])                            # CLIP prompts ["background", *S20]
+            E = F.normalize(lfm.clipdino.model.clip_backbone.decode_head.class_embeddings.float(), dim=1)  # row 0 = background
+            def dec20(f24):
+                return (F.normalize(f24 @ V + MEAN, dim=1) @ E.T).argmax(1)
+            p20 = torch.cat([dec20(feats[i:i + 200000]) for i in range(0, len(feats), 200000)]).cpu().numpy()
+            p20 = np.where(p20 == 0, BG, p20 - 1)                           # background row -> id 20
+            from sklearn.neighbors import BallTree
+            _, nn = BallTree(means.cpu().numpy()).query(Pg, k=5)
+            votes = p20[nn]
+            pg = np.array([np.bincount(v, minlength=BG + 1).argmax() for v in votes])
+            keep = ~np.isin(Gg, [0, 1, 7, 8, BG])
+            gk, pk = Gg[keep], pg[keep]
+            ks = [k for k in range(BG) if (gk == k).any()]
+            t = np.array([(gk == k).sum() for k in ks])
+            nii = np.array([((gk == k) & (pk == k)).sum() for k in ks])
+            nji = np.array([(pk == k).sum() for k in ks])
+            iou = nii / np.maximum(t + nji - nii, 1)
+            res3["hovsg_scannet20"] = {"classes": [S20[k] for k in ks], "points": int(keep.sum()),
+                                       "mIoU": round(float(iou.mean()), 3), "mAcc": round(float((nii / t).mean()), 3),
+                                       "F-mIoU": round(float((t * iou).sum() / t.sum()), 3),
+                                       "pixel_acc": round(float(nii.sum() / t.sum()), 3),
+                                       "per_class_iou": {S20[k]: round(float(x), 3) for k, x in zip(ks, iou)},
+                                       "note": "HOV-SG ScanNet protocol on HM3D 00824 (A96)"}
+            print("seg3d hovsg_scannet20:", res3["hovsg_scannet20"], flush=True)
             RES["seg3d"] = {"gaussians_scored": int(okk.sum()), "gaussians_total": int(len(okk)), **res3}
             print("seg3d:", RES["seg3d"], flush=True)
             save()
@@ -524,10 +577,10 @@ L = ["# Reproducing ATLAS (arXiv 2502.20386v2) in simulation, HM3D 00824", "",
      f"GPU used: {RES.get('gpu')} (paper's robot: RTX 4000 Ada SFF, 20 GB). Trajectory: {RES.get('trajectory')}.", "",
      "| paper result | paper | ours | comparable? |", "|---|---|---|---|"]
 t6 = RES.get("table6", {})
-for k in ("2m", "5m", "none"):
+for k in t6:
     if k in t6:
         x = t6[k]
-        L.append(f"| Table 6 GPU memory, {k} submaps | {RES['paper']['table6_gb'][k]} GB | "
+        L.append(f"| Table 6 GPU memory, {k} submaps | {RES['paper']['table6_gb'].get(k.split('_')[0], '-')} GB | "
                  + (f"{x.get('device_used_max_gb', '-')} GB whole GPU, {x['peak_alloc_gb']} GB PyTorch peak ({x['gaussians_total_end']:,} Gaussians, "
                      f"{x['gaussians_on_gpu_max']:,} max on GPU, {x['submaps']} submaps)"
                     if x.get("ok") else x.get("note")) + " | verdict in docs/claims.md |")
@@ -541,8 +594,11 @@ if "render" in RES:
         L.append(f"| 2D mIoU from map renders, {kind} | 0.30 (5 outdoor classes) | {x['seg2d']['mIoU']} ({x['seg2d']['classes']} classes; objects only "
                  f"{x['seg2d']['mIoU_objects_only']}) | metric yes, classes no |")
 if "seg3d" in RES:
-    for name in ("all classes", "objects only (no wall/floor/ceiling/frames)"):
+    for name in ("all classes", "objects only (no wall/floor/ceiling/frames)", "hovsg_scannet20"):
+        if name not in RES["seg3d"]:
+            continue
         x = RES["seg3d"][name]
+        x = {**x, "classes": len(x["classes"]) if isinstance(x["classes"], list) else x["classes"]}
         L.append(f"| 3D segmentation (Table 4 left), {name} | 0.15 / 0.27 / 0.16 (ScanNet) | {x['mIoU']} / {x['mAcc']} / {x['F-mIoU']} "
                  f"({x['classes']} classes) | metric yes, dataset no (ScanNet needs a licence) |")
 if "fig15" in RES:
@@ -569,12 +625,13 @@ try:
     import matplotlib.pyplot as plt
     if t6:
         fig, ax = plt.subplots(1, 2, figsize=(12, 4))
-        for k, col in (("2m", "#2a78d6"), ("5m", "#1baf7a"), ("none", "#eb6834")):
+        for k, col in (("2m", "#2a78d6"), ("5m", "#1baf7a"), ("none", "#eb6834"), ("none_remap", "#8a5cc7")):
             if t6.get(k, {}).get("ok"):
                 tr = t6[k]["mem_trace_gb"]
-                ax[0].plot(np.arange(len(tr)) * 10, tr, color=col, label=f"{k} submaps (peak {t6[k]['peak_alloc_gb']} GB; paper {RES['paper']['table6_gb'][k]})")
+                ax[0].plot(np.arange(len(tr)) * 10, tr, color=col, label=f"{k} submaps (peak {t6[k]['peak_alloc_gb']} GB; paper {RES['paper']['table6_gb'].get(k.split('_')[0], '-')})")
                 ax[1].plot(np.arange(len(tr)) * 10, t6[k]["gaussians_local_trace"], color=col, label=f"{k}: on GPU")
-        ax[1].plot(np.arange(len(t6['2m']["gaussians_total_trace"])) * 10, t6["2m"]["gaussians_total_trace"], color="#151a24", ls="--", label="total in map (2m)")
+        if t6.get("2m", {}).get("ok"):
+            ax[1].plot(np.arange(len(t6['2m']["gaussians_total_trace"])) * 10, t6["2m"]["gaussians_total_trace"], color="#151a24", ls="--", label="total in map (2m)")
         ax[0].axhline(20, color="#c0353f", ls=":", lw=1)
         ax[0].text(5, 20.3, "robot GPU: 20 GB (RTX 4000 Ada SFF)", color="#c0353f", fontsize=8)
         ax[0].set_ylabel("GPU memory allocated (GB)")
