@@ -670,3 +670,57 @@ follower), which Part 1's 2 m rule counted.
 gives up early in about a quarter of our-rule runs with part of the house unseen (A84, L13), so that arm understates
 what ATLAS plus a good explorer would do; both rules share the same explorer, so the comparison between rules is
 paired and fair. GPU: 24 GB MIG slices; two episodes needed more than 24 GB (A80, A84).
+
+## Plan item 2: our stop check inside VLFM (pre-registered 3 Dec 2026, before any run)
+
+**Question.** Our check beat ATLAS's check inside two weak explorers (pooled +14 pts, p = 1.1e-5). Does it still help
+a stronger navigator? VLFM (ported) gets 45/96 = 47% on the same 96 official HM3D ObjectNav v2 val episodes.
+
+**Arms (same 96 episodes, paired).** `vlfm` = existing run (jobs 18736-39 + 19345, `outputs/vlfm/`), unchanged.
+`vlfm+ours` = `scripts/run_vlfm.py --check ours` (`outputs/vlfm_ours/`): before VLFM may stop at its target,
+LLaVA-OneVision 0.5B (4-bit, as ObjectNav) is asked "Is there a <word> in this image?" about a crop covering ~3 m of
+scene around VLFM's own detection mask, from <= 3 m. First look < 0.3 or mean of 2 looks <= 0.5 -> spot rejected
+(deleted from VLFM's object map, ignored within 1 m); else confirmed and VLFM drives on and stops as usual. If VLFM
+stops with its target not in view within 3 m, its stop stands (logged as unverified).
+Deviations from our ObjectNav rule, forced by VLFM: candidate = VLFM's detection, not a CLIP-map region; 2nd look =
+next frame with the target in view (VLFM keeps moving), not a 10-degree turn; crop scaled to 640x480.
+
+**Metric and test.** Official success (STOP within 0.1 m of a goal view point, 500 steps) and SPL; paired McNemar on
+the 96 episodes, 95% cluster-bootstrap CI over houses; decisions analysed with the logged ground-truth distance.
+
+**Predictions (written before running).**
+1. Ceiling: VLFM's 51 failures are 24 stops 0.1-1 m short (right object, success radius), 11 at the wrong place and
+   16 out of steps. A stop check can only fix the 11, so the gain is at most +11 pts.
+2. Expected: wrong-place stops 11 -> <= 6; real finds wrongly rejected <= 4; out-of-steps rises (rejections cost
+   steps). Net change in [-4, +7] pts; not significant at 96 episodes is the most likely outcome.
+3. Claim rule: "our check transfers to VLFM" only if McNemar p < 0.05 with more wins than losses. Otherwise we report
+   it as not shown, with the decision analysis (which rejections hit real vs wrong objects).
+
+**Item 2 smoke tests (00824, 2 episodes each).** 19932: VLFM's venv has transformers 4.26 (no LLaVA-OneVision) ->
+LLaVA moved to a worker process on the atlas env (`scripts/llava_worker.py`). 19940: the worker was started with
+`sys._base_executable`, which still points into the venv -> use the interpreter's real path. 19944: worker up (4-bit
+nf4); our check crashed (KeyError 'robot_xy') because VLFM empties its observation cache at the end of each step ->
+keep the position when VLFM caches it. 20021: both episodes ran, outcomes identical to plain VLFM (chair: wrong-place stop 4.06 m from goal, LLaVA said yes 0.93 and 0.95 at 1.6 and 1.3 m; sofa: never stopped). Gap found: at its stop VLFM is ~0.9 m away and the target was out of view, so the check passed without deciding. **Amendment (4 Dec, before the full run):** at a stop with the target out of view, decide on the looks already taken of the same candidate (within 1 m); only a candidate never seen within 3 m keeps VLFM's stop unchecked. Ceiling, prediction and claim rule unchanged.
+
+**Item 2 result (jobs 20091-92, 4 Dec).** VLFM + our check 46/96 (48%) vs VLFM 45/96 (47%) on the same episodes:
++1 pt [+0, +3], won 1 / lost 0, McNemar p = 1.0. Inside the predicted range (-4 to +7); below the claim rule, so **no
+claim**: our check does not improve VLFM. Why: LLaVA said yes on 153 of 154 looks. Of VLFM's 11 wrong-place stops, it
+rejected 1 (that episode then succeeded), confirmed 6 with P(yes) >= 0.90, and could not check 4 (target out of view,
+or nothing in VLFM's map). The confirmed ones are real objects of the asked category that are not the episode's goal
+instances, which a yes/no presence question cannot separate. It never rejected a real find (A103).
+
+## Plan item 3: LLM words on a blind answer key (pre-registered 3 Dec 2026, before any labelling)
+
+**Problem.** "LLM words help abstract tasks" (+19 pts, 7 houses) is set aside because we wrote both the method and the
+answer key (`scripts/propose_answers.py`). **Fix, in order:**
+1. Two team members who have not seen our key or results label all 325 object categories of the 8 houses for the 8
+   frozen tasks (`labelling/`, instructions and fixed rules in `labelling/README.md`). No GPU.
+2. Re-score all 528 logged episodes (7 houses x 4 variants) with their key: `scripts/rescore_abstract.py`. The
+   re-scorer reproduces all 528 logged outcomes with our old key (`--check-old`, 3 Dec). Claim key = both said Y;
+   sensitivity = either said Y; agreement = Cohen's kappa per task.
+3. Only if the gain survives step 2: three paraphrased decomposition prompts (written and frozen before running) and a
+   repeat run, on the 7 held-out houses (~9 GPU-h, asked separately).
+
+**Claim rule.** "LLM words help" only if ours+llm vs ours stays positive with McNemar p < 0.05 under the both-Y key.
+**Prediction.** Labellers will reject some of our ACCEPT entries (e.g. "bench" for rest, "microwave" for cook) and add
+some we excluded (e.g. "radiator" for warm); the gain shrinks but stays positive (we expect +10 to +20 pts).

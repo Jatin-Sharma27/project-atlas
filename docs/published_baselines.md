@@ -51,7 +51,7 @@ every number.
 | Camera | Habitat ObjectNav default | ATLAS's camera: 320×240, 90° field of view, 1.25 m high |
 | Actions | 0.25 m forward, 30° turns | 0.25 m forward, 10° turns |
 | Movement | the method's own planner | Habitat's navmesh follower (privileged, A31); a second arm uses ATLAS's own local planner on its own map, with frontier exploration (`atlas_sim/local_planner.py`) |
-| Seeds | CLOSER: 3 seeds | 1 run per episode; runs are NOT deterministic across GPU nodes (A87: 4 of 8 test episodes changed outcome between two identical runs), so each paired result carries run-to-run noise (A90) |
+| Seeds | CLOSER: 3 seeds | 1 run per episode; runs are NOT deterministic across GPU nodes (A87: 4 of 8 test episodes changed outcome between two identical runs), so each paired result carries run-to-run noise (A90). Measured on an identical rerun of 2 houses (jobs 19333/34): 11 of 48 outcomes flipped (23%), both ways; the paired result held (8 / 0 -> 8 / 1). Headline pooled over 3 runs (A93) |
 
 So our numbers will be a **reference point, not a ranking**: a different episode subset, camera and movement. A
 fair head-to-head needs VLFM run on our exact 96 episodes, which is the port below.

@@ -1,7 +1,8 @@
 #!/bin/bash
 # VLFM (ported, see scripts/run_vlfm.py) on the official HM3D ObjectNav v2 val episodes used by hpc/objectnav.sbatch.
 # Starts VLFM's four model servers (GroundingDINO, BLIP-2 ITM, MobileSAM, YOLOv7) on this job's GPU slice, then runs
-# the policy. --export: HOUSES (space-separated scene folders), LIMIT (episodes per house, 0 = all), OUTROOT.
+# the policy. --export: HOUSES (space-separated scene folders), LIMIT (episodes per house, 0 = all), OUTROOT,
+# EXTRA (more run_vlfm.py flags, e.g. EXTRA="--check ours" for plan item 2).
 # Smoke test: sbatch --time=00:15:00 --export=ALL,HOUSES=00824-Dd4bFSTQ8gi,LIMIT=2 hpc/vlfm_eval.sbatch
 #SBATCH --job-name=atlas-vlfm
 #SBATCH --partition=rtx
@@ -51,7 +52,7 @@ if [ "$up" -ne 4 ]; then tail -n 30 "$TMPDIR"/servers/*.log; exit 1; fi
 set +e
 for SCENE in $HOUSES; do
   "${RUN[@]}" python scripts/run_vlfm.py --scene "$SCENE" --steps "${STEPS:-500}" --limit "${LIMIT:-0}" \
-      --out "${OUTROOT:-outputs/vlfm}/$SCENE"
+      --out "${OUTROOT:-outputs/vlfm}/$SCENE" ${EXTRA:-}
 done
 nvidia-smi --query-gpu=memory.used --format=csv || true
 echo "== vlfm done"
