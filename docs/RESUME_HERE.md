@@ -1,4 +1,64 @@
-# Resume here (updated 2 Dec 2026)
+# Resume here (updated 3 Dec 2026, late)
+
+## Plan after Replica (proposed 3 Dec, not approved yet): every claim on a solid base
+
+Rule for every claim: protocol + predictions frozen in docs/rounds.md BEFORE the run; same episodes for all arms
+(paired test); >= 2 independent runs or held-out data; numbers only from JSON via scripts/build_claims.py.
+
+| # | Claim | Now | Missing | Action | GPU |
+|---|---|---|---|---|---|
+| 0 | A101: set_task does not damage navigation maps | open | which call matters | job 19930 (running) | 0.3 h |
+| 1 | Replica: ATLAS's released 24-d PCA collapses 3D labels | 2 of 8 scenes | the other 6 (HOV-SG averages 8) | 6 scenes, released + leave-one-out 24-d refit | ~4 h |
+| 2 | Our stop check beats ATLAS's (ObjectNav, 96 eps) | pooled 3 runs, p = 1e-5 | only inside weak explorers (VLFM 47% vs ours 22%) | our check inside VLFM, same 96 eps, VLFM-own-stop vs ours | ~8 h |
+| 3 | LLM object words help abstract tasks | SET ASIDE (+19 pts) | answers judged by our own rule; one prompt; one run | answers labelled blind by 2 people (kappa); 3 prompts; repeat run; 7 held-out houses | ~9 h |
+
+## 3 Dec (late): A101, set_task changes ATLAS's map (cause open)
+
+- Video run 19510 mapped worse because of set_task, not rendering (job 19886): 5 cm coverage 35.8% -> 21.2% (room0, 300 frames).
+- Not features (CPU probe 19897: bit-identical), not relevancy, not RNG (job 19911: seeds 1-3 all 35.8%; RNG-protected switch 20.9%).
+- A101c (job 19930): the single set_task BEFORE the first map step causes it (21.2% vs 35.7% from frame 60 on); GPU
+  features bit-identical; each rebuild leaks ~1 GB. Navigation maps are built in this state (stop-rule comparisons
+  unaffected; reproduction numbers unaffected). Mechanism open.
+- Plan item 2: `run_vlfm.py --check ours` (LLaVA via `scripts/llava_worker.py`, atlas env); smokes 19932/19940/19944
+  failed (old transformers; venv interpreter path; VLFM clears robot_xy each step), all fixed; 20021 runs
+  (same outcomes as VLFM on 2 eps); out-of-view-stop amendment added. FULL RUN DONE (20091-92, A103): 46/96 vs
+  45/96, +1 pt, p = 1.0: no effect (LLaVA says yes to VLFM's wrong stops: real objects, wrong instance). Deck/Q&A/guide updated. Full run (96 eps, ~6-8 GPU-h) needs the user's OK.
+- Plan item 3: blank sheets `labelling/labeller_{A,B}.csv` + README; `scripts/rescore_abstract.py` (reproduces 528/528
+  with the old key). Waiting for two blind labellers.
+
+## 3 Dec (morning): Replica benchmark DONE, 2 scenes (A98, job 19510)
+
+- ATLAS port on Replica room0 / office0, HOV-SG's Table I protocol: mIoU 0.015 / 0.013 (HOV-SG 0.231, ConceptFusion 0.10).
+  Geometry aligned (6 mm; ~90% of GT within 20 cm); one predicted class dominates the map; only 'table' scores.
+- JSON + label images in `outputs/replica/`; videos on `D:\ProjectAtlas_data
+eplica\{room0,office0}ideo.mp4`.
+- Jobs 19506 (cv2 non-contiguous array) and 19509 (background not first) failed and were fixed (A98 failures 6, 7).
+- Diagnostic DONE (A99, job 19534, 51 min): the paper's 24-d PCA is the cause. Same points: 512-d mIoU 0.157 / 0.091,
+  24-d 0.020 / 0.011 (~8x); 24-d calls 75% of points 'picture'. Map = raw 24-d frames (mapping adds no loss); vocabulary
+  and background prompt minor. JSON in `outputs/replica_diag/`. Updated: log A98/A99, claims, deck slide 12,
+  Q&A, complete study guide (local + live).
+- PCA refit DONE (A100, jobs 19672 preempted + 19737): map with a 24-d basis fit on the other Replica scene: mIoU / F-mIoU
+  0.032 / 0.111 vs released 0.016 / 0.023 (2x / ~5x), still below ConceptFusion (0.10 / 0.18). Best at feature level:
+  Habitat refit 48-d (0.067 / 0.213 mean) vs 512-d 0.124 / 0.316. Files `outputs/replica_pca*`, `models/pca_replica_from_*`
+  (cluster). Possible next: our Habitat/Replica PCA refit or 48-d
+  on Replica (ask first); other 6 scenes not run.
+
+## 3 Dec (early): job 19440 DONE (A95, A96); docs updated + republished
+
+- A96, paper's scoring on HM3D: mIoU / mAcc / F-mIoU 0.075 / 0.151 / 0.085 vs paper 0.15 / 0.27 / 0.16 (ScanNet): about half.
+  68-class score repeats (0.022). Bed 0.70; chair, sofa 0.
+- A95, re-map test: 5 m 3.46 M Gaussians, 19.65 GB; 2 m out of memory at frame 1,055. Paper's 16.32 GB lies between
+  our two readings: Table 6 stays NOT REPRODUCED (bracketed). Claims rebuilt; deck slide 12, Q&A, study guide republished.
+- Next proposed: the same benchmark on Replica (HOV-SG's other dataset, published baseline numbers there).
+
+## 2 Dec (night): noise repeat DONE; A95/A96 job 19440 queued (Jatin)
+
+- Noise repeat (19333/34, Prasham): 11 of 48 outcomes flipped (23%), both ways; paired 8 / 0 -> 8 / 1 (p 0.039).
+  Written into A90, slide 17, journey, study guide, published_baselines. JSON in `outputs/objectnav_atlaslp_v3_repeat/`.
+- Job 19440 (`hpc/repro_a95_a96.sbatch`, Jatin's account, user-approved): A96 seg3d with HOV-SG's ScanNet-20 protocol
+  on HM3D -> `outputs/repro_seg20/repro.json` (`seg3d.hovsg_scannet20`); A95 Table 6 'none_remap' (2 m / 5 m submaps,
+  never offloaded, densify vs current submap) -> `outputs/repro_hovsg_remap/repro.json`. Paper target: 16.32 GB, ~2.6 M.
+  Then update A95/A96, claims (`scripts/build_claims.py`), Q&A Table 4 answer, study guide, deck if the story changes.
 
 ## 2 Dec (evening): VLFM DONE on matched episodes (A94); everything updated
 
@@ -77,10 +137,14 @@ exported and GPU request missing on general QOS. Fix + resubmit only after askin
 
 - Journey (stations 0-10): https://claude.ai/artifact/Ta2b8yViTexQjpv95nGBcJ
 - Q&A sheet: https://claude.ai/artifact/1jxk9SdaCUtNDZKueXcttV
-- Study guide: https://claude.ai/artifact/8g52e1P9PF4BohxEoDq7gT
+- Study guide (older, 29 Nov): https://claude.ai/artifact/8g52e1P9PF4BohxEoDq7gT
+- Complete study guide (current, from study_guide_complete.html): https://claude.ai/artifact/EUfWJxTT3vVQiWW3FTxU7v
+- Talk deck (from deck_v2/index.html): https://claude.ai/artifact/MkQVqWSHESew8mAjXiv1Hu
 - Docs page: https://claude.ai/artifact/TPgEww7pdNDWHdevBmWHJy
 
 ## Code state
 
 All committed on `main` (last commits: CLOSER citation + ablation/A85/v4 code 818e989, A86 f86dc4a, VLFM b09aa19).
 New code is off by default, so earlier results reproduce. Latest code copied to all five accounts' `~/project-atlas`.
+
+Live pages after A103 (4 Dec): deck 1796385880-2641, Q&A 1796385873-e535, complete study guide 1796385874-0610.

@@ -126,6 +126,75 @@ if H and H.get("table6"):
         + " (without submaps the map stays at ~1.2 M Gaussians, so memory does not grow as in the paper; with submaps, "
           "revisited areas are mapped again into new submaps). Memory sampled between frames ends at 4.6-4.7 GB in all "
           "three; the peaks are transient spikes within a frame's optimisation.")
+RM = load("outputs/repro_hovsg_remap/repro.json")
+if RM and RM.get("table6"):
+    t = RM["table6"]
+    def _f(k):
+        x = t.get(k, {})
+        return (f"{x['peak_alloc_gb']} GB PyTorch peak, {x['device_used_max_gb']} GB whole GPU, {x['gaussians_total_end'] / 1e6:.2f} M"
+                if x.get("ok") else f"out of memory ({x.get('note')}, {x.get('peak_alloc_gb')} GB)")
+    add(S, "Table 6 'no submaps', test of A95: submaps never offloaded, revisits re-mapped (densify vs current submap)",
+        "16.32 GB (implies ~2.64 M Gaussians)", "5 m: " + _f("none_remap5") + "; 2 m: " + _f("none_remap"),
+        "NOT REPRODUCED (bracketed)", "outputs/repro_hovsg_remap/repro.json (job 19440)",
+        "Re-mapping revisits overshoots (3.46 M Gaussians, 19.65 GB; 2 m runs out of a 24 GB slice at frame 1,055), not "
+        "re-mapping undershoots (1.31 M, 10.17 GB): the paper's row lies between our two readings, so how the authors ran "
+        "it stays unknown. The A95 memory model predicted 20.1 GB for 3.46 M Gaussians (observed 19.65), so the "
+        "memory-per-Gaussian explanation holds out of sample.")
+SG = load("outputs/repro_seg20/repro.json")
+if SG and SG.get("seg3d", {}).get("hovsg_scannet20"):
+    h, a68 = SG["seg3d"]["hovsg_scannet20"], SG["seg3d"]["all classes"]
+    best = sorted(h["per_class_iou"].items(), key=lambda kv: -kv[1])
+    add(S, "3D segmentation with the paper's protocol (HOV-SG's ScanNet-20 scoring) on HM3D 00824",
+        "0.15 / 0.27 / 0.16 (ScanNet, Table 4)", f"{h['mIoU']} / {h['mAcc']} / {h['F-mIoU']} ({len(h['classes'])} classes present)",
+        "SAME PROTOCOL, OTHER DATA", "outputs/repro_seg20/repro.json (job 19440)",
+        "HOV-SG's released scoring (20 ScanNet classes as CLIP prompts, each GT point = majority of its 5 nearest map "
+        "points, wall/floor/door/window/background ignored), HM3D categories mapped to the 20 by hand. About half the "
+        f"paper's values on all three metrics. Same map with 68 HM3D classes: {a68['mIoU']} mIoU. Best classes: "
+        + ", ".join(f"{k} {v}" for k, v in best[:4]) + "; IoU 0 for " + ", ".join(k for k, v in best if v == 0) + " (A96). Caution (A97): ATLAS's Table 4 copied the baselines in HOV-SG's "
+        "column order (mIoU, F-mIoU, mAcc) under a mIoU, mAcc, F-mIoU header, so its own 0.27 / 0.16 may also be swapped; "
+        "read as mAcc 0.16, our 0.151 matches.")
+RP = {sc: load(f"outputs/replica/{sc}/replica_eval.json") for sc in ("room0", "office0")}
+if all(RP.values()):
+    mt = {sc: r["metrics"] for sc, r in RP.items()}
+    avg = {k: round(sum(m[k] for m in mt.values()) / len(mt), 3) for k in ("mIoU", "F-mIoU", "mAcc")}
+    add(S, "3D segmentation on Replica (room0, office0) with HOV-SG's Table I protocol (ATLAS reports no Replica number)",
+        "HOV-SG 0.231 / 0.386 / 0.304; ConceptGraphs 0.18 / 0.23 / 0.30; ConceptFusion 0.10 / 0.18 / 0.17 (HOV-SG Table I, "
+        "8 scenes, mIoU / F-mIoU / mAcc)",
+        f"{avg['mIoU']} / {avg['F-mIoU']} / {avg['mAcc']} (2-scene mean; room0 {mt['room0']['mIoU']}, office0 {mt['office0']['mIoU']} mIoU)",
+        "OUR MEASUREMENT, 2 OF 8 SCENES", "outputs/replica/*/replica_eval.json (job 19510)",
+        "HOV-SG's replica scoring (all info_semantic.json classes as prompts, 5-NN majority, wall/floor/ceiling/door/window/"
+        "background ignored; metric.py unchanged). Geometry lines up (median 6 mm sequence-to-mesh; 94% / 88% of GT points "
+        "within 20 cm of a Gaussian) but one class takes most of the map in both scenes; only 'table' scores (0.26 / 0.23). "
+        "About 6% of HOV-SG's mIoU and below ConceptFusion. Cause (A99): the paper's 24-d PCA, see next row.")
+RD = {sc: load(f"outputs/replica_diag/{sc}/replica_eval.json") for sc in ("room0", "office0")}
+if all(RD.values()):
+    dg = {sc: r["diagnostic"] for sc, r in RD.items()}
+    mean = lambda key, m: round(sum(d[key][m] for d in dg.values()) / 2, 3)  # noqa: E731
+    add(S, "Replica diagnostic: same points, uncompressed 512-d vs the paper's 24-d PCA code",
+        "HOV-SG 0.231 / 0.386 / 0.304; ConceptFusion 0.10 / 0.18 / 0.17 (HOV-SG Table I)",
+        f"512-d {mean('frames_512d_all_classes', 'mIoU')} / {mean('frames_512d_all_classes', 'F-mIoU')} / "
+        f"{mean('frames_512d_all_classes', 'mAcc')}; 24-d {mean('frames_24d_all_classes', 'mIoU')} / "
+        f"{mean('frames_24d_all_classes', 'F-mIoU')} / {mean('frames_24d_all_classes', 'mAcc')} (2-scene mean)",
+        "OUR MEASUREMENT, 2 OF 8 SCENES", "outputs/replica_diag/*/replica_eval.json (job 19534)",
+        "Compression is the cause (A99): on identical points the paper's released PCA costs ~8x in mIoU and makes 'picture' "
+        "win 75% of points; reconstruction cosine 0.86 / 0.82 (paper Fig. 4: ~0.96 on ScanNet). The Gaussian map matches "
+        "the raw 24-d frames (mapping adds no loss). Vocabulary and background prompt are minor. Uncompressed features sit "
+        "between ConceptFusion and ConceptGraphs on mIoU; they are per-frame points, not ATLAS's map.")
+PT = load("outputs/replica_pca/pca_test.json")
+PM = {sc: load(f"outputs/replica_pca_map/{sc}/replica_eval.json") for sc in ("room0", "office0")}
+if PT and all(PM.values()) and all(RD.values()):
+    avg = lambda rows, k: round(sum(r[k] for r in rows) / len(rows), 3)  # noqa: E731
+    new_m = [r["metrics"] for r in PM.values()]
+    old_m = [r["metrics"] for r in RD.values()]
+    b48 = [PT["scenes"][sc]["bases"]["habitat-48"] for sc in ("room0", "office0")]
+    add(S, "Replica with a refit PCA: ATLAS's map re-built with a 24-d basis fit on the other Replica scene",
+        "HOV-SG 0.231 / 0.386 / 0.304; ConceptFusion 0.10 / 0.18 / 0.17 (HOV-SG Table I)",
+        f"map {avg(new_m, 'mIoU')} / {avg(new_m, 'F-mIoU')} / {avg(new_m, 'mAcc')} vs released PCA {avg(old_m, 'mIoU')} / "
+        f"{avg(old_m, 'F-mIoU')} / {avg(old_m, 'mAcc')} (2-scene mean)",
+        "OUR MEASUREMENT, 2 OF 8 SCENES", "outputs/replica_pca*/ (jobs 19672, 19737)",
+        "A100. Refit basis chosen before results. 2x mIoU, ~5x F-mIoU, still far below HOV-SG and ConceptFusion; 'picture' "
+        f"still ~60% of map points. Best basis at feature level (Habitat refit, 48-d): {avg(b48, 'mIoU')} / {avg(b48, 'F-mIoU')} "
+        "mIoU / F-mIoU vs 512-d 0.124 / 0.316. A better PCA helps; 24 dims stays the bottleneck.")
 add(S, "Table 3: real-robot experiments, competitive ratio 0.59 (SP) / 0.56 (GT)", "0.59 / 0.56", "-",
     "NOT REPRODUCIBLE", "paper", "Real robot, outdoor, GPS ground truth.")
 add(S, "Table 5: loop-closure-aware submap update (VIO / PGO / LiDAR)", "PSNR 12.6-14.3 dB", "-", "NOT REPRODUCIBLE",
@@ -171,19 +240,24 @@ if on:
     for name, a in on["arms"].items():
         planner, rule = name.split("/")
         PL = {"atlas": "ATLAS planner v3", "atlas_v4": "ATLAS planner v4 (paper settings + exploration fix)",
-              "navmesh": "Habitat path follower", "vlfm": "VLFM, ported to PyTorch 2.7, PyTorch attention fallback"}
+              "navmesh": "Habitat path follower", "vlfm": "VLFM, ported to PyTorch 2.7, PyTorch attention fallback",
+              "vlfm_ours": "VLFM (ported) with our stop check"}
         RL = {"paper": "paper stop rule", "paperfinal": "paper check + our final drive", "ours": "our stop rule",
-              "vlfm": "its own stop"}
+              "vlfm": "its own stop", "vlfm+ours": "its stop + our LLaVA check (plan item 2)"}
         add(S, f"Success / SPL, {PL.get(planner, planner)}, {RL.get(rule, rule)}", "-",
             f"{a['success']}/{a['episodes']} = {pct(a['sr'])} [{pct(a['sr_wilson95'][0])}, {pct(a['sr_wilson95'][1])}], "
-            f"SPL {a['spl']:.3f}", ST_AT if planner == "atlas" else ("BASELINE (ported)" if planner == "vlfm" else "OUR RESULT"), src,
+            f"SPL {a['spl']:.3f}", ST_AT if planner == "atlas" else ("BASELINE (ported)" if planner == "vlfm" else
+             "NO EFFECT (pre-registered)" if planner == "vlfm_ours" else "OUR RESULT"), src,
             (PROV if planner == "atlas" else "") + ("Whole external system (own camera, 30 deg turns, own explorer); "
-            "reference point, not a stop-rule comparison. Episodes matched to ours after A94. " if planner == "vlfm" else "") + f"{a['houses']} houses. Outcomes: " + ", ".join(f"{k} {v}" for k, v in a["outcomes"].items()))
+            "reference point, not a stop-rule comparison. Episodes matched to ours after A94. " if planner == "vlfm" else
+            "A103: LLaVA said yes on 153 of 154 looks; of VLFM's 11 wrong-place stops it rejected 1 (fixed it), confirmed 6, "
+            "could not check 5. " if planner == "vlfm_ours" else "") + f"{a['houses']} houses. Outcomes: " + ", ".join(f"{k} {v}" for k, v in a["outcomes"].items()))
     for name, c in on["paired"].items():
         add(S, f"Paired: {name}", "-",
             f"{100 * c['diff']:+.0f} pts {ci(c['ci95_house_bootstrap'])}, {c['a_only']} / {c['b_only']}, "
             f"McNemar p = {c['mcnemar_p']}, houses {c['houses_a_better']} / {c['houses_b_better']}",
-            ST_AT if "atlas" in name.lower() else "OUR RESULT", src,
+            ST_AT if "atlas" in name.lower() else ("NO EFFECT (pre-registered)" if name.startswith("VLFM + our") else
+                                                   "OUR RESULT"), src,
             (PROV if "atlas" in name.lower() else "") + f"{c['n_pairs']} paired episodes.")
 
 rb = load("outputs/objectnav_report/robust.json")

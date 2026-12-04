@@ -22,8 +22,10 @@ ROOTS = {"navmesh": "outputs/objectnav", "atlas": "outputs/objectnav_atlaslp_v3"
          "atlas_v4": "outputs/objectnav_atlaslp_v4",
          # VLFM (Yokoyama et al. 2024) ported to PyTorch 2.7 (scripts/run_vlfm.py, A88, A91): its own camera (640x480,
          # HFOV 79, 0.88 m), 30 deg turns, own depth map and PointNav policy; same episodes and success rule
-         "vlfm": "outputs/vlfm"}
-RULES = ("paper", "paperfinal", "ours", "vlfm")   # paperfinal = the paper's check + our final drive (ablation, 30 Nov)
+         "vlfm": "outputs/vlfm",
+         # plan item 2 (4 Dec): VLFM with our stop check (run_vlfm.py --check ours; pre-registered in docs/rounds.md)
+         "vlfm_ours": "outputs/vlfm_ours"}
+RULES = ("paper", "paperfinal", "ours", "vlfm", "vlfm+ours")   # paperfinal = the paper's check + our final drive (ablation, 30 Nov)
 OUT = "outputs/objectnav_report"
 B = 10000
 
@@ -47,7 +49,7 @@ def why(r):
         return "success"
     if o["stopped"]:
         return "stopped, within 1 m of a view point" if o["dist_to_goal_m"] <= 1.0 else "stopped at the wrong place"
-    if r.get("end_reason") == "max steps" or (r.get("variant") == "vlfm" and r.get("steps", 0) >= o.get("max_steps", 500)):
+    if r.get("end_reason") == "max steps" or (str(r.get("variant")).startswith("vlfm") and r.get("steps", 0) >= o.get("max_steps", 500)):
         return "out of steps"
     return "gave up (not found)"
 
@@ -126,6 +128,9 @@ def main():
         c = paired(arm(rows, planner, rule), arm(rows, "vlfm", "vlfm"), rng)
         if c:
             comps[f"{planner}/{rule} vs VLFM (ported)"] = c
+    c = paired(arm(rows, "vlfm_ours", "vlfm+ours"), arm(rows, "vlfm", "vlfm"), rng)
+    if c:   # same robot, camera and episodes: a stop-rule test (plan item 2)
+        comps["VLFM + our check vs VLFM"] = c
     rep = {"arms": arms, "paired": comps,
            "definition": "official success: stop called and geodesic <= 0.1 m to a goal view point; SPL (Anderson 2018) "
                          "with the episode's geodesic start distance; 500 steps; HM3D ObjectNav v2 val, single-floor houses"}

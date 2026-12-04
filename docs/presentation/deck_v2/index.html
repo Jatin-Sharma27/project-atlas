@@ -298,7 +298,7 @@ img.shot{width:100%;border-radius:8px;display:block;border:1px solid var(--line)
   <div class="grid g64">
     <div class="panel"><h3>Table 6: peak GPU memory (GB) for 2 m / 5 m / no submaps</h3>
       <div class="fig" id="t6"></div>
-      <p class="small soft">Paper: memory grows without submaps. Our first run kept that order (30% lower); on the paper's stated camera poses it did not. Different codebase and GPU, so we report it as <b>not reproduced</b>.</p></div>
+      <p class="small soft">Paper: memory grows without submaps. Our first run kept that order (30% lower); on the paper's stated camera poses it did not. Different codebase and GPU, so we report it as <b>not reproduced</b>. The gap is map size: without re-mapping revisits ours stays at 1.3 M blobs, with it 3.5 M (19.7 GB); the paper's ~2.6 M lies between.</p></div>
     <div>
       <table>
         <tr><th>Claim</th><th>Ours</th><th></th></tr>
@@ -306,7 +306,8 @@ img.shot{width:100%;border-radius:8px;display:block;border:1px solid var(--line)
         <tr><td>Eq. 4: collision radius r* = 5 m</td><td class="n">5.12–5.31 m</td><td><span class="tag t-ok">reproduced</span></td></tr>
         <tr><td>Fig. 12: render the relevant place</td><td>renders match the real view; right region 2 of 6</td><td><span class="tag t-ok">reproduced</span></td></tr>
         <tr><td>Table 6: memory</td><td>see chart</td><td><span class="tag t-bad">not reproduced</span></td></tr>
-        <tr><td>Table 4: 3D segmentation, time per frame</td><td>other dataset, other GPU</td><td><span class="tag t-na">not comparable</span></td></tr>
+        <tr><td>Table 4: 3D segmentation, paper's scoring on HM3D</td><td class="n">mIoU 0.075 vs 0.15</td><td><span class="tag t-na">half, other data</span></td></tr>
+        <tr><td>Same benchmark on Replica (HOV-SG 0.231), 2 scenes</td><td class="n">0.015; refit PCA 0.032; uncompressed 0.124</td><td><span class="tag t-bad">PCA collapses labels</span></td></tr>
         <tr><td>Table 3: real-robot runs</td><td>real robot outdoors</td><td><span class="tag t-na">not reproducible</span></td></tr>
       </table>
       <img class="shot" src="img/repro_fig12.jpg" alt="Map render next to the real camera view" style="margin-top:.6em;max-height:22vh;object-fit:cover">
@@ -393,7 +394,7 @@ img.shot{width:100%;border-radius:8px;display:block;border:1px solid var(--line)
       <li>Table 6 memory: not reproduced.</li>
       <li>Our rule alone on abstract phrases: +7 pts, p = 0.15.</li>
       <li>Low absolute rates (5–29%): VLFM, ported, gets <b>47%</b> on the same 96 episodes; 18 pts above our best arm (follower + our rule, won 25 / lost 8, p = 0.005). It is a better navigator; we change only ATLAS's stop.</li>
-      <li>Runs are not bit-exact (4 of 8 test outcomes changed). Single runs are fragile (v4 alone p = 0.04); the pooled result is the robust one. Repeat on 2 houses running.</li></ul></div>
+      <li>Runs are not bit-exact (4 of 8 test outcomes changed). Single runs are fragile (v4 alone p = 0.04); the pooled result is the robust one. Identical rerun of 2 houses: 11 of 48 outcomes flipped, ours still won 8 / 1.</li></ul></div>
     <div class="panel"><h3><span class="tag t-na">not comparable</span></h3><ul class="small">
       <li>The paper's robot numbers (competitive ratio 0.59): one run each, outdoors, no success rate.</li>
       <li>Published ObjectNav rates (VLFM 63.6% on all 1,000 v2 episodes): other episodes; our port gets 47% on our 96.</li>
@@ -412,11 +413,12 @@ img.shot{width:100%;border-radius:8px;display:block;border:1px solid var(--line)
     <tr><td><b>Paper's exact settings</b> (10 m map, released thresholds, 0.2 Hz)</td><td>Did our settings favour our rule?</td><td>Ranking unchanged</td><td><span class="tag t-ok">confirmed</span> 12% &rarr; 22% (paper's rule gains 6 pts too)</td></tr>
     <tr><td><b>Better exploration</b> (frontiers from 1.75 m, clearable obstacles)</td><td>40 of 96 of our runs gave up with the house unexplored</td><td>Fewer give-ups, not zero</td><td><span class="tag t-ok">confirmed</span> 40 &rarr; 13 give-ups, but they now run out of steps (7 &rarr; 32)</td></tr>
     <tr><td><b>VLFM</b> (ICRA 2024), ported, same 96 episodes</td><td>Is our setup sane next to a published navigator?</td><td>Reference point, not a ranking</td><td><b>47%</b>, SPL 0.19 (published 63.6% on all 1,000); its failures are mostly stops too (35 / 51)</td></tr>
-    <tr><td><b>Noise repeat</b>, 2 houses holding 8 of our 16 wins</td><td>How much do outcomes move between identical runs?</td><td>Measured, reported with the headline</td><td><span class="tag t-na">running</span></td></tr>
+    <tr><td><b>Our stop check inside VLFM</b>, same 96 episodes</td><td>Does our check help a stronger navigator?</td><td>Pre-registered: claim only if p &lt; 0.05</td><td><span class="tag t-mid">no effect</span> 46 vs 45 (+1 pt, p = 1.0). LLaVA said yes on 153 of 154 looks: VLFM's wrong stops are real objects, just not the goal instance</td></tr>
+    <tr><td><b>Noise repeat</b>, 2 houses holding 8 of our 16 wins</td><td>How much do outcomes move between identical runs?</td><td>Measured, reported with the headline</td><td><span class="tag t-ok">measured</span> 11 of 48 outcomes flip (23%), both ways; ours still wins 8 / 1 on the rerun (was 8 / 0)</td></tr>
   </table></div>
   <div class="grid g2">
     <div class="panel small"><h3>Robust, not one lucky run</h3>Three independent runs of every episode, ours vs paper's rule: ours won 54, the paper's rule 13. Per-episode sign-flip test p = 1&times;10<sup>&minus;5</sup>; odds ratio 4.2.</div>
-    <div class="panel small"><h3>Then</h3>Multi-floor houses (paper p. 18), a stop check that asks about look-alikes directly, a stronger explorer (VLFM's value map) under our stop check.</div>
+    <div class="panel small"><h3>Then</h3>Multi-floor houses (paper p. 18), a stop check that asks about look-alikes directly, a stop check that can tell instances apart (inside VLFM our yes/no check changed 1 of 96 episodes).</div>
   </div>
   <p style="margin-top:.4em"><b>Thank you.</b> <span class="soft">Questions.</span></p>
   <div class="notes">One prediction was wrong, say so: we expected the drive-up to help; it added nothing. The whole gain is the check. VLFM is better overall; say it before anyone asks.</div>
