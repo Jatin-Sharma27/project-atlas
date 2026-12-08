@@ -500,11 +500,11 @@ stateDiagram-v2
 <tr><td>HM3D 00813, 00827, 00848, 00853, 00871, 00876, 00880</td><td>HM3D val, single-floor</td><td>same</td><td>More scenes; official ObjectNav (with 00824)</td></tr>
 </table></div>
 
-<h3>8.3 Compute: the Plaksha HPC</h3>
+<h3>8.3 Compute: the HPC cluster</h3>
 <ul>
 <li><b>GPU:</b> NVIDIA RTX PRO 6000 Blackwell, split by <b>MIG</b> (Multi-Instance GPU) into slices; we use a 24 GB slice (48 GB for a few runs). The robot's card has 20 GB.</li>
 <li><b>Software:</b> Python 3.9, PyTorch 2.7.1 + CUDA 12.8 (Blackwell needs CUDA ≥ 12.8; upstream pinned 2.4.1 + 12.4, A3), Habitat-Sim 0.3.3 headless, conda on <code>/scratch</code> (no Docker, no root, A4, A16).</li>
-<li><b>Scheduler:</b> Slurm, course QOS with 4 h jobs, one GPU job per user and 30 GPU-h per month per account. The work used four accounts (plaksha, plaksha2, plaksha3, plaksha4), never the H200 nodes.</li>
+<li><b>Scheduler:</b> Slurm, course QOS with 4 h jobs, one GPU job per user and 30 GPU-h per month per account. The work used four accounts (hpc, hpc2, hpc3, hpc4), never the H200 nodes.</li>
 <li><b>Rendering:</b> MIG slices are compute-only, with no OpenGL. Habitat renders on the CPU with Mesa llvmpipe at about 21 fps, after hiding <code>/dev/dri</code> in a private user namespace so Mesa picks its software device while CUDA still works (A23) <span class="chip brk">BREAKTHROUGH</span>. Without this, nothing would have run.</li>
 </ul>
 </div>

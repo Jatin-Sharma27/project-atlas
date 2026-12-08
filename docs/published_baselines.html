@@ -265,7 +265,7 @@ fair head-to-head needs VLFM run on our exact 96 episodes, which is the port bel
 uses the official 0.1 m rule. Generated from <code>outputs/objectnav_report/report.json</code>; typed here, so recheck after any rerun.</p>
 <h2 id="why-vlfm-cannot-be-run-as-published-here">Why VLFM cannot be run as published here</h2>
 <p>VLFM pins PyTorch 1.12.1 + CUDA 11.3 and habitat-sim / habitat-lab 0.2.4
-(<a href="https://github.com/bdaiinstitute/vlfm/blob/main/pyproject.toml">pyproject.toml</a>). Plaksha's GPUs (RTX PRO 6000
+(<a href="https://github.com/bdaiinstitute/vlfm/blob/main/pyproject.toml">pyproject.toml</a>). The cluster's GPUs (RTX PRO 6000
 Blackwell slices, H200) need CUDA 12.x; our environment is PyTorch 2.7.1 + CUDA 12.8 with habitat-sim 0.3.3. The
 port: install its four model servers (GroundingDINO, BLIP-2 via LAVIS, MobileSAM, YOLOv7) under PyTorch 2.7, take its
 PointNav policy from habitat-baselines 0.3.x, and drive its <code>ITMPolicyV2</code> from our own episode loop on the official

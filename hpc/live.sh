@@ -1,5 +1,5 @@
 #!/bin/bash
-# Watch the agent live from your laptop (Git Bash / Linux / macOS). Uses the `plaksha` SSH alias.
+# Watch the agent live from your laptop (Git Bash / Linux / macOS). Uses the `hpc` SSH alias.
 #   hpc/live.sh --scene 00824-Dd4bFSTQ8gi --task rest --rule ours+llm --seed 1
 #   hpc/live.sh --task "place to keep food cold" --rule ours+llm --words "refrigerator,freezer"
 #   hpc/live.sh --scene 00853-5cdEh9F2hJL --task cook --rule paper --slow 0.1
@@ -8,7 +8,7 @@
 # Ctrl+C: closes the tunnel and cancels the job. Results + graphs: outputs/live/<episode>/ on the cluster, copied back.
 set -e
 PORT=${PORT:-8765}
-HOST=plaksha
+HOST=hpc
 cd "$(dirname "$0")/.."
 echo "== pushing code"
 tar -cf - atlas_sim scripts hpc data 2>/dev/null | ssh $HOST 'cd /tmp && srun -A courses -q course -p rtx -c 1 --mem=1G -t 00:03:00 tar -xf - -C $HOME/project-atlas' 2>/dev/null

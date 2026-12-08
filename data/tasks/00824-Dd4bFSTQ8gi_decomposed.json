@@ -1,7 +1,7 @@
 {
  "prompt": "A home robot is asked to find: \"{task}\". List up to 4 kinds of household objects that would satisfy this request, most typical first. Answer with the object names only, lowercase, separated by commas.",
  "models": {
-  "7b": "/tmp/jatin.sharma.ug23-16432/llava-ov-7b",
+  "7b": "/tmp/<username>-16432/llava-ov-7b",
   "0.5b": "llava-hf/llava-onevision-qwen2-0.5b-ov-hf"
  },
  "use": "7b",

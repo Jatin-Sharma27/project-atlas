@@ -4,7 +4,7 @@
 #   scripts/decompose_tasks.py). CLIP scores the words (merged into ATLAS's task column), confusers that mean the same
 #   as an answer word are dropped (CLIP sim >= 0.95), LLaVA is asked about the objects. Nothing else changes.
 #   Same starts as Steps 1 and 3 (offset 10): compares paired with Step 3 (same rule, phrase) and Step 1 (concrete twin).
-#   Submit: ssh plaksha 'cd /tmp && sbatch --chdir=$HOME/project-atlas' < hpc/part2_step4.sbatch
+#   Submit: ssh hpc 'cd /tmp && sbatch --chdir=$HOME/project-atlas' < hpc/part2_step4.sbatch
 #SBATCH --job-name=atlas-p2s4
 #SBATCH --partition=rtx
 #SBATCH --account=courses

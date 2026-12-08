@@ -1,7 +1,7 @@
 # Apptainer image for Project Atlas: the whole software stack in one read-only file (atlas.sif).
 # Same contents as hpc/setup_env.sh + hpc/build_ext.sbatch, but sealed, so nothing leaks into the
 # shared system and the exact environment can be rebuilt by anyone (teammates, graders).
-# NOTE: Plaksha HPC has no apptainer (checked 2026-10-29), so we use the conda path there.
+# NOTE: the HPC cluster has no apptainer (checked 2026-10-29), so we use the conda path there.
 # Kept as an exact, rebuildable recipe of the stack for any machine that has apptainer:
 #   apptainer build --fakeroot atlas.sif hpc/atlas.def
 Bootstrap: docker
@@ -40,4 +40,4 @@ From: condaforge/miniforge3:24.11.3-0
     exec python "$@"
 
 %labels
-    Project "Project Atlas - ATLAS Navigator in Habitat (course project)"
+    Project "Project Atlas - ATLAS Navigator in Habitat"

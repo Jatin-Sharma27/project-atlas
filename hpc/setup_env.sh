@@ -1,5 +1,5 @@
 #!/bin/bash
-# One-time environment setup for Project Atlas on Plaksha HPC.
+# One-time environment setup for Project Atlas on the HPC cluster.
 # Run as a CPU-only batch job (no GPU credits):   sbatch hpc/setup_env.sbatch
 # Safe to re-run: finished steps are skipped.
 # No `set -u`: conda's activation hooks (e.g. cuda-nvcc's) read unset variables like NVCC_PREPEND_FLAGS.
