@@ -1,5 +1,5 @@
 {
- "status": "FROZEN 2026-11-24 (approved by the user as drafted), before any run in this scene",
+ "status": "FROZEN 2026-11-24 (approved as drafted), before any run in this scene",
  "scene": "00876-mv2HUxq3B53",
  "source": "ATLAS paper Sec. VI.C (p. 17): specific tasks such as 'find a bench' are well-defined in semantics, whereas a more abstract task like 'find a place to rest' may require further reasoning ... LLMs may be necessary to decompose the tasks",
  "rules": [

@@ -136,13 +136,13 @@ a fixed coverage trajectory (14 farthest-point waypoints on the navmesh, a 360°
 | Render quality, training views | no indoor value (20.69 / 0.80 / 0.33 m is OUTDOOR, Table 4) | PSNR 22.8, SSIM 0.79, RMSE 0.12 m | **our measurement only** (earlier "yes" withdrawn: wrong table) | – |
 | Render quality, next (unseen) views | – | PSNR 20.2, SSIM 0.73, RMSE 0.15 m | new measurement | – |
 | 2D semantic mIoU from map renders | 0.30 (5 outdoor classes) | 0.03 (64–66 HM3D classes) | not comparable | open vocabulary over 66 fine classes is much harder than over 5 |
-| **Table 4 3D segmentation** mIoU / mAcc / F-mIoU | 0.15 / 0.27 / 0.16 (ScanNet, 20 classes) | 0.021 / 0.061 / 0.057 (68 classes) | **no** (dataset and classes differ) | ScanNet needs the user to accept its licence; HM3D labels 68 fine classes here |
+| **Table 4 3D segmentation** mIoU / mAcc / F-mIoU | 0.15 / 0.27 / 0.16 (ScanNet, 20 classes) | 0.021 / 0.061 / 0.057 (68 classes) | **no** (dataset and classes differ) | ScanNet needs us to accept its licence; HM3D labels 68 fine classes here |
 | **Fig. 15** collision-check time vs number of Gaussians | linear, > 1 s at 10⁷ | log-log slope 1.03 (≥ 10⁶); **1.3 s at 10⁷**, 2.6 s at 2×10⁷ | **yes** (criterion: slope 0.8–1.25 and > 1 s at 10⁷) | – |
 | Eq. 2–4 r* (collision radius, by bisection) | r = 5 m (Table 2, ρ = 1250 m⁻³) | 5.12–5.31 m (Table 2 values, 2.5–10 M Gaussians) | **yes** (within 10%) | closed form checked against scipy |
 | Fig. 12 render of the most relevant region | qualitative | runs 1–2 failed (A67, A70); job 17007: 6 usable renders matching the real views; the right region retrieved for 2 of 6 queries (bed, dining table) | **yes** (render); retrieval 2 of 6 | 24-number PCA features (L5) |
 
 **Not reproducible here:** Table 3 (real robot; our simulated competitive ratio is in Part 1), Table 5 (needs the
-authors' robot logs with LiDAR ground truth), Table 4 on ScanNet itself (needs the user to accept ScanNet's licence),
+authors' robot logs with LiDAR ground truth), Table 4 on ScanNet itself (needs us to accept ScanNet's licence),
 Table 4's baselines (ConceptGraphs, HOV-SG, ConceptFusion are separate systems).
 
 **What the reproduction adds:**
