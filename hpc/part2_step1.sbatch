@@ -8,7 +8,7 @@
 #   check used one centre point inside each object, so diagnostics were wrong (success / SPL were not affected).
 #   Kept as outputs/part2/step1_run1_visbug. This version: exact visibility from HM3D object ids, offset 10.
 #   Submitted from the login node with --chdir while it lacks the shared file system (A59):
-#     ssh plaksha 'cd /tmp && sbatch --chdir=$HOME/project-atlas' < hpc/part2_step1.sbatch
+#     ssh hpc 'cd /tmp && sbatch --chdir=$HOME/project-atlas' < hpc/part2_step1.sbatch
 #SBATCH --job-name=atlas-p2s1
 #SBATCH --partition=rtx
 #SBATCH --account=courses

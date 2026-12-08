@@ -1,5 +1,5 @@
 #!/bin/bash
-# Workarounds for writing big files to Lustre on Plaksha HPC (sourced by setup/build scripts).
+# Workarounds for writing big files to Lustre on the HPC cluster (sourced by setup/build scripts).
 #
 # Problem (docs/engineering_log.md, A19): /home and /scratch run Lustre 2.17 with hybrid_io=1
 # (buffered writes >= 2 MiB may be switched to direct I/O) and unaligned_dio=1. Large writes from

@@ -30,8 +30,8 @@ hr { border: 0; border-top: 1px solid var(--line); }
 <body>
 <main>
 <h1 id="how-to-run-and-watch-everything-yourself">How to run and watch everything yourself</h1>
-<p>All commands run from the project folder in Git Bash. Cluster jobs use the <code>plaksha</code> SSH alias and the course
-account. Each GPU job counts toward the 30 GPU-hours a month, and the course allows <strong>one GPU job at a time</strong>, so a live
+<p>All commands run from the project folder in Git Bash. Cluster jobs use the <code>hpc</code> SSH alias and the GPU
+account. Each GPU job counts toward the 30 GPU-hours a month, and the cluster allows <strong>one GPU job at a time</strong>, so a live
 run waits until your other jobs finish.</p>
 <h2 id="1-watch-the-robot-live-gpu-on-the-cluster">1. Watch the robot live (GPU, on the cluster)</h2>
 <pre><code class="language-bash">hpc/live.sh --scene 00824-Dd4bFSTQ8gi --task rest --rule ours+llm --seed 1
@@ -183,24 +183,24 @@ run waits until your other jobs finish.</p>
 <tbody>
 <tr>
 <td>reproduction of the paper (Table 6, Fig. 15, render quality, segmentation, Fig. 12)</td>
-<td><code>ssh plaksha 'cd /tmp &amp;&amp; sbatch --chdir=$HOME/project-atlas' &lt; hpc/reproduce.sbatch</code></td>
+<td><code>ssh hpc 'cd /tmp &amp;&amp; sbatch --chdir=$HOME/project-atlas' &lt; hpc/reproduce.sbatch</code></td>
 </tr>
 <tr>
 <td>one new house, 3 rules</td>
-<td><code>ssh plaksha "cd /tmp &amp;&amp; sbatch --chdir=\$HOME/project-atlas --export=ALL,SCENE=00853-5cdEh9F2hJL" &lt; hpc/part2_scenes.sbatch</code></td>
+<td><code>ssh hpc "cd /tmp &amp;&amp; sbatch --chdir=\$HOME/project-atlas --export=ALL,SCENE=00853-5cdEh9F2hJL" &lt; hpc/part2_scenes.sbatch</code></td>
 </tr>
 <tr>
 <td>word pruning, some houses</td>
-<td><code>ssh plaksha "cd /tmp &amp;&amp; sbatch --chdir=\$HOME/project-atlas --export=ALL,HOUSES='00827-BAbdmeyTvMZ 00848-ziup5kvtCCR'" &lt; hpc/part2_fit.sbatch</code></td>
+<td><code>ssh hpc "cd /tmp &amp;&amp; sbatch --chdir=\$HOME/project-atlas --export=ALL,HOUSES='00827-BAbdmeyTvMZ 00848-ziup5kvtCCR'" &lt; hpc/part2_fit.sbatch</code></td>
 </tr>
 <tr>
 <td>task-fit scores of the small LLMs (CPU only, no GPU hours)</td>
-<td><code>ssh plaksha 'cd /tmp &amp;&amp; sbatch --chdir=$HOME/project-atlas' &lt; hpc/task_fit.sbatch</code></td>
+<td><code>ssh hpc 'cd /tmp &amp;&amp; sbatch --chdir=$HOME/project-atlas' &lt; hpc/task_fit.sbatch</code></td>
 </tr>
 </tbody>
 </table>
 <p>To fetch results:</p>
-<pre><code class="language-bash">ssh plaksha 'cd /tmp &amp;&amp; srun -A courses -q course -p rtx -c 1 --mem=1G -t 00:03:00 tar -cf - -C $HOME/project-atlas outputs/part2' | tar -xf -
+<pre><code class="language-bash">ssh hpc 'cd /tmp &amp;&amp; srun -A courses -q course -p rtx -c 1 --mem=1G -t 00:03:00 tar -cf - -C $HOME/project-atlas outputs/part2' | tar -xf -
 </code></pre>
 <h2 id="where-the-reasoning-is">Where the reasoning is</h2>
 <table>

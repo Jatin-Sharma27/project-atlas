@@ -1,7 +1,7 @@
 #!/bin/bash
 # VLFM baseline (Yokoyama et al., ICRA 2024) ported to this cluster: CPU-only setup, idempotent, run on the login node.
 #
-# Why a port: VLFM pins torch 1.12.1+cu113 and habitat 0.2.4; Plaksha's Blackwell/H200 GPUs need CUDA 12.x.
+# Why a port: VLFM pins torch 1.12.1+cu113 and habitat 0.2.4; the cluster's Blackwell/H200 GPUs need CUDA 12.x.
 # So VLFM runs on top of our `atlas` env (torch 2.7.1+cu128, habitat-sim 0.3.3) in a separate venv that only ADDS
 # packages; the shared `atlas` env is never modified (another session's jobs use it).
 #

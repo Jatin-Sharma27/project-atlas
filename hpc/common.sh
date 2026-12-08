@@ -8,7 +8,7 @@ set -euo pipefail
 
 PROJECT_DIR="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 SCRATCH_DIR="/scratch/$USER"
-# Second account (Prasham's, Nov 2026): set ATLAS_SHARED_USER=jatin.sharma.ug23 to use that user's conda env, data and
+# Second account (Prasham's, Nov 2026): set ATLAS_SHARED_USER=<username> to use that user's conda env, data and
 # model cache read-only (shared with setfacl); temp files and outputs stay in this user's own folders.
 SHARED_USER="${ATLAS_SHARED_USER:-$USER}"
 SHARED_SCRATCH="/scratch/$SHARED_USER"

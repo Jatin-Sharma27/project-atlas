@@ -70,7 +70,7 @@ pre.mermaid { background: var(--surface); border: 1px solid var(--line); border-
 
 <main>
 <header>
-  <div class="eyebrow">Course project · study guide · Part 1 closed (Rounds 1–7) · Part 2 results added 28 Nov 2026</div>
+  <div class="eyebrow">Study guide · Part 1 closed (Rounds 1–7) · Part 2 results added 28 Nov 2026</div>
   <h1>ATLAS Navigator in a Habitat simulation</h1>
   <p class="lede">Round 1 is the first end-to-end demo (finding the TV, seed 0). Rounds 2 and 3 re-ran the same test after two sets of fixes; section 9 covers every round in detail. Rounds 4–6 (section 9b) add our own contribution, ground truth from hand labels and from a labelled dataset, and results measured over 200+ episodes. Round 7 asks whether the gain is real, and section 9d closes Part 1: the whole journey on one page, ATLAS's own metric on our runs, and a verdict for every open thread. Section 15 says what Part 2 does. Some Round 1 explanations turned out to be wrong and are corrected here. This page has everything you need to explain the project, the demo video, what went wrong and why, and to answer your professor's questions. It's written for someone new to robotics, so every concept is explained on first use.</p>
 </header>
@@ -192,7 +192,7 @@ pre.mermaid { background: var(--surface); border: 1px solid var(--line); border-
 <p>The <b>Robot Operating System</b> is not an operating system. It is a messaging framework that connects programs on a robot: camera driver, odometry, mapper, wheel controller. ATLAS's released code is one ROS program. In simulation all of that runs in one Python process, so we removed ROS.</p></details>
 
 <details><summary>HPC, Slurm, MIG, GPU slices</summary>
-<p><b>HPC</b> is the university's shared computer cluster. You don't run programs directly; you submit <b>jobs</b> to a scheduler called <b>Slurm</b>, which runs them on a compute node when resources are free. The GPUs are NVIDIA RTX PRO 6000 Blackwell cards split with <b>MIG</b> (Multi-Instance GPU) into slices; we use a 24 GB slice. Our course account allows 4-hour jobs, 1 GPU at a time, and 30 GPU-hours per month.</p></details>
+<p><b>HPC</b> is the university's shared computer cluster. You don't run programs directly; you submit <b>jobs</b> to a scheduler called <b>Slurm</b>, which runs them on a compute node when resources are free. The GPUs are NVIDIA RTX PRO 6000 Blackwell cards split with <b>MIG</b> (Multi-Instance GPU) into slices; we use a 24 GB slice. Our GPU account allows 4-hour jobs, 1 GPU at a time, and 30 GPU-hours per month.</p></details>
 
 <details><summary>OpenGL, EGL, rendering</summary>
 <p>Habitat draws (<b>renders</b>) the camera images with <b>OpenGL</b>, the standard 3D graphics interface. On a server with no screen, it uses <b>EGL</b> to get an OpenGL context without a window. The cluster's MIG slices don't offer OpenGL at all, so we render with <b>Mesa llvmpipe</b>, a software renderer that runs on the CPU. The GPU still runs all the neural networks and the mapping.</p></details>
@@ -663,7 +663,7 @@ flowchart LR
   <tr><td>Rendering speed</td><td class="num">≈21 frames/s on CPU</td></tr>
   <tr><td>Competitive ratio SP/PL (ATLAS's metric), successes</td><td class="num">ours 0.44 / 0.48 / 0.46 in the unseen houses; paper's rule 0.75 / 0.67 / 0.69 on 3 / 6 / 2 successes; ATLAS real robot 0.59</td></tr>
   <tr><td>Paper's-rule successes that needed no driving</td><td class="num">11 of 22 (all 3 in the apartment)</td></tr>
-  <tr><td>GPU time used for Part 1</td><td class="num">≈ 7.5 GPU-hours (course budget 30 per month)</td></tr>
+  <tr><td>GPU time used for Part 1</td><td class="num">≈ 7.5 GPU-hours (budget 30 per month)</td></tr>
   <tr><td><b>Official HM3D ObjectNav</b>, Habitat follower (96 episodes, 8 houses)</td><td class="num">ATLAS's stop check <b>12%</b> → <b>ours 29%</b>; +18 points [+5, +32], p = 0.002; better in 5 houses, worse in none</td></tr>
   <tr><td>Official HM3D ObjectNav, ATLAS's own planner (96 episodes, 8 houses)</td><td class="num">5% → <b>20%</b>; +15 points [+6, +23], p = 0.001; better in 6 houses, worse in none</td></tr>
   <tr><td>Official success radius</td><td class="num">0.1 m from a goal view point (Part 1 used 2 m from the object)</td></tr>

@@ -4,7 +4,7 @@
 #   answers fixed by HM3D object id; every answer reachable (outputs/part2/step2/reachability.json).
 #   Paper's stop rule vs ours, same 3 starts as Step 1 (offset 10), so each task pairs with its concrete twin.
 #   No change to agent, prompts, PCA or confuser list: this measures the baseline Steps 4-5 must beat.
-#   Submit: ssh plaksha 'cd /tmp && sbatch --chdir=$HOME/project-atlas' < hpc/part2_step3.sbatch
+#   Submit: ssh hpc 'cd /tmp && sbatch --chdir=$HOME/project-atlas' < hpc/part2_step3.sbatch
 #SBATCH --job-name=atlas-p2s3
 #SBATCH --partition=rtx
 #SBATCH --account=courses

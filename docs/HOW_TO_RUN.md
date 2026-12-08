@@ -1,7 +1,7 @@
 # How to run and watch everything yourself
 
-All commands run from the project folder in Git Bash. Cluster jobs use the `plaksha` SSH alias and the course
-account. Each GPU job counts toward the 30 GPU-hours a month, and the course allows **one GPU job at a time**, so a live
+All commands run from the project folder in Git Bash. Cluster jobs use the `hpc` SSH alias and the GPU
+account. Each GPU job counts toward the 30 GPU-hours a month, and the cluster allows **one GPU job at a time**, so a live
 run waits until your other jobs finish.
 
 ## 1. Watch the robot live (GPU, on the cluster)
@@ -89,15 +89,15 @@ The page has every report with its metric sources, every plot, and one row per e
 
 | what | submit |
 |---|---|
-| reproduction of the paper (Table 6, Fig. 15, render quality, segmentation, Fig. 12) | `ssh plaksha 'cd /tmp && sbatch --chdir=$HOME/project-atlas' < hpc/reproduce.sbatch` |
-| one new house, 3 rules | `ssh plaksha "cd /tmp && sbatch --chdir=\$HOME/project-atlas --export=ALL,SCENE=00853-5cdEh9F2hJL" < hpc/part2_scenes.sbatch` |
-| word pruning, some houses | `ssh plaksha "cd /tmp && sbatch --chdir=\$HOME/project-atlas --export=ALL,HOUSES='00827-BAbdmeyTvMZ 00848-ziup5kvtCCR'" < hpc/part2_fit.sbatch` |
-| task-fit scores of the small LLMs (CPU only, no GPU hours) | `ssh plaksha 'cd /tmp && sbatch --chdir=$HOME/project-atlas' < hpc/task_fit.sbatch` |
+| reproduction of the paper (Table 6, Fig. 15, render quality, segmentation, Fig. 12) | `ssh hpc 'cd /tmp && sbatch --chdir=$HOME/project-atlas' < hpc/reproduce.sbatch` |
+| one new house, 3 rules | `ssh hpc "cd /tmp && sbatch --chdir=\$HOME/project-atlas --export=ALL,SCENE=00853-5cdEh9F2hJL" < hpc/part2_scenes.sbatch` |
+| word pruning, some houses | `ssh hpc "cd /tmp && sbatch --chdir=\$HOME/project-atlas --export=ALL,HOUSES='00827-BAbdmeyTvMZ 00848-ziup5kvtCCR'" < hpc/part2_fit.sbatch` |
+| task-fit scores of the small LLMs (CPU only, no GPU hours) | `ssh hpc 'cd /tmp && sbatch --chdir=$HOME/project-atlas' < hpc/task_fit.sbatch` |
 
 To fetch results:
 
 ```bash
-ssh plaksha 'cd /tmp && srun -A courses -q course -p rtx -c 1 --mem=1G -t 00:03:00 tar -cf - -C $HOME/project-atlas outputs/part2' | tar -xf -
+ssh hpc 'cd /tmp && srun -A courses -q course -p rtx -c 1 --mem=1G -t 00:03:00 tar -cf - -C $HOME/project-atlas outputs/part2' | tar -xf -
 ```
 
 ## Where the reasoning is

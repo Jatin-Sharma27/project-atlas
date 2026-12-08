@@ -87,7 +87,7 @@ uses the official 0.1 m rule. Generated from `outputs/objectnav_report/report.js
 ## Why VLFM cannot be run as published here
 
 VLFM pins PyTorch 1.12.1 + CUDA 11.3 and habitat-sim / habitat-lab 0.2.4
-([pyproject.toml](https://github.com/bdaiinstitute/vlfm/blob/main/pyproject.toml)). Plaksha's GPUs (RTX PRO 6000
+([pyproject.toml](https://github.com/bdaiinstitute/vlfm/blob/main/pyproject.toml)). The cluster's GPUs (RTX PRO 6000
 Blackwell slices, H200) need CUDA 12.x; our environment is PyTorch 2.7.1 + CUDA 12.8 with habitat-sim 0.3.3. The
 port: install its four model servers (GroundingDINO, BLIP-2 via LAVIS, MobileSAM, YOLOv7) under PyTorch 2.7, take its
 PointNav policy from habitat-baselines 0.3.x, and drive its `ITMPolicyV2` from our own episode loop on the official

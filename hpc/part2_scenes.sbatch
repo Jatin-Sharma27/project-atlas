@@ -4,7 +4,7 @@
 #   Answers frozen per scene in data/tasks/<scene>_abstract.json. LLM words: the SAME file as Step 4 (the LLM saw
 #   only the phrase, never a scene). Variants: paper (phrase), ours (phrase), ours+llm. paper+llm left out: on 00824
 #   it matched paper exactly (A64). 8 tasks x 3 starts x 3 variants = 72 episodes.
-#   Submit: ssh plaksha "cd /tmp && sbatch --chdir=\$HOME/project-atlas --export=ALL,SCENE=<scene> -J p2-<id>" < hpc/part2_scenes.sbatch
+#   Submit: ssh hpc "cd /tmp && sbatch --chdir=\$HOME/project-atlas --export=ALL,SCENE=<scene> -J p2-<id>" < hpc/part2_scenes.sbatch
 #SBATCH --job-name=atlas-p2sc
 #SBATCH --partition=rtx
 #SBATCH --account=courses
