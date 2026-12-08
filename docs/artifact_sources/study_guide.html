@@ -1,5 +1,4 @@
 <title>ATLAS in Habitat Study Guide</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Serif:wght@500;600&display=swap">
 <style>
 /* Layout: one reading column (~70ch) with a compact contents block; wide tables scroll inside their own box. */
@@ -781,7 +780,7 @@ flowchart LR
 <p><b>Step by step:</b> set up HM3D and check its labels; confirm our port works there on concrete tasks; freeze the abstract-task list; measure where original ATLAS fails on it. Only then build the new parts.</p>
 
 <h3>Results (final, 29 Nov)</h3>
-<p>The full Part 2 write-up, step by step, is in the companion page <a href="https://claude.ai/artifact/TPgEww7pdNDWHdevBmWHJy">Project Atlas: Parts 1 and 2 explained</a>. The headline you need for questions is the official benchmark.</p>
+<p>The full Part 2 write-up, step by step, is in the companion study guide <a href="study_guide_complete.html">Project Atlas: Parts 1 and 2 explained</a>. The headline you need for questions is the official benchmark.</p>
 <p><b>Official HM3D ObjectNav.</b> This is the standard test for "go find a bed": the benchmark's own start positions and goal objects, 500 steps, and success only if the robot calls stop within <b>0.1 m</b> of one of the object's official view points. We ran 8 single-floor validation houses, 12 episodes each, and both stop rules on every episode. ATLAS's rule is its released <code>check_termination</code>, copied exactly, with LLaVA-OneVision 0.5B in 4-bit as they ship it.</p>
 <div class="table-wrap"><table>
   <tr><th>Motion layer</th><th>ATLAS's stop check</th><th>Ours</th><th>Ours − ATLAS</th><th>Status</th></tr>

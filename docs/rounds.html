@@ -103,7 +103,7 @@ reference test (apartment_1, task "tv", seed 0) so results are comparable, plus 
 <h2 id="round-1-first-end-to-end-demo-29-oct-2026">Round 1: first end-to-end demo (29 Oct 2026)</h2>
 <ul>
 <li><strong>Code:</strong> git tag <code>round1</code>. ROS-free ATLAS port, refit 24-d PCA, navmesh follower + nearest-unseen explorer, LLaVA stop on a single "yes".</li>
-<li><strong>Study guide:</strong> https://claude.ai/artifact/8g52e1P9PF4BohxEoDq7gT (private page)</li>
+<li><strong>Study guide:</strong> <a href="artifact_sources/study_guide.html"><code>docs/artifact_sources/study_guide.html</code></a></li>
 <li><strong>Outputs:</strong> <code>outputs/round1/apartment_1_tv_s0.mp4</code> (+ <code>.json</code>, <code>_final.jpg</code>, <code>sheet_tv.jpg</code>)</li>
 <li><strong>Result:</strong> "found" TV at step 436 (VLM yes), path 14.5 m, 110 map updates, 5 submaps, 263 s, 6.45 GB peak GPU.</li>
 <li><strong>Problems seen:</strong> stuck ~216 steps at a scan hole (A32); VLM flipped "no" (step 432) → "yes" (436) (A33);
