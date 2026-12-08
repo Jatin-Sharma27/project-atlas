@@ -66,7 +66,7 @@ if R:
     if s3:
         add(S, "3D semantic segmentation of the map (mIoU / mAcc / F-mIoU)", "0.15 / 0.27 / 0.16 (ScanNet, Table 4)",
             f"{s3['mIoU']} / {s3['mAcc']} / {s3['F-mIoU']} ({s3['classes']} HM3D classes)", "NOT COMPARABLE", src,
-            "Different dataset and class set. ScanNet run PENDING the user's licence.")
+            "Different dataset and class set. ScanNet run PENDING licence acceptance.")
     f15 = [r for r in R.get("fig15", []) if r.get("ms_all")]
     if len(f15) >= 3:
         n, ms = np.array([r["gaussians"] for r in f15], float), np.array([r["ms_all"] for r in f15], float)

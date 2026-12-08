@@ -504,7 +504,7 @@ stateDiagram-v2
 <ul>
 <li><b>GPU:</b> NVIDIA RTX PRO 6000 Blackwell, split by <b>MIG</b> (Multi-Instance GPU) into slices; we use a 24 GB slice (48 GB for a few runs). The robot's card has 20 GB.</li>
 <li><b>Software:</b> Python 3.9, PyTorch 2.7.1 + CUDA 12.8 (Blackwell needs CUDA ≥ 12.8; upstream pinned 2.4.1 + 12.4, A3), Habitat-Sim 0.3.3 headless, conda on <code>/scratch</code> (no Docker, no root, A4, A16).</li>
-<li><b>Scheduler:</b> Slurm, course QOS with 4 h jobs, one GPU job per user and 30 GPU-h per month per account. The work used four accounts (Jatin, Prasham, Vaibhav, Mohil), never the H200 nodes.</li>
+<li><b>Scheduler:</b> Slurm, course QOS with 4 h jobs, one GPU job per user and 30 GPU-h per month per account. The work used four accounts (plaksha, plaksha2, plaksha3, plaksha4), never the H200 nodes.</li>
 <li><b>Rendering:</b> MIG slices are compute-only, with no OpenGL. Habitat renders on the CPU with Mesa llvmpipe at about 21 fps, after hiding <code>/dev/dri</code> in a private user namespace so Mesa picks its software device while CUDA still works (A23) <span class="chip brk">BREAKTHROUGH</span>. Without this, nothing would have run.</li>
 </ul>
 </div>
@@ -699,7 +699,7 @@ stateDiagram-v2
 <div class="round">
 <h3>Step 0: HM3D on the cluster, ground truth for 00824</h3>
 <div class="meta">23 Nov · A59–A61</div>
-<p>Problems first <span class="chip set">SETBACK</span>: the login node lost the shared file system (A59), and the HM3D links redirect to a Matterport login, so <code>curl</code> got an HTML page (A60). Fix: download in the user's browser, stream through SSH into <code>/scratch</code> via a short CPU job. Habitat's object boxes were broken again (A61), so boxes come from the 5th–95th percentile of each object's back-projected pixels over 800 views. <b>00824:</b> 393 objects, 386 seen, 72 categories, 1 floor, 78.7 m²; spot check 17 of 18 on target.</p>
+<p>Problems first <span class="chip set">SETBACK</span>: the login node lost the shared file system (A59), and the HM3D links redirect to a Matterport login, so <code>curl</code> got an HTML page (A60). Fix: download in a local browser, stream through SSH into <code>/scratch</code> via a short CPU job. Habitat's object boxes were broken again (A61), so boxes come from the 5th–95th percentile of each object's back-projected pixels over 800 views. <b>00824:</b> 393 objects, 386 seen, 72 categories, 1 floor, 78.7 m²; spot check 17 of 18 on target.</p>
 </div>
 
 <div class="round">
@@ -845,7 +845,7 @@ stateDiagram-v2
 <tr><th>Jobs</th><th>Account</th><th>What</th><th>Answers</th><th>Result</th></tr>
 <tr><td class="n">18724–18731</td><td>Prasham</td><td>ATLAS planner v4, paper + ours, paper settings (R_map 10 m, thresholds 0, 0.2 Hz), <code>--explore-v4</code></td><td>Does the ranking survive the paper's own settings (P3)? Does v4 cut early give-ups (P2)?</td><td>Yes: paper 11/96 = 12%, ours 21/96 = 22%, +10 [+4, +17], 15 / 5, p = 0.041. Give-ups 40 &rarr; 13, out of steps 7 &rarr; 32.</td></tr>
 <tr><td class="n">18732–18735</td><td>Jatin</td><td>Same, rule <code>paperfinal</code></td><td>How much of our gain is the final drive alone (P1)?</td><td>None: 11/96 = 12%, same as the paper's rule (7 / 7).</td></tr>
-<tr><td class="n">18740–18742</td><td>Vaibhav</td><td>Follower arm, <code>paperfinal</code></td><td>Same question with the follower</td><td>Not run (account not approved).</td></tr>
+<tr><td class="n">18740–18742</td><td>Team account</td><td>Follower arm, <code>paperfinal</code></td><td>Same question with the follower</td><td>Not run (account not approved).</td></tr>
 <tr><td class="n">18723, 18736–18739</td><td>Jatin</td><td>VLFM, ported to PyTorch 2.7, on our 96 episodes (smoke tests 18747, 19328&ndash;30; full 18736&ndash;39; 19345 for the matched episodes)</td><td>An external navigator on identical episodes</td><td>45/96 = 47%, SPL 0.193</td></tr>
 <tr><td class="n">19932, 19940, 19944, 20021; 20091&ndash;92</td><td>Jatin</td><td>Our stop check inside VLFM (4 smoke tests, A102; full run, A103)</td><td>Does our check help a stronger navigator?</td><td>46/96 = 48% vs 45/96, p = 1.0 (no effect)</td></tr>
 <tr><td class="n">19333, 19334</td><td>Prasham</td><td>Noise repeat: v3 config, paper + ours, houses 00813 and 00853</td><td>How often do identical runs disagree?</td><td>11 of 48 outcomes flipped (23%): paper's rule 4 / 24, ours 7 / 24, both directions. Paired: 8 / 0 originally, 8 / 1 on the rerun (p = 0.039).</td></tr>

@@ -16,3 +16,7 @@ docs/presentation/demo_videos/*.mp4
 *.tar
 *.crdownload
 docs/presentation/deck_v2/video/*.mp4
+
+# Local working notes and the paper PDF (kept out of the public repo)
+docs/RESUME_HERE.*
+2502.20386v2.pdf

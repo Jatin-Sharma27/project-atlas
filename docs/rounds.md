@@ -515,7 +515,7 @@ never seen (toilet). Code kept (off by default) for the record; no results claim
 8 tasks") picked 6 scenes (00814, 00815, 00823, 00839, 00862, 00891), **all with 2–3 floors**. The port is single-floor
 (success is a 2D distance, the planner and top-down map use one floor), so an answer on the floor above could count
 as found. Floors of all 36 labelled scenes were measured from the navmesh (`scripts/scene_floors.py`,
-`outputs/part2/scenes/hm3d_val_floors.json`): 10 are single-floor. **Rule used (user's choice, option 1): one floor
+`outputs/part2/scenes/hm3d_val_floors.json`): 10 are single-floor. **Rule used (chosen: option 1): one floor
 holds >= 90% of the walkable area and the scene has answers for >= 5 of the 8 tasks → 7 scenes.** The 6 multi-floor
 scenes are option 2 (later; needs floor-restricted starts and a 3D success check).
 
@@ -542,7 +542,7 @@ scene). Words: the same Step 4 file (the LLM saw only the phrase). Meal is testa
 label no dining table); warm in three.
 
 ---
-## Step 0 (done late, at the user's request): reproduce the paper's own numbers (24 Nov 2026)
+## Step 0 (done late): reproduce the paper's own numbers (24 Nov 2026)
 
 **Why:** a port is only a fair test bed if it reproduces what the paper measured. Every new idea is built on top of it.
 
