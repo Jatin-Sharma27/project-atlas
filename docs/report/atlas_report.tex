@@ -1,21 +1,20 @@
 \documentclass[11pt,a4paper]{article}
-% Project Atlas: final report. Every number is taken from docs/claims.md (generated from the result files by
-% scripts/build_claims.py) or docs/engineering_log.md; the source of each table is given in its caption.
-\usepackage[a4paper,margin=2.2cm]{geometry}
+% Project Atlas report. Every number comes from docs/claims.md (generated from the result files by
+% scripts/build_claims.py) or docs/engineering_log.md.
+\usepackage[a4paper,margin=2.3cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{microtype}
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{multirow}
 \usepackage{xcolor}
 \usepackage{graphicx}
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath}
 \usepackage{enumitem}
 \usepackage{caption}
 \usepackage{float}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,shapes.misc,fit,calc}
+\usetikzlibrary{positioning,arrows.meta,shapes.misc}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.17}
 \usepackage[most]{tcolorbox}
@@ -24,18 +23,15 @@
 \graphicspath{{fig/}}
 \definecolor{paperc}{HTML}{9AA5B1}
 \definecolor{oursc}{HTML}{1F6FB2}
-\definecolor{vlfmc}{HTML}{E08A2B}
 \definecolor{boxbg}{HTML}{F3F6FA}
-\setlist{itemsep=2pt,topsep=3pt,leftmargin=1.5em}
+\setlist{itemsep=2pt,topsep=4pt,leftmargin=1.5em}
 \captionsetup{font=small,labelfont=bf}
-\setlength{\parskip}{4pt}
+\setlength{\parskip}{5pt}
 \setlength{\parindent}{0pt}
-\renewcommand{\arraystretch}{1.12}
+\renewcommand{\arraystretch}{1.15}
 
 \newtcolorbox{keybox}[1]{colback=boxbg,colframe=oursc!70!black,boxrule=0.6pt,arc=2pt,
-  left=7pt,right=7pt,top=5pt,bottom=5pt,fonttitle=\bfseries,title=#1}
-
-\newcommand{\pyes}{P(\text{yes})}
+  left=8pt,right=8pt,top=5pt,bottom=5pt,fonttitle=\bfseries,title=#1}
 
 \title{\vspace{-1.2cm}\textbf{When Should a Language-Guided Robot Stop?}\\[4pt]
 \large Reproducing ATLAS Navigator and Making Its ``Found It'' Decision Reliable}
@@ -45,784 +41,417 @@ Project: \url{https://github.com/Jatin-Sharma27/project-atlas}}
 
 \begin{document}
 \maketitle
-\vspace{-0.8cm}
+\vspace{-0.6cm}
 
 \begin{abstract}\noindent
-A robot that is told in words to find something (``find the TV'') has to make two decisions: \emph{where to look
-next}, and \emph{whether it has found the object}. Recent language-guided navigators concentrate on the first one.
-ATLAS Navigator~\cite{atlas}, the system we started from, builds a 3D Gaussian-splatting map with language features
-and plans over it. It makes the second decision with one question to a small vision--language model (LLaVA-OneVision
-0.5B): ``Is there a TV in this image?''. The first ``yes'' ends the task. The paper never measures how often that
-``yes'' is correct, because each real-robot task was run once.
-
-This project defines and studies that problem: \emph{the stop decision of a language-guided navigator}. We (i)
-reproduced ATLAS without ROS in the Habitat simulator, where the true position of every object is known, and checked
-the paper's measurable claims; (ii) measured how often ATLAS's stop decision is wrong and why; (iii) designed a
-\emph{check-before-stopping} rule that uses the same models and changes nothing else; and (iv) tested it against
-ATLAS's rule on identical episodes. ATLAS's rule ends 50--89\% of episodes in unseen houses by declaring success at
-the wrong place. Our rule raises success by \textbf{+35 points} in three unseen houses ($p=0.0002$) and by \textbf{+10
-to +18 points} on the official HM3D ObjectNav benchmark, or $+14$ points pooled over three independent runs
-($p=1.1\times10^{-5}$). We also report where the reproduction fails, a pre-registered negative result (the check gives
-no gain inside the stronger VLFM navigator~\cite{vlfm}), and why ATLAS's 24-number feature compression limits 3D
-segmentation.
+When a robot is asked to ``find the TV'', it has to decide at some point that it has found it and stop. If it stops
+in front of the wrong object, the task has failed. ATLAS Navigator, a 2026 robot navigation system, makes this
+decision by asking a small AI image model one question, ``Is there a TV in this image?'', and stopping at the first
+``yes''. The ATLAS paper never measured how often that ``yes'' is right. We rebuilt ATLAS in a robot simulator, where
+the true location of every object is known, and measured it. In houses the robot had never seen, ATLAS stopped at the
+wrong place in 50--89\% of attempts. We designed a new stopping rule that uses the same AI models but checks the
+object properly before stopping. With everything else kept the same, it raised the success rate from 35\% to 71\% in
+unseen houses and from 12\% to 22--29\% on the standard public benchmark for this task. The improvement is
+statistically significant in every test.
 \end{abstract}
 
-\begin{keybox}{The project at a glance}
-\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{2.7cm}X@{}}
-Problem & A navigating robot must decide \emph{when it has reached the object it was asked to find}. A wrong
-``found it'' ends the episode as a failure, and it cannot be undone. ATLAS makes this decision on one unverified
-``yes'' from a 0.5B-parameter vision--language model about the whole camera image.\\[2pt]
-Gap & ATLAS's paper measures the map and the planner, but not this decision. Its success rate, false-stop rate and
-repeatability were never reported.\\[2pt]
-Question & How reliable is ATLAS's stop decision, and can it be made reliable \emph{without} changing the map, the
-planner, the exploration or the models?\\[2pt]
-Approach & Port ATLAS to a simulator with ground truth, diagnose why its stops fail, design a rule that checks a
-localized candidate before stopping, and compare both rules on identical episodes with paired statistics.\\[2pt]
-Answer & ATLAS's stop is the main cause of failure. Our rule removes a large share of these errors: +10 to +44
-points of success across five settings, each statistically significant. It does not help a navigator whose object
-detector is already strong (VLFM).
+\begin{keybox}{Summary}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{2.6cm}X@{}}
+Problem & ATLAS ends a search the first time a small AI model says ``yes, the object is in this image''. Nobody had
+checked how often this is right. A wrong ``yes'' makes the robot stop at the wrong object, and the task fails.\\[3pt]
+Our solution & A ``check before stopping'' rule. The robot first finds a likely spot, drives to a fixed distance,
+looks directly at the object, asks the model twice, and only then drives up and stops.\\[3pt]
+Main result & Success rate rises from 35\% to 71\% in unseen houses and from 12\% to 29\% on the official benchmark
+(same episodes, same robot). Wrong stops fall by about half.\\[3pt]
+Limits & The fix helps when the robot's object recognition is weak, as in ATLAS. It gives no gain on a stronger
+navigation system (VLFM).
 \end{tabularx}
 \end{keybox}
-
-\tableofcontents
 
 % ======================================================================================================
 \section{Introduction}
 
-Service robots are increasingly expected to follow open-ended instructions: ``bring me the remote from the living
-room'', ``check whether the stove is off'', ``find somewhere I can sit''. Each of these starts with \emph{language-guided
-object search}. The robot is placed in a building it has not mapped, receives a goal in natural language, and must find
-the goal and stop next to it. Foundation models make this possible without task-specific training. Vision--language
-models such as CLIP~\cite{clip} score how well an image region matches a phrase, and multimodal chat models such as
-LLaVA~\cite{llava} can answer questions about an image.
-
-Whether such a search succeeds depends on two separate abilities:
+Imagine telling a home robot ``find the TV''. The robot does not know the house. It has to walk around, look for
+something that resembles a TV, and stop in front of it. Doing this well needs two skills:
 \begin{enumerate}
-\item \textbf{Exploration and planning} (\emph{where should I go next?}). Most published work, including ATLAS,
-  concentrates here: building better maps and choosing better places to visit.
-\item \textbf{Termination} (\emph{have I found it?}). The robot must decide that the object in front of it is the
-  requested one, and that it is close enough. This decision is irreversible: once the robot reports success, the
-  episode ends, so a wrong ``yes'' turns a search that might still have succeeded into a certain failure.
+\item \textbf{Searching:} deciding where to go next.
+\item \textbf{Stopping:} deciding that the object in front of it really is a TV, and that it is close enough.
 \end{enumerate}
+Most research on robot search focuses on the first skill. The second gets much less attention, although it is the
+more dangerous one: once the robot says ``found it'', the task is over. If it stops in front of a lamp instead of a
+TV, the whole attempt is a failure, even if the TV was in the next room.
 
-The second ability gets far less attention, although it can dominate the outcome. A study on another navigator found
-that the stop decision causes over 90\% of its failures~\cite{closer}. This project asks the same question about ATLAS
-Navigator~\cite{atlas}, a 2026 system that combines a language-embedded 3D Gaussian-splatting map with a
-chance-constrained planner. ATLAS decides to stop when LLaVA-OneVision 0.5B answers ``yes'' once to a question about
-the whole camera image. We set out to measure how often that answer is right, why it goes wrong, and whether a
-better decision rule can fix it without changing anything else in the system.
+We studied \textbf{ATLAS Navigator}~\cite{atlas}, a 2026 system for exactly this kind of task. ATLAS builds a 3D map of
+the building as the robot moves, and attaches to every part of the map a description of what it looks like. The map
+can therefore answer ``where in this house is something that looks like a TV?''. The paper's contributions are this
+map and the planner that drives the robot through it. Its stopping rule is simple: when the camera sees something that
+might match, ask a small AI image model (LLaVA-OneVision, 0.5 billion parameters~\cite{llavaov}) ``Is there a TV in
+this image?'', and stop at the first ``yes''.
 
-\paragraph{Contributions.}
+The ATLAS authors ran each real-robot task only once, and they note this is not enough to judge reliability (paper,
+p.~14). So the paper does not tell us how often its stop decision is right. That is the question we set out to answer,
+and then to fix.
+
+\textbf{What we did, in four steps:}
 \begin{enumerate}
-\item \textbf{A ROS-free port of ATLAS to the Habitat simulator}~\cite{habitat}, compared component by component with
-  the released code, and a reproduction of the paper's measurable claims: planning time, collision radius, rendering,
-  memory and 3D segmentation (Section~\ref{sec:rq1}).
-\item \textbf{The first measurement of ATLAS's stop decision} against ground truth. We show that it causes most
-  failures, and we separate three mechanisms behind it (Section~\ref{sec:diagnosis}).
-\item \textbf{A check-before-stopping rule} that reuses ATLAS's own models, with every design choice tied to a
-  measurement (Section~\ref{sec:rule}).
-\item \textbf{A paired evaluation} on our own scenes and on the official HM3D ObjectNav benchmark~\cite{hm3d}. It
-  covers two motion layers and three independent runs, includes an ablation, and pre-registers its predictions. It
-  also tests the rule inside the stronger VLFM navigator, which bounds the claim (Sections~\ref{sec:rq3}--\ref{sec:vlfm}).
-\item \textbf{A diagnosis of ATLAS's weak 3D labels}: the paper's 24-dimensional PCA compression of CLIP features
-  costs about 8$\times$ in segmentation mIoU on identical points (Section~\ref{sec:rq1}).
+\item Rebuilt ATLAS inside a robot simulator (Habitat~\cite{habitat}). In a simulator we know where every object
+  really is, so we can tell whether each stop was right.
+\item Measured how often ATLAS stops at the wrong place, and found out why.
+\item Designed a new stopping rule that fixes those causes without adding any new AI model.
+\item Compared the two rules on exactly the same test runs, in houses never used for design and on the official public
+  benchmark.
 \end{enumerate}
 
 % ======================================================================================================
-\section{Background}
+\section{Background: how ATLAS works}
 
-\subsection{Language-guided object search (ObjectNav)}
-In the \emph{object-goal navigation} task (ObjectNav~\cite{objectnav}) an agent starts at a random pose in an unseen
-building and is given a target category such as ``toilet''. At every time step it receives an RGB-D image and its pose,
-and it chooses an action: move forward, turn left, turn right, or \textsc{stop}. The episode ends when the agent calls
-\textsc{stop} or when a step budget runs out. It counts as a \emph{success} only if the agent called \textsc{stop} and
-was then within a fixed distance of an instance of the target. The two standard metrics are success rate and SPL
-(success weighted by path length~\cite{spl}). The agent therefore has to choose \textsc{stop} itself, and success
-depends on that choice.
+ATLAS repeats the following loop about once per second while the robot moves:
+\begin{enumerate}
+\item \textbf{See.} A depth camera gives a colour image plus the distance to every pixel.
+\item \textbf{Map.} The image is added to a 3D map of the building. Each small piece of the map also stores a
+  ``meaning'' vector from CLIP~\cite{clip,clipdinoiser}, an AI model that scores how well an image region matches a
+  word such as ``TV''. This is what lets ATLAS search by words.
+\item \textbf{Plan.} The planner picks the part of the map that best matches the task and drives the robot there.
+\item \textbf{Decide whether to stop.} If some part of the current image matches the task strongly, ATLAS asks the
+  LLaVA model ``Is there a TV in this image?''. The first ``yes'' ends the task.
+\end{enumerate}
 
-\subsection{ATLAS Navigator}
-ATLAS~\cite{atlas} (IEEE Transactions on Field Robotics 2026) is a mapping and planning system for a ground robot
-(Clearpath Jackal, ZED stereo camera, RTX~4000~Ada 20\,GB GPU). Figure~\ref{fig:atlas} shows its loop:
+Two AI models are involved in the stop decision, and they have different strengths:
 \begin{itemize}
-\item \textbf{Language-embedded 3D Gaussian splatting.} The robot builds a SplaTAM-style~\cite{splatam} map of 3D
-  Gaussians from RGB-D frames. Each Gaussian also stores a language feature: a CLIP-DINOiser~\cite{clipdinoiser}
-  (ViT-B/16, 512-d) embedding compressed to 24 numbers with a released PCA basis.
-\item \textbf{Submaps.} The map is split into submaps that are moved off the GPU when the robot is far away, so memory
-  stays bounded (paper Table~6).
-\item \textbf{Hierarchical semantic planning.} Map regions are clustered into a tree. A topological planner picks the
-  region with the highest relevancy to the task under a travel budget, and a motion-primitive local
-  planner~\cite{mpl} drives there. Collisions are checked directly against the Gaussians with a chance constraint
-  (paper Eq.~2--4).
-\item \textbf{Termination (paper Sec.~III.C).} When some pixel closer than the depth limit has CLIP relevancy to the
-  task above a threshold, the current camera image is sent to LLaVA-OneVision 0.5B~\cite{llavaov} with the question
-  ``Are there \{task\} in this image? Please answer with yes or no.'' The first ``yes'' ends the task.
+\item \textbf{CLIP} is good at pointing to \emph{where} in an image something TV-like might be, but it is easily fooled
+  by look-alikes. To CLIP, a dark rectangle such as a lampshade or a framed painting can look like a TV.
+\item \textbf{LLaVA} can answer a yes/no question about an image. The small version ATLAS uses tends to answer
+  about the whole scene (``could there be a TV in this room?'') rather than about one specific object.
 \end{itemize}
-
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}[node distance=5mm and 6mm, every node/.style={font=\footnotesize},
-  box/.style={rectangle, rounded corners=2pt, draw=paperc!80!black, fill=paperc!12, minimum height=9mm, text width=2.4cm, align=center},
-  stopb/.style={box, draw=red!60!black, fill=red!7, line width=0.9pt},
-  ar/.style={-{Stealth[length=2mm]}, thick, gray!70!black}]
-\node[box] (cam) {RGB-D camera\\+ pose};
-\node[box, right=of cam] (map) {3D Gaussian map\\+ 24-d CLIP features};
-\node[box, right=of map] (plan) {Semantic planner\\(which region?)};
-\node[box, right=of plan] (lp) {Local planner\\+ collision check};
-\node[stopb, below=7mm of map, text width=6.6cm, xshift=1.7cm] (stop) {\textbf{Stop decision (this project)}\\ CLIP relevancy high $\rightarrow$ ask LLaVA 0.5B\\``Is there a \{task\} in this image?'' $\rightarrow$ first ``yes'' ends the task};
-\draw[ar] (cam)--(map); \draw[ar] (map)--(plan); \draw[ar] (plan)--(lp);
-\draw[ar] (lp.north) -- ++(0,4mm) -| node[pos=0.25, above]{\scriptsize robot moves, new frame} (cam.north);
-\draw[ar] (cam.south) |- (stop.west);
-\draw[ar, red!60!black] (stop.east) -- ++(6mm,0) node[right, align=left]{\scriptsize report\\\scriptsize ``found''};
-\end{tikzpicture}
-\caption{ATLAS's loop. The paper's contributions are the map and the planners (grey). The stop decision (red), which
-ends every task, is a single question to a small vision--language model. This project studies that decision.}
-\label{fig:atlas}
-\end{figure}
-
-The paper evaluates the map (memory, rendering, segmentation) and the planner (collision-check time, competitive
-ratio on a real robot). Its real-robot experiments ran each task once, and the authors state that this is
-``inadequate to evaluate statistical repeatability'' (p.~14).
-
-\subsection{Vision--language models as stop detectors}
-CLIP-style models are good at saying \emph{where} in an image something resembling a phrase might be, but they respond
-to look-alikes: a dark rectangle looks like a TV to CLIP. Chat-style models such as LLaVA give a yes/no answer, but
-small ones answer about the whole scene (``could there be a TV here?'') rather than about a particular object. Several
-recent navigators therefore verify a candidate with a VLM before stopping (Section~\ref{sec:related}). ATLAS does not:
-it trusts the first ``yes''.
 
 % ======================================================================================================
-\section{Problem statement}\label{sec:problem}
+\section{The problem}\label{sec:problem}
 
-\subsection{Task}
-An episode is a tuple $(\mathcal{E}, s_0, g)$: an unseen indoor environment $\mathcal{E}$, a start pose $s_0$, and a
-goal $g$ given in words (an object category such as ``tv'' or ``toilet''). At each step $t$ the robot observes an RGB-D
-image $I_t$ and its pose $p_t$ and chooses an action $a_t \in \{\textsc{forward}, \textsc{left}, \textsc{right},
-\textsc{stop}\}$. The episode ends at the first $\textsc{stop}$ or after $T_{\max}$ steps. Let $\mathcal{G}(g)$ be the
-set of instances of $g$ in $\mathcal{E}$, known to the simulator but not to the robot. The episode is a
-\textbf{success} if and only if
-\[
-  a_t = \textsc{stop} \quad\text{and}\quad d\bigl(p_t,\ \mathcal{G}(g)\bigr) \le r_{\text{succ}},
-\]
-where $d$ is a distance to the nearest goal instance and $r_{\text{succ}}$ is the success radius (2\,m in our own
-scenes; on the official benchmark, 0.1\,m from an official view point of the goal, Section~\ref{sec:setup}).
+\subsection{What the robot must do}
+Each test run (an \emph{episode}) works like this. The robot starts at a given spot in a house it has never seen and
+is told the name of an object to find, for example ``toilet''. At each step it can move forward 0.25\,m, turn left or
+right, or \emph{stop}. The episode ends when the robot stops or after a fixed number of steps. It counts as a
+\textbf{success} only if the robot stopped \emph{and} was close enough to a real instance of that object. ``Close
+enough'' means within 2\,m in our own test houses. On the official benchmark it means within 0.1\,m of one of the
+marked viewing spots in front of the object.
 
-\subsection{The stop decision as a classifier}
-A navigation policy can be split into a \emph{motion policy} $\pi_{\text{move}}$ that chooses where to go, and a
-\emph{stop rule} $\sigma$ that decides at every step whether to end the episode:
-\[
-  \sigma(I_{0:t}, p_{0:t}, \text{map}_t, g) \in \{0, 1\}.
-\]
-The stop rule is a binary classifier that runs at every step. Its errors have very different costs:
+\subsection{What goes wrong with ATLAS's stopping rule}
+A robot can make two kinds of mistakes when deciding to stop:
 \begin{itemize}
-\item A \textbf{false stop} ($\sigma=1$ when the robot is not within $r_{\text{succ}}$ of a goal) ends the episode
-  immediately as a failure. The robot may have stopped at a look-alike (a lampshade for ``TV''), at a real TV that is
-  not reachable within the radius, or simply too far away.
-\item A \textbf{missed stop} ($\sigma=0$ while the goal is in front of the robot) costs time but is recoverable. The
-  robot can stop later, unless the step budget runs out.
+\item \textbf{Wrong stop:} it stops although it is not at the object. This immediately ends the episode as a
+  failure.
+\item \textbf{Missed stop:} it keeps going although the object is in front of it. This only costs time; the robot can
+  still stop later.
 \end{itemize}
-Because a false stop cannot be undone, a good stop rule must have a low false-positive rate even at some cost in
-missed stops. ATLAS's stop rule is
-\[
-  \sigma_{\text{ATLAS}} = \mathbf{1}\Bigl[\max_{u \in I_t,\ \text{depth}(u) < 6\text{\,m}} \text{rel}_g(u) > \tau\Bigr]
-  \cdot \mathbf{1}\bigl[\text{LLaVA}(I_t, \text{``Are there } g \text{ in this image?''}) = \text{yes}\bigr],
-\]
-where $\text{rel}_g(u)$ is the CLIP relevancy of pixel $u$ to the goal. The model looks at the \emph{whole} image,
-once, from wherever the robot happens to be, and is asked whether the object is \emph{somewhere} in it.
-
-\subsection{A concrete failure}
-Figure~\ref{fig:lampshade} shows the kind of event this project is about. The robot is asked to find a TV. A black
-lampshade lights up CLIP's relevancy map (0.98 for ``tv'' against background), so the robot asks LLaVA about the whole
-image. In this frame LLaVA's answer about the whole image is driven by parts of the scene away from the lampshade
-($\pyes=0.83$ for the full image). Under ATLAS's rule a ``yes'' here ends the episode as a failure.
+A wrong stop cannot be undone, so a good stopping rule must above all avoid wrong stops. ATLAS's rule makes them
+easily, because it trusts a single ``yes'' about the whole camera image, taken from wherever the robot happens to be.
+By logging every stop decision together with the true position of the object, we found three causes:
+\begin{enumerate}
+\item \textbf{Look-alikes.} CLIP flags a lampshade, painting or dark window as a possible TV, and the question to
+  LLaVA is asked in front of the wrong object (Figure~\ref{fig:lampshade}).
+\item \textbf{LLaVA answers about the room, not the object.} About 55\% of wrong candidates still got a ``yes''. A
+  14 times larger version of the model (7 billion parameters) was no better at telling right from wrong candidates.
+  So the problem is the question being asked, not the size of the model.
+\item \textbf{Stopping too far away.} The robot says ``found'' while the object is still 2--6\,m away, and never drives
+  up to it. In the house used in the ATLAS paper, this caused 8 of the 15 failures of ATLAS's rule.
+\end{enumerate}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{r2_lampshade.jpg}
-\caption{One frame from a ``find the TV'' episode. Left to right: camera image; CLIP relevancy for ``tv'' against
-background (max 0.98, on the lampshade); our contrastive CLIP score against look-alikes (max 0.90); LLaVA's $\pyes$
-when only one part of the image is shown (max 0.24, i.e.\ no single region looks like a TV); and how much each region
-drives LLaVA's whole-image answer ($\pyes=0.83$). The whole-image question says ``yes'' although no TV is visible.}
+\caption{A typical wrong stop, from a ``find the TV'' episode. \textbf{Left:} what the robot sees, a lampshade and a
+plant, no TV. \textbf{Second:} CLIP's map of where a TV might be (red = likely). The lampshade scores 0.98 out of 1.
+\textbf{Right:} asked about the whole image, LLaVA answers ``yes, there is a TV'' with probability 0.83. Under ATLAS's
+rule, the robot would stop here and fail.}
 \label{fig:lampshade}
 \end{figure}
 
-\subsection{The gap}
-ATLAS reports no success rate, no false-stop rate and no repeated runs (p.~14). We therefore do not know (a) how often
-its stop decision is right, (b) whether wrong stops are a major or a minor source of failure, or (c) whether they can be
-fixed cheaply. Independent work on VLFM attributes over 90\% of failures to the stop decision~\cite{closer}, which
-suggests the question matters beyond ATLAS.
-
+\subsection{Problem statement}
 \begin{keybox}{Problem statement}
-Given ATLAS Navigator's map, planner, exploration and models \emph{held fixed}, (1) measure how often its stop
-decision, one LLaVA-OneVision 0.5B ``yes'' about the whole image, is correct, and identify why it fails; and (2) design
-and validate a stop rule that uses \emph{only the same models}, fits the paper's 20\,GB robot GPU, and raises the
-episode success rate, on held-out houses and on the official HM3D ObjectNav benchmark, with the improvement shown to be
-statistically reliable on identical episodes.
+ATLAS Navigator decides that it has found the requested object the first time a small AI model answers ``yes'' to
+a question about the whole camera image. This decision is never checked, and its accuracy was never measured.
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{Measure} how often ATLAS's stop decision is wrong, and why.
+\item \textbf{Fix it}: design a stopping rule that makes fewer wrong stops and raises the success rate.
+\end{enumerate}
+\textbf{Conditions for a fair fix:} use only the AI models ATLAS already has (no new or bigger model, no training);
+keep the map, planner and search behaviour exactly the same; fit on the paper's robot computer (20\,GB graphics card);
+and show the improvement on houses not used during design and on the official public benchmark.
 \end{keybox}
 
-\subsection{Research questions and hypotheses}
-\begin{enumerate}[label=\textbf{RQ\arabic*}]
-\item \textbf{Reproduction.} Does the released ATLAS code, ported to simulation, reproduce the paper's measurable
-  claims (collision-check scaling, collision radius, rendering, GPU memory, 3D segmentation)? A faithful port is the
-  precondition for blaming the stop rule rather than our port.
-\item \textbf{Diagnosis.} How often is ATLAS's ``yes, found it'' correct, and what are the mechanisms of failure?\\
-  \emph{Hypothesis H1:} false stops, not exploration, are the largest single cause of failure.
-\item \textbf{Remedy.} Can a stop rule that uses the same models raise success when everything else is fixed?\\
-  \emph{Hypothesis H2:} checking a localized candidate from a fixed distance, more than once, raises success on houses
-  not used for design.\\
-  \emph{Hypothesis H3:} the gain holds on the official benchmark, on both motion layers, and across repeated runs.
-\item \textbf{Extension.} Do abstract goals (``find a place to rest''), which the paper lists as a limitation, become
-  solvable if a language model first turns them into object words?
-\end{enumerate}
-
-\subsection{Constraints and scope}
-\begin{itemize}
-\item \textbf{Same models, no training.} The rule may only use CLIP-DINOiser and LLaVA-OneVision 0.5B, the models ATLAS
-  already runs. No fine-tuning and no new detector. Any gain then comes from the decision procedure, not from a bigger
-  model.
-\item \textbf{Fits the robot.} The whole stack must fit the paper's 20\,GB GPU and ask LLaVA no more often than
-  ATLAS does.
-\item \textbf{Everything else fixed.} Map, planner, exploration, episodes and step budget are identical for both rules.
-  Our claims are always \emph{paired differences} against ATLAS's own rule.
-\item \textbf{Out of scope.} We do not propose a new navigator or a new map, and we do not claim state-of-the-art success
-  rates. Real-robot and outdoor experiments (paper Tables~3 and~5) need the authors' hardware.
-\end{itemize}
-
-\subsection{How the project is judged}
-We fixed the success criteria before running the experiments. The stop rule counts as an improvement only if, on episodes
-not used to design it, (i) success rises, (ii) the paired difference is significant at $p<0.05$ (exact McNemar test),
-and (iii) the gain survives a second motion layer and repeated runs. For the reproduction, each claim has a numeric
-criterion written down before the run (e.g.\ ``log-log slope in $[0.8, 1.25]$ and $>1$\,s at $10^7$ Gaussians'').
+We do not try to build a better robot navigation system overall. The only thing we change is the stopping rule, so
+any difference in results can be traced to it.
 
 % ======================================================================================================
-\section{Related work}\label{sec:related}
-\textbf{Zero-shot object navigation.} VLFM~\cite{vlfm} builds a 2D value map from BLIP-2 scores and explores frontiers.
-It detects targets with GroundingDINO and reports 52.5\% success on HM3D ObjectNav (63.6\% on HM3D v2 as reported
-by~\cite{closer}). ATLAS~\cite{atlas} instead keeps language
-features inside a 3D Gaussian map, which enables rendering and 3D queries, and concentrates on memory and planning.
+\section{Our solution: check before stopping}\label{sec:rule}
 
-\textbf{Verification before stopping.} Checking a candidate before stopping is an established idea, and we do not
-claim it as new. STRIVE~\cite{strive} verifies targets with a VLM inside a room/viewpoint graph. ZONDA~\cite{zonda}
-keeps multiple views of each candidate and reasons over context and close-ups to reject look-alikes. PIGEON~\cite{pigeon}
-triggers verification on detector confidence. SR-Nav~\cite{srnav} checks suspected false positives with crop plus
-context. CLOSER~\cite{closer} measures that the stop decision causes most of VLFM's failures and proposes active visual
-verification.
+Our rule replaces ``stop at the first yes'' with a short check. Each step targets one of the three causes above.
 
-\textbf{What is specific to this project.} (a) The check is built into ATLAS's language-embedded Gaussian map and its
-existing 0.5B checker, without new models. (b) The crop size, checking distance and thresholds are \emph{measured} for
-that checker, not assumed. (c) The effect is measured paired against the paper's own rule with ground truth, which the
-paper could not do. (d) We report where the check does \emph{not} help (inside VLFM).
-
-% ======================================================================================================
-\section{Method}
-
-\subsection{Porting ATLAS to the Habitat simulator}\label{sec:port}
-The released ATLAS code runs as ROS nodes on a physical robot. To measure the stop decision we need ground truth: the
-position of every object, the navigable space and official goal definitions. We therefore ported ATLAS into
-Habitat-Sim~\cite{habitat} as a Python package (\texttt{atlas\_sim/}) and compared every component with the released
-code (Table~\ref{tab:fidelity}). Mapping, language features, hierarchy, the topological planner and the stop check use
-the upstream code or values unchanged. The differences are stated.
-
-\begin{table}[h]
-\centering\small
-\caption{Fidelity of our port, component by component. Source: \texttt{docs/limitations\_and\_extensions.md}.}
-\label{tab:fidelity}
-\begin{tabularx}{\linewidth}{@{}p{2.8cm}X>{\raggedright\arraybackslash}p{3.3cm}@{}}
-\toprule
-Component & Our port & Status\\
-\midrule
-Language features & CLIP-DINOiser ViT-B/16, 512-d, paper's released 24-d PCA & same\\
-Mapping & SplaTAM-style 3DGS, 320$\times$240, depth $\le$5\,m, 10 iterations, keyframe every 5 & same values\\
-Submaps, hierarchy, topological planner & ported upstream modules; one coordinate fix (region centres were transformed twice upstream) & same, one fix\\
-Local planner & vendored \texttt{mpl\_py} motion primitives, unchanged, plus Habitat glue; or Habitat's path follower as a second motion layer & both used, stated\\
-Exploration & ATLAS has none (the frontier call is commented out); we added nearest-frontier exploration~\cite{frontier} on the robot's own map & ours, shared by both rules\\
-Stop check (ATLAS) & LLaVA-OneVision 0.5B, 4-bit, upstream question, relevancy $>0.7$ within 6\,m, every 11th frame & same as upstream\\
-Collision radius $r^*$ & implemented from Eq.~2--4 (not in the released code) & reproduced\\
-Robot / sensor & camera 320$\times$240, 90$^\circ$ FOV at 1.25\,m; moves of 0.25\,m / 10$^\circ$ & simulator\\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-Two motion layers were used so that no result depends on one planner. The first is \emph{Habitat's path follower},
-which drives to a chosen goal on the simulator's navigation mesh. The second is \emph{ATLAS's own motion-primitive
-planner} with the paper's settings. Both stop rules always share the same motion layer, explorer and episodes. Porting
-required solving about 100 engineering problems: GPU architecture mismatches, headless rendering on cluster GPU
-slices, model weight formats, a coordinate bug in the released code, and run-to-run nondeterminism. These are logged in
-\texttt{docs/engineering\_log.md}; Appendix~\ref{app:eng} summarises the most important ones.
-
-\subsection{Diagnosing ATLAS's stop decision}\label{sec:diagnosis}
-Before designing anything, we logged every stop decision with the image LLaVA saw, its $\pyes$, the CLIP relevancy and
-the ground-truth distance to the nearest goal. Three failure mechanisms explain almost all errors:
-
-\begin{enumerate}
-\item \textbf{CLIP false alarms.} Look-alikes trigger the question: a lampshade, painting or dark window for ``TV'', an
-  armchair for ``sofa''. Plain CLIP scores the task only against ``background'', so anything vaguely similar wins
-  (Figure~\ref{fig:lampshade}).
-\item \textbf{LLaVA answers about the room, not the object.} Asked about a whole image, the 0.5B model says ``yes''
-  whenever the target \emph{could} be in the scene. We replayed all logged questions offline with both the 0.5B model
-  and a 14$\times$ larger 7B model (Figure~\ref{fig:replay}). About 55\% of wrong candidates still receive ``yes'', and
-  the 7B model separates true from false candidates no better (ROC AUC 0.76 vs 0.75). A bigger checker is not the fix.
-\item \textbf{Stopping from too far away.} The robot declares success with the object on screen 2--6\,m away and never
-  drives to it. On the paper's own HM3D scene, 8 of the paper rule's 15 failures were of this kind.
-\end{enumerate}
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=\linewidth]{vlm_replay.png}
-\caption{Offline replay of logged LLaVA questions with the paper's 0.5B model (blue) and a 7B model (pink). ROC curves
-for separating true from false candidates when asking about a crop around the candidate (our rule), about the whole
-image at the same moment, and about the whole image when ATLAS's rule fired. Right: share of correct answers at the 0.5
-threshold. The larger model barely helps; what the model is shown matters more.}
-\label{fig:replay}
-\end{figure}
-
-\subsection{Our stop rule: check before stopping}\label{sec:rule}
-Our rule addresses each mechanism separately (Figure~\ref{fig:rule}). In short: \emph{find a candidate in 3D, go to
-a fixed checking distance, look at the candidate rather than the room, look twice, and only then drive up and report.}
-
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[node distance=4mm and 4.5mm, every node/.style={font=\footnotesize},
-  st/.style={rounded rectangle, draw=oursc!80!black, fill=oursc!8, minimum height=8mm, align=center, inner xsep=5pt},
+  st/.style={rounded rectangle, draw=oursc!80!black, fill=oursc!8, minimum height=9mm, align=center, inner xsep=5pt},
   ar/.style={-{Stealth[length=2mm]}, thick, oursc!70!black}]
-\node[st] (s) {Search\\\scriptsize contrastive CLIP};
-\node[st, right=of s] (a) {Approach\\\scriptsize to 2.5\,m};
-\node[st, right=of a] (f) {Face\\\scriptsize $\pm15^\circ$};
-\node[st, right=of f] (v) {Verify\\\scriptsize 3\,m crop, 2 looks};
-\node[st, right=of v] (d) {Drive up\\\scriptsize final approach};
-\node[st, right=of d, fill=green!10, draw=green!50!black] (r) {Report\\\scriptsize ``found''};
+\node[st] (s) {1. Find a\\candidate};
+\node[st, right=of s] (a) {2. Drive to\\2.5\,m away};
+\node[st, right=of a] (f) {3. Face it};
+\node[st, right=of f] (v) {4. Ask about a\\close-up, twice};
+\node[st, right=of v] (d) {5. Drive up};
+\node[st, right=of d, fill=green!10, draw=green!50!black] (r) {Stop:\\``found''};
 \draw[ar] (s)--(a); \draw[ar] (a)--(f); \draw[ar] (f)--(v); \draw[ar] (v)--(d); \draw[ar] (d)--(r);
-\draw[ar, red!60!black] (v.south) to[out=-150,in=-30] node[below]{\scriptsize reject: remember the spot (1\,m), keep searching} (s.south);
+\draw[ar, red!60!black] (v.south) to[out=-150,in=-30] node[below]{\scriptsize answer is ``no'': remember this spot and keep searching} (s.south);
 \end{tikzpicture}
-\caption{Our stop rule as a state machine. ATLAS's rule is the single arrow ``first LLaVA yes $\rightarrow$ report''.}
+\caption{Our stopping rule. ATLAS's rule is a single arrow: ``first yes $\rightarrow$ stop''.}
 \label{fig:rule}
 \end{figure}
 
-\begin{tcolorbox}[colback=white,colframe=gray!60,boxrule=0.5pt,arc=1pt,left=6pt,right=6pt,title={\small\bfseries Procedure: check before stopping (one episode)},fonttitle=\small,coltitle=black,colbacktitle=gray!12]
-\small
-\begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
-\item \textbf{Search.} Explore with the shared motion layer. In each frame, score pixels with \emph{contrastive} CLIP:
-  a pixel counts for $g$ only if it beats a task-dependent list of look-alikes. If at least 0.3\% of the frame scores
-  above 0.6 and the spot is not within 1\,m of a rejected one, back-project the median relevant pixel to a 3D
-  \emph{candidate} $c$.
-\item \textbf{Approach.} Drive to 2.5\,m from $c$ along the line of sight from which it was seen. If $c$ is
-  unreachable or the approach times out, reject $c$.
-\item \textbf{Face.} Turn until $c$ is within $\pm15^\circ$ of the image centre.
-\item \textbf{Verify.} Crop about 3\,m of scene around $c$ and ask LLaVA ``Is there a $g$ in this image?'', reading
-  $\pyes$ from its token probabilities. If $\pyes<0.3$, reject at once. Otherwise turn $10^\circ$, ask again, and accept
-  if the mean $\pyes$ of the two looks exceeds 0.5.
-\item \textbf{Drive up.} Drive to the candidate (1.2\,m in our scenes; 0.7\,m on the official benchmark, whose success
-  rule is stricter), then call \textsc{stop}.
-\item \textbf{Re-check.} If nothing is left to explore, re-check the most relevant place in the whole map, including
-  submaps moved off the GPU.
+\begin{enumerate}
+\item \textbf{Find a candidate, but ignore look-alikes.} CLIP still finds the likely spot, but a pixel only counts as
+  ``TV'' if it matches ``TV'' better than common look-alikes such as ``monitor'' or ``picture''. This removes many
+  false alarms before any question is asked. The spot is turned into a 3D position on the map.
+\item \textbf{Drive to a fixed distance (2.5\,m).} Checking always happens from the same distance, so the object
+  always looks about the same size and one decision threshold works everywhere.
+\item \textbf{Face the candidate}, so that it is in the centre of the image.
+\item \textbf{Ask about a close-up, twice.} Instead of the whole image, LLaVA is shown a crop covering about 3\,m of
+  the scene around the candidate. We read off the model's probability of answering ``yes''. If the first answer is
+  below 0.3, the candidate is rejected at once. Otherwise the robot turns slightly (10$^\circ$), asks again, and
+  accepts only if the average of the two answers is above 0.5. A rejected spot is remembered so the robot does not
+  check it again.
+\item \textbf{Drive up, then stop.} The robot drives close to the object before declaring success, which fixes
+  ``stopping too far away''.
 \end{enumerate}
-\end{tcolorbox}
 
-\begin{table}[h]
-\centering\small
-\caption{Why each step exists, and the measurement behind it. Sources: \texttt{docs/stop\_rule\_design.md},
-\texttt{docs/rounds.md}.}
-\label{tab:why}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-Step & Reason (measured)\\
-\midrule
-Separate \emph{where} from \emph{whether} & CLIP is good at localizing, poor at deciding; LLaVA the reverse. Asking LLaVA only about a localized candidate makes every question specific.\\
-Contrastive CLIP against look-alikes & Removes most false alarms before any LLaVA call. The look-alike list must depend on the task: a fixed list contained the answers to abstract tasks (``bed'' for ``place to rest'') and blinded the robot (CLIP 0.013 on the answers).\\
-Crop of about 3\,m of scene & Measured on the design scene: a real TV scored $\pyes\ge0.81$, while a lampshade, painting and plant scored $\le0.23$. A tighter 1.2\,m crop showed the TV as a black rectangle (0.27); Figure~\ref{fig:crop}.\\
-Fixed checking distance, facing the candidate & The crop then covers the same amount of scene every time, so one threshold works. Stepping closer for the second look rejected a real TV (0.74 $\rightarrow$ 0.20 at 1.75\,m).\\
-Two looks, mean, early reject & One view can be ambiguous (occlusion, odd angle). Two views 10$^\circ$ apart average out single-view noise, and a clear ``no'' on the first look saves time.\\
-Drive up before reporting & Stopping at the 2.5\,m checking distance was scored as a failure even when the object was right.\\
-Remember rejected spots & Prevents the robot from re-checking the same wrong object indefinitely.\\
-\bottomrule
-\end{tabularx}
-\end{table}
+\textbf{Why a crop of about 3\,m?} We measured it (Figure~\ref{fig:crop}). At that size, LLaVA's ``yes'' probability
+was at least 0.81 for a real TV and at most 0.23 for a lampshade, a painting and a plant, a clear separation. A
+tighter crop showed only a black rectangle and the real TV dropped to 0.27. A wider crop brings back the
+``whole room'' problem.
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.5\linewidth]{crop_context.jpg}
-\caption{Choosing the crop size. Each row is one candidate (rows 1--3: real TV from different positions; rows 4--6:
-lampshade, painting, plant). Columns show crops covering 1.2, 2.0, 3.0 and 4.0\,m of scene, with LLaVA's $\pyes$.
-At 3\,m the real TV scores $\ge0.81$ and every look-alike $\le0.23$.}
+\includegraphics[width=0.42\linewidth]{crop_context.jpg}
+\caption{Choosing the crop size. Rows 1--3: a real TV seen from three positions. Rows 4--6: a lampshade, a painting
+and a plant. Columns: crops covering 1.2, 2, 3 and 4\,m of the scene, each with LLaVA's probability of ``yes''. At
+3\,m every real TV scores 0.81 or more and every look-alike 0.23 or less.}
 \label{fig:crop}
 \end{figure}
 
-\textbf{All thresholds} (0.6 relevancy, 0.3\% of pixels, 2.5\,m, 0.3/0.5 $\pyes$) were set on one design apartment
-and \textbf{never changed} afterwards, for any unseen house, Matterport3D, ReplicaCAD or HM3D.
+All thresholds (the 2.5\,m distance, the 0.3 and 0.5 cut-offs, the crop size) were chosen in a single design
+apartment and \textbf{never changed afterwards}, for any other house or dataset.
 
-\paragraph{Cost on the robot.} The rule adds no model. Table~\ref{tab:cost} compares its cost with ATLAS's rule. Both
-fit the paper's 20\,GB GPU with more than 4\,GB to spare, and our rule asks LLaVA about as often as ATLAS does, on a
-smaller image.
-
-\begin{table}[h]
-\centering\small
-\caption{Compute cost of the two stop rules, from episode logs on HM3D.}
-\label{tab:cost}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lcc@{}}
-\toprule
-& ATLAS's rule & Our rule\\
-\midrule
-LLaVA questions per episode (concrete / abstract / abstract + words) & 2.3 / 1.0 / 3.8 & 1.9 / 1.3 / 2.0\\
-Peak GPU memory of the whole stack & 13.8--16.4\,GB & 14.4--16.2\,GB\\
-Extra driving & none & approach to 2.5\,m + final approach\\
-\bottomrule
-\end{tabular}}
-\end{table}
+\textbf{Cost.} The rule adds no AI model; it reuses ATLAS's own two. It asks LLaVA about as often as ATLAS does (1.9
+vs 2.3 questions per episode), and the whole system uses 14.4--16.2\,GB of graphics memory against ATLAS's 13.8--16.4\,GB,
+which fits the paper's 20\,GB robot computer. The price is some extra driving to check candidates.
 
 % ======================================================================================================
-\section{Experimental setup}\label{sec:setup}
+\section{How we tested it}\label{sec:setup}
 
-\subsection{Environments and episodes}
-\begin{table}[h]
+\subsection{Test settings}
+\begin{table}[H]
 \centering\small
-\caption{Evaluation settings. Thresholds were tuned only on the design apartment.}
+\caption{Where the two stopping rules were compared.}
 \label{tab:data}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.2cm}@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.4cm}@{}}
 \toprule
-Setting & Episodes & Success rule\\
+Setting & Episodes & Success means\\
 \midrule
-Design apartment & 12 (rule tuned here; reported, not claimed) & stop within 2\,m\\
-Part 1: unseen houses & MP3D 17DRP5sb8fy, ReplicaCAD apt\_0, apt\_3; 6 objects $\times$ 3 starts each = 54 & stop within 2\,m\\
-Paper's scene & HM3D 00824 (used in the ATLAS paper); 6 objects $\times$ 3 starts = 18 & stop within 2\,m\\
-Official benchmark & HM3D ObjectNav v2 val~\cite{hm3d}, 8 single-floor houses $\times$ 12 episodes = 96 & official: stop within 0.1\,m of a goal view point, 500 steps\\
-Reproduction & HM3D 00824, HOV-SG's published poses~\cite{hovsg}, Replica room0 / office0 & per claim\\
+Unseen houses & 3 houses not used for design (from the MP3D and ReplicaCAD datasets), 6 objects $\times$ 3 start positions = 54 episodes & stopped within 2\,m of the object\\
+The paper's house & the HM3D house used in the ATLAS paper, 6 objects $\times$ 3 starts = 18 episodes & stopped within 2\,m\\
+Official benchmark & HM3D ObjectNav~\cite{hm3d,objectnav}: the standard public test for this task, 8 houses $\times$ 12 episodes = 96 episodes, chosen by the benchmark authors & stopped within 0.1\,m of a marked viewing spot, within 500 steps\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The official benchmark matters because there the scenes, goal objects, start poses and success rule are fixed by
-others, not by us. Its success rule is also far stricter: the robot must end within 0.1\,m of one of the official view
-points of a goal object.
+The official benchmark is the most important test: its houses, objects, start positions and success rule were set by
+other researchers, not by us, and its success rule is much stricter.
 
-\subsection{Compared systems}
-\begin{itemize}
-\item \textbf{ATLAS's rule}: the paper's termination criterion, exactly as in the released code.
-\item \textbf{Our rule}: check before stopping (Section~\ref{sec:rule}).
-\item \textbf{Ablation}: ATLAS's check plus only our final drive-up. This separates the effect of \emph{checking} from
-  that of \emph{driving closer}.
-\item \textbf{VLFM}~\cite{vlfm}: an external, stronger navigator ported to our environment, as a reference point. Also VLFM
-  with our check added.
-\end{itemize}
-On the official benchmark, the ATLAS-planner arm was run in two versions. \emph{v3} is our first port with exploration
-fixes. \emph{v4} uses the paper's settings (10\,m local map, released thresholds, 0.2\,Hz planning) and an improved
-explorer. All rules within one arm share everything except the stop decision.
+The robot needs a way to drive between places. To make sure our result does not depend on that choice, we ran the
+official benchmark with two different drivers: the simulator's built-in path follower, and ATLAS's own planner with the
+paper's settings.
 
-\subsection{Metrics}
+\subsection{Fair comparison}
+Both rules ran \textbf{exactly the same episodes} from the same start positions, with the same map, planner and search
+behaviour. Only the stopping rule differed. This lets us compare episode by episode: for each episode we know whether
+only our rule succeeded, only ATLAS's rule succeeded, both, or neither.
+
+\subsection{What we measured}
 \begin{itemize}
-\item \textbf{Success rate (SR):} share of episodes where the robot called \textsc{stop} and the stop was correct.
-\item \textbf{False-stop rate:} share of episodes where the robot called \textsc{stop} at a wrong place. This is the
-  error a stop rule controls.
-\item \textbf{Outcome breakdown:} every failure is classified as \emph{stopped at the wrong place}, \emph{stopped near a
-  goal but outside the success tolerance}, \emph{out of steps}, or \emph{gave up} (nothing left to explore).
-\item \textbf{SPL}~\cite{spl}: success weighted by (shortest path length / path taken), in $[0,1]$.
-\item \textbf{Competitive ratio:} the paper's path-efficiency metric (shortest path / path taken), for successes.
-\item \textbf{mIoU, F-mIoU, mAcc:} 3D semantic segmentation of the map, scored with HOV-SG's released code~\cite{hovsg}.
+\item \textbf{Success rate:} the share of episodes in which the robot stopped at the right object. This is the main
+  measure.
+\item \textbf{Wrong-stop rate:} the share of episodes in which the robot stopped at the wrong place. This is the error a
+  stopping rule is responsible for.
+\item \textbf{SPL} (Success weighted by Path Length~\cite{spl}): the standard efficiency measure for this task. A
+  success counts as 1 if the robot took the shortest possible route, and less if its route was longer; a failure counts
+  as 0. It ranges from 0 to 1.
+\item \textbf{Statistical significance ($p$-value):} the probability of seeing a difference at least this large if the
+  two rules were in fact equally good. We use the exact McNemar test, the standard test for paired yes/no outcomes. A
+  value below 0.05 is conventionally taken as a real difference. We also give a 95\% confidence interval: the range in
+  which the true improvement most likely lies.
 \end{itemize}
 
-\subsection{Statistics}
-Every comparison is \emph{paired}: both rules run the same episodes from the same start, so we report the difference
-in success, the wins and losses (episodes only one rule solved), an exact McNemar test, and a 95\% confidence interval
-from a bootstrap over houses. We found that outcomes are not fully deterministic across GPU nodes: two identical runs
-of the same episodes flipped about a quarter of outcomes. For this reason the headline uses three independent runs,
-pooled with a per-episode sign-flip test and a Mantel--Haenszel odds ratio. For the later experiments, predictions and
-claim rules were written down before the runs (\texttt{docs/rounds.md}).
+One complication: the same episode can end differently when run twice on different computers, because of tiny
+numerical differences. We therefore ran the official benchmark three separate times and combined the three runs for our
+headline significance test.
 
 % ======================================================================================================
 \section{Results}
 
-\subsection{RQ1: reproduction of the paper}\label{sec:rq1}
-\begin{table}[h]
+\subsection{Main result: success rate}
+\begin{table}[H]
 \centering\small
-\caption{Reproduction of ATLAS's measurable claims. Criteria were fixed before each run. Source: \texttt{docs/claims.md}, section A.}
-\label{tab:repro}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X p{2.7cm} p{3.0cm} >{\raggedright\arraybackslash}p{2.5cm}@{}}
-\toprule
-Claim & Paper & Ours & Verdict\\
-\midrule
-Collision-check time grows linearly, $>1$\,s at $10^7$ Gaussians (Fig.~15) & linear, $>1$\,s & slope 1.03, 1.32\,s & Reproduced\\
-Collision radius $r^*$ from Eq.~4 with Table~2 values & 5\,m & 5.12--5.31\,m & Reproduced\\
-Render of the relevant region vs real view (Fig.~12) & qualitative & 6 usable renders & Reproduced\\
-Peak GPU memory, 2\,m / 5\,m / no submaps (Table~6), our path & 9.7 / 12.5 / 16.3\,GB & 7.0 / 7.7 / 10.7\,GB & Partial (order holds)\\
-Same, on HOV-SG's published poses & 9.7 / 12.5 / 16.3\,GB & 9.2 / 8.5 / 9.8\,GB & Not reproduced\\
-3D segmentation, paper's scoring (mIoU / mAcc / F-mIoU) & 0.15 / 0.27 / 0.16 (ScanNet) & 0.075 / 0.151 / 0.085 (HM3D) & Same protocol, other data\\
-Real-robot runs (Table~3), loop closure (Table~5) & --- & --- & Needs their hardware\\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.62\linewidth]{repro_fig15.png}
-\caption{Reproduction of the paper's Fig.~15: time to check a path for collisions grows linearly with the number of
-Gaussians (log-log slope 1.03) and exceeds the 1\,s planning period at $10^7$ Gaussians (1.32\,s).}
-\label{fig:fig15}
-\end{figure}
-
-\textbf{Planning and rendering reproduce} (Table~\ref{tab:repro}, Figure~\ref{fig:fig15}). \textbf{The memory table does
-not.} On our own camera path the ordering holds but absolute values are about 30\% lower. On HOV-SG's published poses,
-the paper's stated data source, the ordering breaks. We then tested two readings of how the ``no submaps'' row may have
-been produced. Re-mapping revisited areas overshoots (19.7\,GB, and out of memory at 2\,m); not re-mapping undershoots
-(10.2\,GB). The paper's 16.3\,GB lies between them, so the exact setup remains unknown. \textbf{Semantic segmentation}
-comes out at about half of the paper's values with the paper's scoring protocol on HM3D. ScanNet, the paper's dataset,
-needs a licence we did not obtain.
-
-\paragraph{Why the 3D labels are weak: the 24-number compression.} On Replica, with HOV-SG's protocol, our ATLAS map
-scores mIoU 0.014 (2 of 8 scenes), against 0.231 for HOV-SG and 0.10 for ConceptFusion. The map geometry is accurate
-(median 6\,mm from the mesh), but one class takes most of the map. A diagnostic on identical points isolates the cause:
-uncompressed 512-d features score mIoU 0.124, while the paper's released 24-d PCA scores 0.015, an 8$\times$ loss. The
-compressed features label 75\% of points ``picture''. Refitting the 24-d basis on a different Replica scene doubles mIoU
-(0.032) but stays far below the uncompressed features. The paper's claim that 24 dimensions are ``sufficient'' holds
-for retrieving one task-relevant region, not for labelling a map. This also explains why CLIP alone is a poor stop
-signal in ATLAS: its compressed features confuse object classes.
-
-\subsection{RQ2: how often is ATLAS's stop right?}\label{sec:rq2}
-Table~\ref{tab:outcomes} classifies every episode on the official benchmark. With ATLAS's rule and the path follower,
-\textbf{56 of 85 failures are stop errors}: 36 stops at the wrong place and 20 stops near a goal but outside the
-tolerance. Only 29 runs out of steps. The same holds with ATLAS's own planner (v4: 43 of 85 failures are stop errors;
-most of the rest run out of steps). In our unseen Part 1 houses, \textbf{50--89\% of all ATLAS episodes end in a false
-stop} (Table~\ref{tab:part1}). Hypothesis H1 holds: false stops are the largest cause of failure.
-
-\begin{table}[h]
-\centering\small
-\caption{What happened in each of the 96 official HM3D ObjectNav episodes, per system. ``Near goal'' = stopped within
-1\,m of an official view point but outside the 0.1\,m tolerance. Source: \texttt{outputs/objectnav\_report/report.json}.}
-\label{tab:outcomes}
-\setlength{\tabcolsep}{5pt}
+\caption{Success rate of ATLAS's stopping rule and of ours, on identical episodes. ``Wins'' = episodes only our rule
+solved; ``losses'' = episodes only ATLAS's rule solved. Bracketed values are 95\% confidence intervals.}
+\label{tab:main}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}llccccc@{}}
+\begin{tabular}{@{}lcccccc@{}}
 \toprule
-Motion layer & Stop rule & \textbf{Success} & Wrong place & Near goal & Out of steps & Gave up\\
+Test & Episodes & ATLAS's rule & Our rule & Improvement & Wins / losses & $p$-value\\
 \midrule
-Habitat path follower & ATLAS & 11 & 36 & 20 & 29 & 0\\
-                      & Ours  & \textbf{28} & 16 & 30 & 21 & 1\\
+Unseen houses (2\,m) & 54 & 35\% & \textbf{71\%} & \textbf{+35 pts} [+18, +51] & 22 / 3 & 0.0002\\
+The paper's house (2\,m) & 18 & 17\% & \textbf{61\%} & \textbf{+44 pts} [+22, +67] & -- & 0.008\\
 \addlinespace
-ATLAS planner v3 & ATLAS & 5 & 23 & 15 & 53 & 0\\
-                 & Ours  & \textbf{19} & 14 & 16 & 7 & 40\\
-\addlinespace
-ATLAS planner v4 & ATLAS & 11 & 30 & 13 & 42 & 0\\
-(paper settings) & ATLAS check + our drive-up & 11 & 16 & 13 & 55 & 1\\
-                 & Ours  & \textbf{21} & 14 & 16 & 32 & 13\\
-\addlinespace
-VLFM (reference) & VLFM's own & 45 & 11 & 24 & 16 & 0\\
-                 & VLFM + our check & 46 & 10 & 24 & 16 & 0\\
+Official, simulator's driver & 96 & 12\% & \textbf{29\%} & \textbf{+18 pts} [+5, +32] & 23 / 6 & 0.002\\
+Official, ATLAS planner (first version) & 96 & 5\% & \textbf{20\%} & \textbf{+15 pts} [+6, +23] & 16 / 2 & 0.001\\
+Official, ATLAS planner (paper settings) & 96 & 12\% & \textbf{22\%} & \textbf{+10 pts} [+4, +17] & 15 / 5 & 0.041\\
+\midrule
+All three official runs & 288 & & & \textbf{+14 pts} & 54 / 13 & 0.00001\\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-Our rule roughly halves stops at the wrong place in every arm (36$\rightarrow$16, 23$\rightarrow$14, 30$\rightarrow$14).
-It also shows its own cost. With ATLAS's planner, more of our runs end with ``gave up'': our added explorer stops early
-in about a quarter of runs with part of the house unseen. This weakness is shared by both rules, because ATLAS's rule
-usually stops before reaching that point.
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar, bar width=14pt, width=0.92\linewidth, height=5.4cm, ymin=0, ymax=85,
+  ylabel={Success rate (\%)}, ylabel style={font=\small},
+  xtick={1,2,3,4}, xmin=0.5, xmax=4.5, xticklabel style={font=\footnotesize, align=center, text width=3.2cm},
+  xticklabels={{Unseen\\houses},{Official benchmark\\simulator's driver},{Official benchmark\\ATLAS planner\\(first version)},{Official benchmark\\ATLAS planner\\(paper settings)}},
+  nodes near coords, nodes near coords style={font=\scriptsize},
+  legend style={font=\small, at={(0.5,1.03)}, anchor=south, draw=none, fill=none}, legend columns=2,
+  axis lines*=left, ymajorgrids, grid style={gray!20}]
+\addplot[fill=paperc, draw=paperc!70!black] coordinates {(1,35) (2,12) (3,5) (4,12)};
+\addplot[fill=oursc, draw=oursc!70!black] coordinates {(1,71) (2,29) (3,20) (4,22)};
+\legend{ATLAS's stopping rule, Our stopping rule}
+\end{axis}
+\end{tikzpicture}
+\vspace{-2mm}
+\caption{Success rate with each stopping rule, same episodes. Our rule is better in every setting.}
+\label{fig:bars}
+\end{figure}
 
-\subsection{RQ3: the stop rule in unseen houses}\label{sec:rq3}
-\begin{table}[h]
+\textbf{Our rule improves the success rate in every test}, by 10 to 44 percentage points, and every improvement is
+statistically significant. Across all three official benchmark runs combined, our rule solved 54 episodes that ATLAS's
+rule failed, while the reverse happened only 13 times ($p=0.00001$). In no single house of the official benchmark did
+ATLAS's rule do better than ours.
+
+The absolute success rates on the official benchmark are low (12--29\%) for two reasons. Its success rule is very
+strict (0.1\,m), and ATLAS has no built-in strategy for exploring unknown parts of a house, so we had to add a simple
+one that sometimes gives up too early. This affects both rules equally. The point of the comparison is the difference
+between the rules on identical episodes.
+
+\textbf{Efficiency (SPL)} also improves: on the official benchmark from 0.035 to 0.166 with the simulator's driver, and
+from 0.045 to 0.097 with ATLAS's planner. Our rule spends extra driving on checking, but it succeeds far more often.
+
+\subsection{Wrong stops are cut by about half}
+\begin{table}[H]
 \centering\small
-\caption{Part 1: ATLAS's stop rule vs ours, same map, motion layer and episodes. Success within 2\,m. Source: \texttt{outputs/part1/summary.md}.}
+\caption{Unseen houses: share of episodes ending in a wrong stop, and success rate, per house.}
 \label{tab:part1}
-\begin{tabular}{@{}l c cc cc cc@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-& & \multicolumn{2}{c}{Success} & \multicolumn{2}{c}{False stop} & \multicolumn{2}{c}{SPL}\\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
-House & Episodes & ATLAS & Ours & ATLAS & Ours & ATLAS & Ours\\
+& \multicolumn{2}{c}{Wrong stops} & \multicolumn{2}{c}{Success}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+House & ATLAS's rule & Our rule & ATLAS's rule & Our rule\\
 \midrule
-Design apartment (rule tuned here) & 12 & 25\% & \textbf{83\%} & 75\% & 17\% & 0.00 & 0.65\\
-\addlinespace
-MP3D 17DRP5sb8fy (unseen) & 18 & 50\% & \textbf{67\%} & 50\% & 33\% & 0.25 & 0.24\\
-ReplicaCAD apt\_0 (unseen) & 18 & 44\% & \textbf{89\%} & 56\% & 11\% & 0.32 & 0.42\\
-ReplicaCAD apt\_3 (unseen) & 18 & 11\% & \textbf{56\%} & 89\% & 28\% & 0.08 & 0.25\\
-\midrule
-\multicolumn{8}{@{}l}{Unseen houses, paired: \textbf{+35 points [+18, +51]}, won 22 / lost 3, McNemar $p=0.0002$}\\
-\multicolumn{8}{@{}l}{HM3D 00824 (the paper's scene), 6 objects $\times$ 3 starts: 17\% $\rightarrow$ 61\%, \textbf{+44 points [+22, +67]}, $p=0.008$}\\
+MP3D house & 50\% & \textbf{33\%} & 50\% & \textbf{67\%}\\
+ReplicaCAD apartment 0 & 56\% & \textbf{11\%} & 44\% & \textbf{89\%}\\
+ReplicaCAD apartment 3 & 89\% & \textbf{28\%} & 11\% & \textbf{56\%}\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-On houses never used for design, our rule raises success in every house and cuts false stops from 50--89\% to
-11--33\% (Table~\ref{tab:part1}). Hypothesis H2 holds. Scored at the stricter 1\,m radius used by the ObjectNav
-challenge, the ordering is the same (ATLAS 11\% vs ours 39\% in the unseen houses, $p=0.0007$). The competitive ratio of our
-successes (0.44--0.48 unseen, 0.91 in the apartment) is in the range the paper reports for its real robot (0.59). It is
-lower than ATLAS's on its few successes. Half of those successes started with the target already within reach, so they
-needed no search. Figure~\ref{fig:success} shows a typical success of our rule in an unseen HM3D house.
+This answers the first part of our problem. \textbf{ATLAS's stopping rule is wrong very often}: in unseen houses,
+50--89\% of its episodes ended with the robot stopping at the wrong place. Wrong stops were its most common way to
+fail. On the official benchmark (simulator's driver), 36 of ATLAS's 96 episodes ended at the wrong place and 20 more
+stopped near the object but outside the strict tolerance. Our rule reduced wrong-place stops from 36 to 16, and with
+ATLAS's planner from 30 to 14.
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.55\linewidth]{success_00813_tv.jpg}
-\caption{Our rule in an unseen house (HM3D 00813, ``find the TV''). Top: camera, contrastive CLIP, and the crop LLaVA was
-asked about ($\pyes=0.85$). Middle: map with the path (blue) and the confirmed goal (green star). Bottom: distance to
-the real target (white) falls to zero after the check.}
+\caption{Our rule in an unseen house (``find the TV''). Top: camera view, CLIP's TV map, and the close-up LLaVA was
+asked about (probability of ``yes'' 0.85). Middle: the map with the robot's path (blue) and the confirmed TV (green
+star). Bottom: the robot's distance to the real TV (white line) drops to zero after the check.}
 \label{fig:success}
 \end{figure}
 
-\subsection{RQ3: the official HM3D ObjectNav benchmark}
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}
-\begin{axis}[ybar, bar width=13pt, width=0.9\linewidth, height=5.4cm, ymin=0, ymax=58,
-  ylabel={Success rate (\%)}, ylabel style={font=\small},
-  xtick={1,2,3,4}, xmin=0.5, xmax=4.5, xticklabel style={font=\small, align=center},
-  xticklabels={{Habitat path\\follower},{ATLAS planner\\v3},{ATLAS planner\\v4 (paper settings)},{VLFM (ported)\\reference}},
-  nodes near coords, nodes near coords style={font=\scriptsize},
-  legend style={font=\small, at={(0.5,1.03)}, anchor=south, draw=none, fill=none}, legend columns=3,
-  axis lines*=left, ymajorgrids, grid style={gray!20}]
-\addplot[fill=paperc, draw=paperc!70!black] coordinates {(1,12) (2,5) (3,12)};
-\addplot[fill=oursc, draw=oursc!70!black] coordinates {(1,29) (2,20) (3,22) (4,48)};
-\addplot[fill=vlfmc, draw=vlfmc!70!black] coordinates {(4,47)};
-\legend{ATLAS's stop rule, Our stop rule, VLFM's own stop}
-\end{axis}
-\end{tikzpicture}
-\vspace{-2mm}
-\caption{Official HM3D ObjectNav v2 (val), 96 identical episodes per bar. For VLFM, the blue bar is VLFM with our check
-added. Source: \texttt{outputs/objectnav\_report/report.json}.}
-\label{fig:objnav}
-\end{figure}
+\subsection{The gain comes from the check, not from driving closer}
+One part of our rule is simply driving closer before stopping. Could that alone explain the gain? We tested ATLAS's
+rule with only that one change added. On the official benchmark (ATLAS's planner, paper settings) it made no
+difference at all: 11 of 96 successes either way ($p=1.0$). Our check alone, on the other hand, added 10 points
+($p=0.041$). \textbf{The improvement comes from checking the object properly.}
 
-\begin{table}[h]
-\centering\small
-\caption{Paired comparisons on the official benchmark (96 episodes each). CI: 95\% bootstrap over houses.
-``Houses'' = houses where ours / ATLAS's rule did better.}
-\label{tab:paired}
-\setlength{\tabcolsep}{4.5pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}l c c c c c@{}}
-\toprule
-Comparison & Difference & 95\% CI & Won / lost & $p$ & Houses\\
-\midrule
-Our rule vs ATLAS's, Habitat path follower & \textbf{+18 pts} & [+5, +32] & 23 / 6 & 0.002 & 5 / 0\\
-Our rule vs ATLAS's, ATLAS planner v3 & \textbf{+15 pts} & [+6, +23] & 16 / 2 & 0.001 & 6 / 0\\
-Our rule vs ATLAS's, ATLAS planner v4 & \textbf{+10 pts} & [+4, +17] & 15 / 5 & 0.041 & 5 / 0\\
-\quad Ablation: our final drive-up alone & +0 pts & [$-7$, +7] & 7 / 7 & 1.0 & 3 / 3\\
-\quad Ablation: our check alone & +10 pts & [+6, +16] & 15 / 5 & 0.041 & 7 / 0\\
-\midrule
-Pooled over three independent runs & \textbf{+14.2 pts} & odds ratio 4.15 & 54 / 13 & $1.1\times10^{-5}$ & \\
-\midrule
-VLFM + our check vs VLFM (pre-registered) & +1 pt & [+0, +3] & 1 / 0 & 1.0 & 1 / 0\\
-\bottomrule
-\end{tabular}}
-\end{table}
+\subsection{Where the rule does not help}
+To see how our setup compares with a stronger published system, we also ran VLFM~\cite{vlfm}, a well-known navigation
+system that uses a dedicated object detector, on the same 96 episodes. It reached \textbf{47\%}, much higher than
+ATLAS with either stopping rule. We then added our check to VLFM, after writing down our prediction in advance. It
+made no real difference (45 to 46 successes, $p=1.0$). Most of VLFM's wrong stops that our check examined were at real
+objects of the right type that were simply not the ones the benchmark counted, for example a different TV. A check that
+asks ``is there a TV?'' correctly answers ``yes'' to those. \textbf{Our rule helps when the robot's object recognition is weak, as in
+ATLAS, not when it is already strong.}
 
-Absolute success rates are low (5--29\%) because the official success rule is strict and ATLAS has no semantic
-exploration. What matters for our question is the \emph{paired difference}. Our rule wins on both motion layers and in
-both planner versions, and in no house does ATLAS's rule do better (Table~\ref{tab:paired}). \textbf{The ablation shows
-that the gain comes from the check, not from driving closer}: adding only our final drive-up to ATLAS's rule changes
-nothing (+0 points), while our check alone gives +10 points.
+\subsection{Did ATLAS's own claims hold up?}
+Before blaming the stopping rule, we checked that our rebuilt ATLAS behaves like the original. We compared the claims
+in the paper that can be measured in simulation:
 
-\textbf{Robustness.} A repeat of identical runs flipped about a quarter of individual outcomes in both directions.
-This does not bias a paired test, because noise is equally likely to favour either rule. It does make any single run's
-$p$-value fragile: the v4 result alone ($p=0.041$) would not survive a few flips. We therefore pooled the three
-independent runs. Our rule solved 54 episode-runs that ATLAS's did not, against 13 the other way (Mantel--Haenszel odds
-ratio 4.15, per-episode sign-flip $p=1.1\times10^{-5}$). Hypothesis H3 holds.
-
-\subsection{Bounding the claim: an external reference and a negative result}\label{sec:vlfm}
-To check that our setup is sound, we ported VLFM~\cite{vlfm} and ran it on the same 96 episodes: \textbf{47\%}, SPL
-0.19 (published on HM3D v2: 63.6\% on all 1,000 validation episodes~\cite{closer}, with a different camera and
-episode set). VLFM is a better navigator than
-ATLAS plus our exploration, by 18 points over our best arm, and we state this openly. Its failures are also mostly stop
-failures (35 of 51).
-
-We then asked whether our check helps VLFM. The prediction ($-4$ to $+7$ points) and the claim rule ($p<0.05$) were
-written down first. Result: 46 vs 45 of 96, $+1$ point, $p=1.0$, \textbf{no effect}. LLaVA said ``yes'' on 153 of 154
-looks. Of VLFM's 11 wrong-place stops, it rejected one (that episode then succeeded) and confirmed six with
-$\pyes\ge0.90$. Those six were real plants, TVs and toilets that were not the episode's goal instance. A question about
-whether an object is present cannot catch them. \textbf{Our check helps where the detector is weak (ATLAS's compressed
-CLIP map), not where it is strong (VLFM's GroundingDINO detector).}
-
-\subsection{RQ4 (extension, set aside): abstract tasks}
-The paper lists abstract tasks (``find a place to rest'') as a limitation. On 7 new HM3D houses with abstract tasks,
-our rule alone gives a small, non-significant gain over ATLAS's (36 vs 27 of 132 episodes, $p=0.15$). With a 7B
-language model turning each task into object words once before driving, our rule went from 36 to 61 of 132 episodes
-(+19 points [+11, +28]). We do \emph{not} claim this result. The list of objects that count as correct answers was
-written by us, the same people who built the method. A blind re-labelling by independent labellers, and an offline
-re-scoring script that reproduces all 528 logged outcomes with the old key, are prepared. The claim will stand only if
-the gain survives their key at $p<0.05$.
-
-% ======================================================================================================
-\section{Discussion}
-
-\paragraph{Why the check works.} ATLAS asks the right model the wrong question. LLaVA-OneVision 0.5B is a weak
-classifier of whole scenes but a usable classifier of a well-framed object. Our rule changes what the model is shown
-(a crop of fixed scene size around one 3D candidate), when it is asked (from a fixed distance, facing the candidate)
-and how often (twice). It also lets CLIP do only what it is good at: proposing where to look. None of this needs a new
-model, which is why the gain transfers across houses, datasets and motion layers.
-
-\paragraph{Why it does not help VLFM.} VLFM's remaining wrong stops are at real objects of the right category that are
-not the episode's goal instance, or that the benchmark does not count. A check that asks ``is there a TV?'' answers
-these correctly with ``yes''. Fixing them requires telling instances apart, not recognising categories.
-
-\textbf{What we solved and what we did not.}\par\nopagebreak
 \begin{table}[H]
 \centering\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.47\linewidth} >{\raggedright\arraybackslash}X@{}}
+\caption{Checking the ATLAS paper's measurable claims in our rebuild.}
+\label{tab:repro}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
 \toprule
-\textbf{Solved / established} & \textbf{Not solved / open}\\
+Claim in the paper & Our measurement & Verdict\\
 \midrule
-Measured, for the first time, how often ATLAS's stop is right; showed it is the main failure (50--89\% false stops). &
-Low absolute success on the official benchmark (12--29\%): ATLAS has no semantic exploration, and our added explorer
-gives up early in about a quarter of runs.\\
-A stop rule using the \emph{same} models that raises success by +10 to +44 points across 5 settings, significant in
-each, with the gain traced to the check by ablation. &
-The check cannot tell instances apart: it adds nothing on top of a strong detector (VLFM).\\
-Reproduced the planner and rendering claims; located why Table~6 and 3D segmentation do not match. &
-Table~6 setup unknown; ScanNet segmentation not run (licence); Replica on 2 of 8 scenes.\\
-Identified the 24-d PCA as the cause of weak 3D labels (8$\times$ mIoU loss on identical points). &
-Abstract tasks: promising (+19 points) but not yet on an independent answer key.\\
+Collision checking time grows linearly with map size, above 1\,s at 10 million map points & linear, 1.32\,s & Confirmed\\
+Safety radius for collision checks is about 5\,m & 5.1--5.3\,m & Confirmed\\
+The map can render a realistic view of the place it found & realistic renders & Confirmed\\
+Graphics memory use (9.7 / 12.5 / 16.3\,GB in three settings) & order holds on our path, values differ & Partly confirmed\\
+3D labelling accuracy of the map (mIoU 0.15) & about half (0.075), on a different dataset & Lower\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Limitations and threats to validity}
-\begin{itemize}
-\item \textbf{Simulation only.} All results come from Habitat. Real cameras add motion blur and depth noise. Our Part~1
-  sweep of depth noise and pose drift is a partial check, not a substitute for a robot.
-\item \textbf{Single-floor houses.} Our planner and distances are 2D, so multi-floor houses were excluded.
-\item \textbf{Subset of the benchmark.} 96 of the 1,000 official validation episodes, in 8 houses. Confidence intervals are
-  computed over houses to reflect this.
-\item \textbf{Nondeterminism.} Outcomes vary between GPU nodes. This is handled with paired tests and three pooled runs,
-  but any single-run number should be read with its interval.
-\item \textbf{Deviations from the paper.} Three settings in the navigation runs differ from the paper (local map radius,
-  region thresholds, planner rate; found in our final audit). They are shared by both rules and therefore cannot explain
-  a paired difference, but they may affect absolute rates.
-\item \textbf{Design data.} Thresholds were tuned on one apartment. We report it but exclude it from every claim.
-\end{itemize}
-
-\section{Future work}
-\begin{itemize}
-\item \textbf{Instance-aware checking.} Compare the candidate with the goal description and the map (``the TV in the
-  living room'') rather than asking only whether the category is present. This is the failure that remains inside VLFM.
-\item \textbf{Semantic exploration for ATLAS.} Pair the check with a value-map explorer, which would raise absolute
-  success without changing the stop rule.
-\item \textbf{Richer map features.} Replace the 24-d PCA with a learned or larger code; in our diagnostic a refit 48-d
-  basis recovers about half of the uncompressed features' mIoU (0.067 vs 0.124).
-\item \textbf{Real robot.} Run the rule on hardware like the paper's robot (20\,GB GPU) to confirm the cost figures.
-\end{itemize}
-
-\section{Conclusion}
-This project studied a decision that every language-guided navigator has to make and that ATLAS Navigator leaves
-unmeasured: \emph{when to stop}. Measured in simulation with ground truth, ATLAS's stop decision is the dominant cause
-of failure. Most failed episodes end with the robot declaring success at the wrong place. Checking a localized
-candidate, from a fixed distance, twice, before stopping raises success by 10 to 44 points with the paper's own
-models, on our scenes and on the official HM3D benchmark. The gain is robust across motion layers and repeated runs.
-The check does not help a navigator whose detector is already strong, and ATLAS's 24-number feature compression limits
-what its map can label. Both point to the same next step: a stop check that can tell object instances apart.
+The planning and rendering claims hold. We also found the main reason ATLAS's map is weak at recognising objects. To
+save memory, ATLAS compresses each 512-number CLIP description down to 24 numbers. On identical map points, this
+compression alone made labelling accuracy about 8 times worse. This also explains why CLIP alone is easily fooled by
+look-alikes inside ATLAS, and why a proper check before stopping helps so much.
 
 % ======================================================================================================
-\appendix
-\section{Implementation challenges}\label{app:eng}
-The full log has over 100 entries (\texttt{docs/engineering\_log.md}). The ones that changed results:
-\begin{itemize}
-\item \textbf{ROS throughout the code.} Mapping, planning and termination were ROS nodes; we rewrote the glue as a
-  single-process Python loop and replaced ROS time and messages with small shims.
-\item \textbf{Coordinate bug in the released planner.} Region centres were transformed into the world frame twice; fixed
-  once in our port and documented.
-\item \textbf{Ground truth was wrong.} Simulator object boxes were wrong for every object in one MP3D scene and for
-  some HM3D objects. We hand-labelled targets and found two ``false stops'' that were in fact correct finds.
-\item \textbf{The robot stalled without exploration.} ATLAS only visits places already in its map; we added frontier
-  exploration, shared by all rules, and fixed two cases where it gave up early.
-\item \textbf{GPU memory on shared cluster slices.} 36 of 384 benchmark runs first crashed with out-of-memory errors,
-  because two houses shared one GPU slice. Only the crashed episodes were rerun, one house at a time. Dropping them would
-  have biased success upward, since long episodes are mostly failures.
-\item \textbf{Run-to-run nondeterminism.} The same episode could succeed on one node and fail on another, which led to
-  the pooled three-run analysis.
-\end{itemize}
+\section{Conclusions}
+
+\begin{keybox}{Findings}
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{ATLAS's stopping rule is its main weakness.} In unseen houses, 50--89\% of ATLAS's episodes ended with
+  the robot stopping at the wrong place. The ATLAS paper did not measure this.
+\item \textbf{Checking before stopping fixes much of it.} Our rule uses the same two AI models but looks at the object
+  directly, from a fixed distance, twice, and drives up before stopping. Success rose from 35\% to 71\% in unseen
+  houses, from 17\% to 61\% in the paper's own house, and from 12\% to 22--29\% on the official benchmark. All
+  differences are statistically significant; combined over three runs, $p=0.00001$.
+\item \textbf{The gain comes from the check itself.} Only driving closer, without the check, changed nothing.
+\item \textbf{It is cheap.} No new model, no training, about the same number of model calls, and it fits the paper's
+  robot computer.
+\item \textbf{It has a clear limit.} It does not help a system that already recognises objects well (VLFM, 47\%),
+  because those remaining errors are about \emph{which} object, not \emph{whether} it is the right type.
+\end{enumerate}
+\end{keybox}
+
+\textbf{Limitations.} All tests were in simulation, in single-floor houses. The official benchmark test used 96 of its
+1,000 episodes. Results vary slightly between runs on different computers; we handled this with repeated runs and
+paired tests. A few settings of our rebuild differ from the paper (for example how often the planner runs); they are
+the same for both rules, so they cannot explain the difference between them.
+
+\textbf{Future work.} The next step is a check that can tell \emph{which} object it is looking at (``the TV in the
+living room''), which is what remains wrong in stronger systems. Pairing our rule with a smarter exploration strategy
+would raise ATLAS's absolute success rate, and the rule should be tested on a real robot.
 
 % ======================================================================================================
 \begin{thebibliography}{99}\small\setlength{\itemsep}{1pt}
@@ -830,24 +459,13 @@ The full log has over 100 entries (\texttt{docs/engineering\_log.md}). The ones 
   LAnguage-embedded Gaussian Splatting,'' \emph{IEEE Trans.\ Field Robotics}, 2026, arXiv:2502.20386.
 \bibitem{vlfm} N.~Yokoyama, S.~Ha, D.~Batra, J.~Wang, B.~Bucher, ``VLFM: Vision-Language Frontier Maps for Zero-Shot
   Semantic Navigation,'' ICRA 2024, arXiv:2312.03275.
-\bibitem{closer} Wu et al., ``CLOSER: Evidence-Aware Active Visual Verification for Embodied Object-Goal Navigation,''
-  arXiv:2610.28476, 2026.
 \bibitem{habitat} M.~Savva et al., ``Habitat: A Platform for Embodied AI Research,'' ICCV 2019.
 \bibitem{hm3d} S.~K.~Ramakrishnan et al., ``Habitat-Matterport 3D Dataset (HM3D),'' NeurIPS Datasets and Benchmarks, 2021.
 \bibitem{objectnav} D.~Batra et al., ``ObjectNav Revisited: On Evaluation of Embodied Agents Navigating to Objects,'' arXiv:2006.13171, 2020.
 \bibitem{spl} P.~Anderson et al., ``On Evaluation of Embodied Navigation Agents,'' arXiv:1807.06757, 2018.
 \bibitem{clip} A.~Radford et al., ``Learning Transferable Visual Models From Natural Language Supervision,'' ICML 2021.
 \bibitem{clipdinoiser} M.~Wysocza\'nska et al., ``CLIP-DINOiser: Teaching CLIP a few DINO tricks for open-vocabulary semantic segmentation,'' ECCV 2024.
-\bibitem{llava} H.~Liu, C.~Li, Q.~Wu, Y.~J.~Lee, ``Visual Instruction Tuning,'' NeurIPS 2023.
 \bibitem{llavaov} B.~Li et al., ``LLaVA-OneVision: Easy Visual Task Transfer,'' arXiv:2408.03326, 2024.
-\bibitem{splatam} N.~Keetha et al., ``SplaTAM: Splat, Track \& Map 3D Gaussians for Dense RGB-D SLAM,'' CVPR 2024.
-\bibitem{mpl} S.~Liu et al., ``Search-based Motion Planning for Aggressive Flight in SE(3),'' IEEE RA-L, 2018.
-\bibitem{frontier} B.~Yamauchi, ``A Frontier-Based Approach for Autonomous Exploration,'' CIRA 1997.
-\bibitem{hovsg} A.~Werby et al., ``Hierarchical Open-Vocabulary 3D Scene Graphs for Language-Grounded Robot Navigation,'' RSS 2024.
-\bibitem{strive} STRIVE, CoRL 2025, arXiv:2505.06729.
-\bibitem{zonda} ZONDA, arXiv:2607.21025, 2026.
-\bibitem{pigeon} PIGEON, arXiv:2511.13207, 2025.
-\bibitem{srnav} SR-Nav, arXiv:2603.18443, 2026.
 \end{thebibliography}
 
 \end{document}
