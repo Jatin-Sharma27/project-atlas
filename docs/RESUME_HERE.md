@@ -133,14 +133,13 @@ exported and GPU request missing on general QOS. Fix + resubmit only after askin
    ablation + v4), claims (`scripts/build_claims.py`), Q&A sheet, study guide, journey page station 10,
    `docs/published_baselines.md` VLFM row.
 
-## Published pages (sources in `docs/artifact_sources/`)
+## Companion pages (in `docs/artifact_sources/`)
 
-- Journey (stations 0-10): https://claude.ai/artifact/Ta2b8yViTexQjpv95nGBcJ
-- Q&A sheet: https://claude.ai/artifact/1jxk9SdaCUtNDZKueXcttV
-- Study guide (older, 29 Nov): https://claude.ai/artifact/8g52e1P9PF4BohxEoDq7gT
-- Complete study guide (current, from study_guide_complete.html): https://claude.ai/artifact/EUfWJxTT3vVQiWW3FTxU7v
-- Talk deck (from deck_v2/index.html): https://claude.ai/artifact/MkQVqWSHESew8mAjXiv1Hu
-- Docs page: https://claude.ai/artifact/TPgEww7pdNDWHdevBmWHJy
+- Journey (stations 0-10): `docs/artifact_sources/journey.html`
+- Q&A sheet: `docs/artifact_sources/qa_sheet.html`
+- Study guide (older, 29 Nov): `docs/artifact_sources/study_guide.html`
+- Complete study guide (current): `docs/artifact_sources/study_guide_complete.html`
+- Talk deck: `docs/presentation/deck_v2/index.html`
 
 ## Code state
 
@@ -148,3 +147,5 @@ All committed on `main` (last commits: CLOSER citation + ablation/A85/v4 code 81
 New code is off by default, so earlier results reproduce. Latest code copied to all five accounts' `~/project-atlas`.
 
 Live pages after A103 (4 Dec): deck 1796385880-2641, Q&A 1796385873-e535, complete study guide 1796385874-0610.
+A104 (4 Dec, offline): the ~1 GB per set_task rebuild does NOT pile up across ObjectNav episodes (peak memory flat with run order, 672 episodes).
+Report (8 Dec): docs/report/atlas_report.tex -> .pdf, 7 pages (problem box p.1, results, feedback section 6). Authors from account names: confirm with the team.
