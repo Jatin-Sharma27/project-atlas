@@ -2,7 +2,7 @@
 
 **Reproducing ATLAS Navigator and making its "found it" decision reliable**
 
-Jatin Sharma, Prasham Sheth · Plaksha University · Course project, December 2026
+Jatin Sharma, Prasham Sheth · December 2026
 
 📄 **Report:** [`docs/report/atlas_report.pdf`](docs/report/atlas_report.pdf) (LaTeX source: [`atlas_report.tex`](docs/report/atlas_report.tex))
 
@@ -91,4 +91,4 @@ Run outputs (`outputs/`, videos) are not stored in the repository because of the
 
 This project builds on the released code of ATLAS Navigator (BSD-3-Clause, see `third_party/atlas/LICENSE`), the
 `mpl_py` motion-primitive planner, HOV-SG's evaluation code, VLFM, CLIP-DINOiser, LLaVA-OneVision and Habitat-Sim.
-Experiments ran on the Plaksha University HPC cluster.
+Experiments ran on a shared GPU cluster.
