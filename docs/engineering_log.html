@@ -568,7 +568,7 @@ did, and whether the fix is verified. Problems we only expect are listed separat
 <tr>
 <td>A75</td>
 <td><strong>Why Table 6 failed: one setting differed from the paper.</strong> Paper Table 2: local map radius R_map = 10 m (submaps within 10 m stay on the GPU). Our runs used 5 m (SubmapManager code default). With 5 m, few large submaps are loaded, which fits our 5 m-submap run being the lowest. Checked and ruled out: keyframes (ours stores them on the GPU exactly as upstream active_gs.py, about 4 GB, the same in all three settings), max depth 5 m, 320x240, PCA-24, 10 mapping iterations (all as the paper). Still ambiguous: Table 2's 'Gaussian update rate 1 Hz' vs upstream map_every=1 (HOV-SG frames carry no timestamps), and how the paper measured memory.</td>
-<td>Re-run with --local-map-radius 10 (job 17086, the second account), the same pass rule as A74. It now also records whole-device memory in use (what nvidia-smi shows: CUDA context and allocator cache included) besides PyTorch's peak. If the no-submap value is still about 40% low, that part is not explained by any stated setting.</td>
+<td>Re-run with --local-map-radius 10 (job 17086, the second account (hpc2)), the same pass rule as A74. It now also records whole-device memory in use (what nvidia-smi shows: CUDA context and allocator cache included) besides PyTorch's peak. If the no-submap value is still about 40% low, that part is not explained by any stated setting.</td>
 <td>Running</td>
 <td></td>
 </tr>
@@ -603,7 +603,7 @@ did, and whether the fix is verified. Problems we only expect are listed separat
 <tr>
 <td>A80</td>
 <td><strong>Official ObjectNav: 36 of 384 runs crashed with CUDA out of memory</strong> (29 Habitat follower, 7 ATLAS planner). Each job ran two houses in parallel on one 24 GB slice; on long episodes the two maps together outgrew it. Dropping them would bias success upward, because long episodes are mostly failures. Also: the local copy-back failed when the laptop's C: drive hit 0 MB free; results were safe on the cluster.</td>
-<td><code>hpc/objectnav.sbatch</code> gets <code>SEQ=1</code> (one house at a time) and <code>PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True</code>. Only the crashed episodes were rerun (the script skips episodes with a saved result): jobs 17283 (follower, 8 houses) and 17284 (ATLAS planner, 5 houses), on the second account. From now on only JSON is copied back; videos stay on the cluster. Provisional report on the 348 finished runs is in <code>outputs/objectnav_report/</code>; claims not updated until the reruns finish.</td>
+<td><code>hpc/objectnav.sbatch</code> gets <code>SEQ=1</code> (one house at a time) and <code>PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True</code>. Only the crashed episodes were rerun (the script skips episodes with a saved result): jobs 17283 (follower, 8 houses) and 17284 (ATLAS planner, 5 houses), on the second account (hpc2). From now on only JSON is copied back; videos stay on the cluster. Provisional report on the 348 finished runs is in <code>outputs/objectnav_report/</code>; claims not updated until the reruns finish.</td>
 <td>Rerunning</td>
 <td></td>
 </tr>
@@ -616,7 +616,7 @@ did, and whether the fix is verified. Problems we only expect are listed separat
 </tr>
 <tr>
 <td>A82</td>
-<td><strong>A81 fix only partly worked.</strong> Test 17321 and the v2 rerun (jobs 17327-17333, 7 houses): with our rule, runs ending 'explored everything' fell from 44/92 to 38/80, and the median share of the house seen in those runs rose from 35% to 52%. Still too early. the second account reached 31.5 GPU-h (limit 30); the last house (00880, job 17334) was put on hold.</td>
+<td><strong>A81 fix only partly worked.</strong> Test 17321 and the v2 rerun (jobs 17327-17333, 7 houses): with our rule, runs ending 'explored everything' fell from 44/92 to 38/80, and the median share of the house seen in those runs rose from 35% to 52%. Still too early. the second account (hpc2) reached 31.5 GPU-h (limit 30); the last house (00880, job 17334) was put on hold.</td>
 <td>Diagnostics added to every ATLAS-planner result (<code>frontier_log</code>: floor / obstacle / free / frontier cells, how many frontiers are beyond min_goal_dist and away from reached goals, at each replan), so one short test on the next account can show which filter empties the frontier list. Habitat-follower arm final after the out-of-memory reruns (17283): paper 11/96 = 12%, ours 28/96 = 29%, +18 pts [+5, +32], p = 0.0023, houses 5/0. ATLAS-planner rows in <code>docs/claims.md</code> marked PROVISIONAL. New slide after the reproduction slide (<code>img/objectnav.png</code>, <code>scripts/plot_objectnav.py</code>).</td>
 <td>Diagnosed in A83</td>
 <td></td>
